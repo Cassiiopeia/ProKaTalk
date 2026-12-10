@@ -2,6 +2,9 @@
 
 # ProKaTalk
 
+<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
+## Latest version : v0.0.1 (2026-12-10)
+
 **Read, search, export and drive the KakaoTalk desktop app from the command line, built for AI agents and for you.**
 
 Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `hints`, so an agent always knows what happened and what to run next.
@@ -22,12 +25,21 @@ KakaoTalk keeps your chats in an encrypted local database and has no official AP
 
 ```bash
 # 1. Agent skill (Claude Code, Codex, Cursor and others)
+
+<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
+## Latest version : v0.0.1 (2026-12-10)
 npx skills add Cassiiopeia/ProKaTalk
 
 # 2. The CLI (PyPI release comes later)
+
+<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
+## Latest version : v0.0.1 (2026-12-10)
 pipx install git+https://github.com/Cassiiopeia/ProKaTalk
 
 # 3. First-time setup, then see what this computer and this version can do
+
+<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
+## Latest version : v0.0.1 (2026-12-10)
 pro-katalk init
 pro-katalk features
 ```

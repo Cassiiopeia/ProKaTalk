@@ -1,0 +1,103 @@
+<div align="center">
+
+# ProKaTalk
+
+**Read, search, export and drive the KakaoTalk desktop app from the command line, built for AI agents and for you.**
+
+Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `hints`, so an agent always knows what happened and what to run next.
+
+[한국어](docs/i18n/README.ko.md) | **English**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
+
+</div>
+
+> **Status: early development (0.0.x).** `init`, `doctor` and `features` exist today. Reading and sending are the plan: the macOS database access they build on was verified by hand on a real account. Nothing here is affiliated with Kakao Corp.
+
+## Why
+
+KakaoTalk keeps your chats in an encrypted local database and has no official API. People who work through an agent (feedback in a group chat, a promise made in a DM, an export for a spreadsheet) end up copying text by hand. ProKaTalk lets the agent do it on your own computer, with your own account, and nothing leaves the machine.
+
+## Get started
+
+```bash
+# 1. Agent skill (Claude Code, Codex, Cursor and others)
+npx skills add Cassiiopeia/ProKaTalk
+
+# 2. The CLI (PyPI release comes later)
+pipx install git+https://github.com/Cassiiopeia/ProKaTalk
+
+# 3. First-time setup, then see what this computer and this version can do
+pro-katalk init
+pro-katalk features
+```
+
+macOS also needs `brew install sqlcipher` for reading chats. Python 3.10 or newer.
+
+## What works
+
+macOS and Windows are both first-class goals. Windows work needs a Windows PC to verify, so it lands as contributors confirm each step.
+
+| Feature | macOS | Windows |
+|---|---|---|
+| `init`: create `~/.pro-katalk`, then check this computer | works | not yet run on Windows |
+| `doctor`: what is missing on this computer | works | not yet run on Windows (checks candidate folders only) |
+| `features`: what exists and how far each OS has got | works | not yet run on Windows |
+| List chats, read messages, search, open chats | planned | planned (storage location unknown) |
+| Photos and files in chats | planned | planned |
+| Export to CSV and Excel | planned | planned |
+| Chat name aliases, cache, exclude list (`config.json`) | planned | planned |
+| Send text and files | planned | planned |
+| Log in again when logged out (saved in the OS keychain) | planned | planned |
+| Profile picture and other app controls | researching | researching |
+
+## What it looks like
+
+```console
+$ pro-katalk doctor
+{
+  "ok": true,
+  "code": "ready",
+  "summary": "Everything this computer needs is in place",
+  "data": { "platform": "macos", "checks": [ { "name": "app_installed", "ok": true }, ... ] },
+  "next": [],
+  "hints": ["Reading chats needs the database file and sqlcipher3 only; KakaoTalk may be closed or logged out", ...]
+}
+```
+
+When something is missing, `next` holds the exact command or setting to fix it, so an agent can recover without asking you.
+
+## How it differs from kakaocli
+
+[kakaocli](https://github.com/silver-flight-group/kakaocli) is the project this builds on. Today it can do more than ProKaTalk: it already reads and sends. ProKaTalk is a rewrite aimed at different goals:
+
+| | kakaocli | ProKaTalk |
+|---|---|---|
+| Language | Swift | Python |
+| Platforms | macOS | macOS and Windows (Windows not verified yet) |
+| Output for agents | text and JSON | one JSON envelope with `code`, `next` and `hints` on every command |
+| Adding a feature | edit the command list | add one file |
+| Settings and saved login | per tool | `~/.pro-katalk/`, login in the OS keychain |
+
+## How it behaves
+
+- **JSON only.** Parse `ok` and `code`, read `summary`, follow `next`, trust `hints` for facts you would otherwise guess.
+- **Read-only database.** Chats are opened read-only. Keys and account ids are never printed or logged.
+- **Everything local.** Settings live in `~/.pro-katalk/` (`config/`, `secrets/`, `work/`, `log/`). Saved logins go to the macOS Keychain or Windows Credential Manager, never into `config.json`.
+- **Sending is checked.** The target chat is verified before anything is typed, and `--dry-run` shows what would happen.
+
+## Project management
+
+This repository is initialized and managed with [projectops](https://github.com/Cassiiopeia/projectops): issues, branches, version bumps, release notes and changelog all run through it.
+
+## Contributing
+
+New commands and new platforms are added as new files, not by editing a central list. Start with [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Agents: read [AGENTS.md](AGENTS.md).
+
+## Credits
+
+Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is an independent project and is not affiliated with Kakao Corp.
+
+## License
+
+[MIT](LICENSE)

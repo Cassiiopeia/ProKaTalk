@@ -1,0 +1,95 @@
+"""macOS environment probe: KakaoTalk install, data folder, database file, SQLCipher, Accessibility."""
+
+import importlib
+import re
+from pathlib import Path
+
+from pro_katalk.platform.environment_probe import EnvironmentCheck
+
+KAKAOTALK_APP_PATH = Path("/Applications/KakaoTalk.app")
+KAKAOTALK_BUNDLE_IDENTIFIER = "com.kakao.KakaoTalkMac"
+KAKAOTALK_CONTAINER_PATH = Path.home() / "Library/Containers" / KAKAOTALK_BUNDLE_IDENTIFIER
+# Database file name: 78 lowercase hex characters
+DATABASE_FILE_NAME_PATTERN = re.compile(r"^[0-9a-f]{78}$")
+
+
+class MacosEnvironmentProbe:
+    platform_name = "macos"
+
+    def run_checks(self) -> list[EnvironmentCheck]:
+        return [
+            self._check_app_installed(),
+            self._check_database_file(),
+            self._check_sqlcipher_module(),
+            self._check_accessibility_permission(),
+            self._check_app_running(),
+        ]
+
+    def _check_app_installed(self) -> EnvironmentCheck:
+        is_installed = KAKAOTALK_APP_PATH.exists()
+        return EnvironmentCheck(
+            "app_installed",
+            is_installed,
+            str(KAKAOTALK_APP_PATH) if is_installed else "KakaoTalk.app not found",
+            "" if is_installed else "Install KakaoTalk from the Mac App Store and log in once",
+        )
+
+    def _check_database_file(self) -> EnvironmentCheck:
+        support_folder = (
+            KAKAOTALK_CONTAINER_PATH / "Data/Library/Application Support" / KAKAOTALK_BUNDLE_IDENTIFIER
+        )
+        database_file_count = 0
+        if support_folder.exists():
+            database_file_count = sum(
+                1 for entry in support_folder.iterdir() if DATABASE_FILE_NAME_PATTERN.match(entry.name)
+            )
+        return EnvironmentCheck(
+            "database_file",
+            database_file_count > 0,
+            f"{database_file_count} database file(s) found",
+            "" if database_file_count else "Open KakaoTalk, log in and open a chat so it creates its database",
+        )
+
+    def _check_sqlcipher_module(self) -> EnvironmentCheck:
+        try:
+            importlib.import_module("sqlcipher3")
+        except ImportError:
+            return EnvironmentCheck(
+                "sqlcipher_module",
+                False,
+                "Python module sqlcipher3 is not importable",
+                "brew install sqlcipher && pip install sqlcipher3",
+            )
+        return EnvironmentCheck("sqlcipher_module", True, "sqlcipher3 importable")
+
+    def _check_accessibility_permission(self) -> EnvironmentCheck:
+        try:
+            application_services = importlib.import_module("ApplicationServices")
+        except ImportError:
+            return EnvironmentCheck(
+                "accessibility_permission",
+                False,
+                "pyobjc ApplicationServices is not importable",
+                "pip install pyobjc-framework-ApplicationServices",
+            )
+        is_trusted = bool(application_services.AXIsProcessTrusted())
+        return EnvironmentCheck(
+            "accessibility_permission",
+            is_trusted,
+            "granted" if is_trusted else "not granted to the app running this command",
+            "" if is_trusted else "System Settings > Privacy & Security > Accessibility: allow your terminal or agent app",
+        )
+
+    def _check_app_running(self) -> EnvironmentCheck:
+        try:
+            app_kit = importlib.import_module("AppKit")
+        except ImportError:
+            return EnvironmentCheck("app_running", False, "AppKit is not importable", "pip install pyobjc-framework-Cocoa")
+        running_applications = app_kit.NSWorkspace.sharedWorkspace().runningApplications()
+        is_running = any(app.bundleIdentifier() == KAKAOTALK_BUNDLE_IDENTIFIER for app in running_applications)
+        return EnvironmentCheck(
+            "app_running",
+            is_running,
+            "running" if is_running else "not running",
+            "" if is_running else "Open KakaoTalk (only needed for sending and screen control, not for reading)",
+        )

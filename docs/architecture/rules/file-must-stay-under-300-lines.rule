@@ -1,0 +1,4 @@
+# A source file with 300 or more lines is split by responsibility
+pattern=\A(?:[^\n]*\n){300}
+paths=src/pro_katalk
+extensions=.py

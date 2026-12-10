@@ -1,0 +1,32 @@
+"""Home folder layout: every file this tool keeps outside the repo lives under one root."""
+
+import os
+from pathlib import Path
+
+HOME_ENVIRONMENT_VARIABLE = "PRO_KATALK_HOME"
+DEFAULT_HOME_FOLDER_NAME = ".pro-katalk"
+
+
+def home_folder() -> Path:
+    override = os.environ.get(HOME_ENVIRONMENT_VARIABLE)
+    return Path(override) if override else Path.home() / DEFAULT_HOME_FOLDER_NAME
+
+
+# config.json, aliases, exclude list: settings the user owns
+def config_folder() -> Path:
+    return home_folder() / "config"
+
+
+# Secret files (owner only); the saved login itself goes to the OS keychain first
+def secrets_folder() -> Path:
+    return home_folder() / "secrets"
+
+
+# Name caches and anything a feature needs to keep working
+def work_folder(feature_name: str) -> Path:
+    return home_folder() / "work" / feature_name
+
+
+# Run records; never contains chat content
+def log_folder(feature_name: str) -> Path:
+    return home_folder() / "log" / feature_name

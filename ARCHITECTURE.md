@@ -1,0 +1,76 @@
+# Architecture
+
+How ProKaTalk is put together and where to make a change. Setup and usage are in the [README](README.md); rules for contributors are in [CONTRIBUTING](CONTRIBUTING.md).
+
+## Principles
+
+1. **One source for each fact.** KakaoTalk screen identifiers and labels, database column names and file layout each live in one place. When a KakaoTalk update breaks something, one file changes.
+2. **Adding a feature means adding a file.** A command is a file in `cli/commands/`; an OS is a folder in `platform/`. No central list to edit.
+3. **macOS and Windows are equal.** Shared logic never imports an OS module directly. It asks a port, and `platform/platform_selection.py` picks the implementation.
+4. **Names say what things are.** No abbreviations; booleans start with `is`, `has`, `can` or `should`.
+5. **Agents are users.** Every command returns the same JSON envelope with `next` and `hints`.
+
+## Layers and dependency direction
+
+```
+cli  ->  services  ->  core  <-  platform
+(commands)  (use cases)  (models, errors, paths)  (macos / windows adapters)
+```
+
+| Layer | Folder | Rule |
+|---|---|---|
+| Presentation | `src/pro_katalk/cli/` | Parses arguments, prints the envelope. No business rules. |
+| Application | `src/pro_katalk/services/` | One use case per file. Talks to ports, never to an OS module. |
+| Domain | `src/pro_katalk/core/` | Result envelope, errors, paths. Imports nothing from the other layers. |
+| Infrastructure | `src/pro_katalk/platform/` | One folder per OS plus the ports (`environment_probe.py`). Only `platform_selection.py` imports the OS folders. |
+
+`tests/architecture/test_architecture_rules.py` enforces this and a 300-line file limit (rules in `docs/architecture/rules/`).
+
+## Folder layout
+
+```
+src/pro_katalk/
+  core/        command_result.py  errors.py  pro_katalk_paths.py
+  cli/         main.py  command_spec.py  command_discovery.py  commands/
+  services/    environment_diagnosis.py
+  platform/    environment_probe.py (port)  platform_selection.py
+    macos/     environment_probe.py
+    windows/   environment_probe.py
+  testing/     fakes so tests need no real KakaoTalk (empty until the first reading feature lands)
+skills/pro-katalk/SKILL.md      agent skill, installed with `npx skills add`
+```
+
+## The result envelope
+
+```json
+{ "ok": true, "code": "ready", "summary": "one sentence", "data": {}, "next": ["command or action"], "hints": ["fact an agent would guess wrong"] }
+```
+
+Decide on `code`, never on the wording of `summary`. Exit codes: 0 success, 1 failure the caller can act on, 2 wrong usage.
+
+## Home folder
+
+Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KATALK_HOME`), built only through `core/pro_katalk_paths.py`:
+
+| Folder | Holds |
+|---|---|
+| `config/` | `config.json`: aliases, exclude list, auto-login switch. No secrets. |
+| `secrets/` | Owner-only files (folder 0700, files 0600). The saved login goes to the OS keychain first. |
+| `work/<feature>/` | Name and room caches and anything a feature needs to keep working. |
+| `log/<feature>/` | Run records, never chat content. |
+
+## How to add a command
+
+1. Create `src/pro_katalk/cli/commands/<name>.py` exposing `COMMAND = CommandSpec(name=..., summary=..., run=...)`.
+2. Put the logic in `services/`, return a `CommandResult`.
+3. Done. `command_discovery.py` finds it.
+
+## How to add or extend an OS
+
+1. Implement the ports in `platform/<os>/` (today: `EnvironmentProbe`).
+2. Add one branch in `platform/platform_selection.py`.
+3. Add a fake under `testing/` and a test under `tests/` so CI can check it without a real KakaoTalk.
+
+## What is verified and what is not
+
+Verified by hand on macOS: opening the encrypted database read-only from Python (`sqlcipher3`, key derived with the standard library) and reading the app's window tree through the Accessibility API (`pyobjc`). Not verified: anything on Windows beyond the `doctor` candidate-folder check, including where Windows KakaoTalk keeps chats.

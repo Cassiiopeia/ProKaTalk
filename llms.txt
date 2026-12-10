@@ -1,0 +1,14 @@
+# ProKaTalk
+
+> CLI and agent skill to read, search, export and drive the KakaoTalk desktop app on macOS and Windows. Every command prints one JSON object (ok, code, summary, data, next, hints). Install the skill with `npx skills add Cassiiopeia/ProKaTalk`.
+
+Ask the tool instead of reading docs: `pro-katalk doctor` checks this computer read-only and says what to run next. `pro-katalk --help` lists commands.
+
+## Start here
+- [README](https://github.com/Cassiiopeia/ProKaTalk/blob/main/README.md): what works today and the plan
+- [Agent instructions](https://github.com/Cassiiopeia/ProKaTalk/blob/main/AGENTS.md): rules for agents using or changing this repo
+- [Architecture](https://github.com/Cassiiopeia/ProKaTalk/blob/main/ARCHITECTURE.md): layers, result envelope, how to add a command or an OS
+
+## Optional
+- [Contributing](https://github.com/Cassiiopeia/ProKaTalk/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/Cassiiopeia/ProKaTalk/blob/main/SECURITY.md)

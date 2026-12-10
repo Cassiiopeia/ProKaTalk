@@ -1,0 +1,5 @@
+# Every path under ~/.pro-katalk is built by core/pro_katalk_paths.py
+pattern=["']\.pro-katalk["']
+paths=src/pro_katalk
+extensions=.py
+exclude=src/pro_katalk/core/pro_katalk_paths.py

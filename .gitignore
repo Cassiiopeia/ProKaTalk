@@ -1,0 +1,20 @@
+# IDE Settings
+/.idea
+
+# Claude AI Settings
+/.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+dist/
+build/
+
+# Never commit real chat data or a real home folder
+.pro-katalk/
+*.db
+*.sqlite

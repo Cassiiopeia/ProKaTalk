@@ -1,0 +1,4 @@
+# core is the innermost layer: it imports nothing from cli, services or platform
+pattern=(from|import)\s+pro_katalk\.(cli|services|platform)
+paths=src/pro_katalk/core
+extensions=.py

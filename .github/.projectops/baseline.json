@@ -1,0 +1,38 @@
+{
+  "templateVersion": "4.135.1",
+  "installedAt": "2026-12-10 12:49:19",
+  "files": {
+    "PROJECT-COMMON-CLOSE-ISSUES-ON-RELEASE.yaml": {
+      "installed": "sha256:413c297fdbfaf23128aced5215166a4a96c35aa98b5d841a16d6aa90a5d5e3c3",
+      "rendered": "sha256:413c297fdbfaf23128aced5215166a4a96c35aa98b5d841a16d6aa90a5d5e3c3"
+    },
+    "PROJECT-COMMON-QA-ISSUE-CREATION-BOT.yaml": {
+      "installed": "sha256:600ec6bc777c50d2b7c8d725ee9fc4557b79abbca0fb9374312aab2ea8d99afd",
+      "rendered": "sha256:600ec6bc777c50d2b7c8d725ee9fc4557b79abbca0fb9374312aab2ea8d99afd"
+    },
+    "PROJECT-COMMON-README-VERSION-UPDATE.yaml": {
+      "installed": "sha256:8c3351946fc7600d87172015731f5a844534547a6f433fe4d9a3e5e901e31080",
+      "rendered": "sha256:8c3351946fc7600d87172015731f5a844534547a6f433fe4d9a3e5e901e31080"
+    },
+    "PROJECT-COMMON-RELEASE-CHANGELOG.yaml": {
+      "installed": "sha256:ad38c63d7061686c3fc0ecc64e32eb1687f3505b76835926280b5405a2dcc872",
+      "rendered": "sha256:ad38c63d7061686c3fc0ecc64e32eb1687f3505b76835926280b5405a2dcc872"
+    },
+    "PROJECT-COMMON-SUH-ISSUE-HELPER.yaml": {
+      "installed": "sha256:a865b364b384f4b1bb4c4448072fcebd08352fe5d0e2cb0fd56b30aef010c95f",
+      "rendered": "sha256:a865b364b384f4b1bb4c4448072fcebd08352fe5d0e2cb0fd56b30aef010c95f"
+    },
+    "PROJECT-COMMON-SYNC-ISSUE-LABELS.yaml": {
+      "installed": "sha256:814d8b1b225a59990d4f3fdf0294dd6dbbf7bd64d2dcf9dab7bb16cd49f15e5c",
+      "rendered": "sha256:814d8b1b225a59990d4f3fdf0294dd6dbbf7bd64d2dcf9dab7bb16cd49f15e5c"
+    },
+    "PROJECT-COMMON-VERSION-CONTROL.yaml": {
+      "installed": "sha256:a17ddbbde23a9aab37b04e80d3e766f4cb5f86551cac7188a5f5cf451342bbd2",
+      "rendered": "sha256:a17ddbbde23a9aab37b04e80d3e766f4cb5f86551cac7188a5f5cf451342bbd2"
+    },
+    "PROJECT-PYTHON-CI.yaml": {
+      "installed": "sha256:f5d2c04d00007d321a34e68aee0a8b7d7113727573480f21dcf97cbb67aa23f9",
+      "rendered": "sha256:f5d2c04d00007d321a34e68aee0a8b7d7113727573480f21dcf97cbb67aa23f9"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Dependency points inward: services never reach back into the command layer
+pattern=(from|import)\s+pro_katalk\.cli
+paths=src/pro_katalk/services
+extensions=.py

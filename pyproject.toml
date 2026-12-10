@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pro-katalk"
+version = "0.0.1"
+description = "Agent-friendly CLI to read, search, export and drive the KakaoTalk desktop app (macOS now, Windows planned)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["kakaotalk", "cli", "agent", "automation", "accessibility"]
+dependencies = [
+  # Encrypted chat database (macOS). Needs the sqlcipher library: brew install sqlcipher
+  "sqlcipher3>=0.5; sys_platform == 'darwin'",
+  # Accessibility API bindings used to drive the macOS app
+  "pyobjc-framework-ApplicationServices>=10; sys_platform == 'darwin'",
+  "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+  "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+  # UI Automation used to drive the Windows app
+  "pywinauto>=0.6.8; sys_platform == 'win32'",
+  # Saved login: macOS Keychain and Windows Credential Manager through one API
+  "keyring>=25",
+]
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
+test = ["pytest>=8"]
+
+[project.scripts]
+pro-katalk = "pro_katalk.cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/Cassiiopeia/ProKaTalk"
+Issues = "https://github.com/Cassiiopeia/ProKaTalk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pro_katalk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

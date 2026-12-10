@@ -1,0 +1,53 @@
+"""Entry point: parse the command, run it, print one JSON object, exit with a meaningful code."""
+
+import argparse
+import json
+import sys
+from importlib.metadata import PackageNotFoundError, version
+
+from pro_katalk.cli.command_discovery import discover_commands
+from pro_katalk.core.command_result import EXIT_CODE_USAGE_ERROR, CommandResult
+from pro_katalk.core.errors import ProKaTalkError
+
+PACKAGE_NAME = "pro-katalk"
+
+
+def _installed_version() -> str:
+    try:
+        return version(PACKAGE_NAME)
+    except PackageNotFoundError:
+        return "unknown"
+
+
+def _build_parser(available_commands) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=PACKAGE_NAME, description="Read and drive the KakaoTalk desktop app")
+    parser.add_argument("--version", action="version", version=f"{PACKAGE_NAME} {_installed_version()}")
+    subparsers = parser.add_subparsers(dest="command_name", required=True)
+    for command in available_commands.values():
+        command_parser = subparsers.add_parser(command.name, help=command.summary)
+        command.add_arguments(command_parser)
+    return parser
+
+
+def _run_command(command, arguments: argparse.Namespace) -> CommandResult:
+    try:
+        return command.run(arguments)
+    except ProKaTalkError as error:
+        return error.to_command_result()
+
+
+def main(argv: list[str] | None = None) -> int:
+    available_commands = discover_commands()
+    parser = _build_parser(available_commands)
+    try:
+        arguments = parser.parse_args(argv)
+    except SystemExit as usage_exit:
+        return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
+    result = _run_command(available_commands[arguments.command_name], arguments)
+    # ensure_ascii=False keeps Korean chat and room names readable for people and agents
+    sys.stdout.write(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2) + "\n")
+    return result.exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

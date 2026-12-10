@@ -1,0 +1,4 @@
+# Shared code asks a port; only platform/platform_selection.py may import an OS folder
+pattern=(from|import)\s+pro_katalk\.platform\.(macos|windows)
+paths=src/pro_katalk/core,src/pro_katalk/services,src/pro_katalk/cli
+extensions=.py

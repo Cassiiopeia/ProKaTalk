@@ -1,0 +1,162 @@
+"""Read-only chat queries: list chats, read one chat's messages, search messages across chats."""
+
+from datetime import datetime
+
+from pro_katalk.core.chat_models import (
+    CHAT_KIND_DIRECT,
+    CHAT_KIND_GROUP,
+    CHAT_KIND_OPEN,
+    OWN_SENDER_NAME,
+    UNKNOWN_SENDER_NAME,
+    UNNAMED_CHAT_NAME,
+    ChatMessage,
+    ChatSummary,
+    label_message_type,
+)
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.chat_database_provider import ChatDatabase
+from pro_katalk.platform.platform_selection import select_chat_database_provider
+
+DEFAULT_CHAT_LIMIT = 30
+DEFAULT_MESSAGE_LIMIT = 50
+SEARCH_LIKE_ESCAPE_CHARACTER = "\\"
+AMBIGUOUS_CHAT_CANDIDATE_LIMIT = 10
+
+# Room name: own title > open chat link name > the other person's name (direct chats)
+CHAT_SUMMARY_SQL = """
+SELECT r.chatId, r.linkId, r.directChatMemberUserId, r.activeMembersCount, r.countOfNewMessage,
+       r.lastUpdatedAt,
+       coalesce(nullif(r.chatName, ''), nullif(l.linkName, ''), nullif(u.friendNickName, ''),
+                nullif(u.displayName, ''), nullif(u.nickName, '')) AS room_name
+FROM NTChatRoom r
+LEFT JOIN NTOpenLink l ON l.linkId = r.linkId AND r.linkId != 0
+LEFT JOIN NTUser u ON u.userId = r.directChatMemberUserId AND r.directChatMemberUserId != 0
+"""
+# Sender name: friend nickname > display name > nickname
+MESSAGE_SQL = """
+SELECT m.chatId, m.logId, m.authorId, m.type, m.message, m.sentAt,
+       coalesce(nullif(u.friendNickName, ''), nullif(u.displayName, ''), nullif(u.nickName, '')) AS sender_name
+FROM NTChatMessage m
+LEFT JOIN NTUser u ON u.userId = m.authorId
+"""
+
+
+def _open_chat_database() -> ChatDatabase:
+    return select_chat_database_provider().open_chat_database()
+
+
+def _classify_chat_kind(link_id: int, direct_member_user_id: int) -> str:
+    if link_id:
+        return CHAT_KIND_OPEN
+    return CHAT_KIND_DIRECT if direct_member_user_id else CHAT_KIND_GROUP
+
+
+def _to_chat_summary(row: tuple) -> ChatSummary:
+    chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at, room_name = row
+    return ChatSummary(
+        chat_id=chat_id,
+        kind=_classify_chat_kind(link_id or 0, direct_member_user_id or 0),
+        name=room_name or UNNAMED_CHAT_NAME,
+        member_count=member_count or 0,
+        unread_count=unread_count or 0,
+        last_updated_at=last_updated_at or 0,
+    )
+
+
+def _to_chat_message(row: tuple, own_user_id: int) -> ChatMessage:
+    chat_id, log_id, author_id, type_code, message_text, sent_at, sender_name = row
+    is_own_message = author_id == own_user_id
+    return ChatMessage(
+        chat_id=chat_id,
+        log_id=log_id,
+        sender_name=OWN_SENDER_NAME if is_own_message else (sender_name or UNKNOWN_SENDER_NAME),
+        is_own_message=is_own_message,
+        type_label=label_message_type(type_code),
+        text=message_text or "",
+        sent_at=sent_at or 0,
+    )
+
+
+def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = None) -> list[ChatSummary]:
+    database = database or _open_chat_database()
+    rows = database.connection.execute(
+        f"{CHAT_SUMMARY_SQL} ORDER BY r.lastUpdatedAt DESC LIMIT ?", (limit,)
+    ).fetchall()
+    return [_to_chat_summary(row) for row in rows]
+
+
+def _escape_like_pattern(text: str) -> str:
+    escape = SEARCH_LIKE_ESCAPE_CHARACTER
+    return text.replace(escape, escape * 2).replace("%", escape + "%").replace("_", escape + "_")
+
+
+def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
+    """Chat id (digits) used as is; otherwise a name part that must match exactly one chat."""
+    if chat_selector.isdigit():
+        return int(chat_selector)
+    rows = database.connection.execute(
+        f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE room_name LIKE ? ESCAPE ? ORDER BY lastUpdatedAt DESC LIMIT ?",
+        (f"%{_escape_like_pattern(chat_selector)}%", SEARCH_LIKE_ESCAPE_CHARACTER, AMBIGUOUS_CHAT_CANDIDATE_LIMIT),
+    ).fetchall()
+    if not rows:
+        raise ProKaTalkError("chat_not_found", "No chat name contains that text", ["Run: pro-katalk chats"])
+    if len(rows) > 1:
+        candidates = [f"{row[0]}  {row[6]}" for row in rows]
+        raise ProKaTalkError(
+            "ambiguous_chat",
+            f"{len(rows)} chats match; pass the chat id instead",
+            [f"Candidates (chat id, name): {candidates}"],
+        )
+    return rows[0][0]
+
+
+def _parse_local_time(text: str) -> int:
+    try:
+        return int(datetime.fromisoformat(text).timestamp())
+    except ValueError as error:
+        raise ProKaTalkError(
+            "invalid_time", f"Cannot read time: {text}", ["Use ISO form, e.g. 2026-12-01 or 2026-12-01T09:30"]
+        ) from error
+
+
+def read_messages(
+    chat_selector: str,
+    limit: int = DEFAULT_MESSAGE_LIMIT,
+    since: str | None = None,
+    until: str | None = None,
+    database: ChatDatabase | None = None,
+) -> list[ChatMessage]:
+    database = database or _open_chat_database()
+    chat_id = resolve_chat_id(chat_selector, database)
+    conditions, parameters = ["m.chatId = ?"], [chat_id]
+    if since:
+        conditions.append("m.sentAt >= ?")
+        parameters.append(_parse_local_time(since))
+    if until:
+        conditions.append("m.sentAt < ?")
+        parameters.append(_parse_local_time(until))
+    rows = database.connection.execute(
+        f"{MESSAGE_SQL} WHERE {' AND '.join(conditions)} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?",
+        (*parameters, limit),
+    ).fetchall()
+    # Newest rows were fetched; return them oldest first so they read like a chat
+    return [_to_chat_message(row, database.own_user_id) for row in reversed(rows)]
+
+
+def search_messages(
+    query: str,
+    chat_selector: str | None = None,
+    limit: int = DEFAULT_MESSAGE_LIMIT,
+    database: ChatDatabase | None = None,
+) -> list[ChatMessage]:
+    database = database or _open_chat_database()
+    conditions = ["m.message LIKE ? ESCAPE ?"]
+    parameters: list = [f"%{_escape_like_pattern(query)}%", SEARCH_LIKE_ESCAPE_CHARACTER]
+    if chat_selector:
+        conditions.append("m.chatId = ?")
+        parameters.append(resolve_chat_id(chat_selector, database))
+    rows = database.connection.execute(
+        f"{MESSAGE_SQL} WHERE {' AND '.join(conditions)} ORDER BY m.sentAt DESC LIMIT ?",
+        (*parameters, limit),
+    ).fetchall()
+    return [_to_chat_message(row, database.own_user_id) for row in rows]

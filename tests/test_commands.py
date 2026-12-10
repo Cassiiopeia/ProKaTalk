@@ -29,8 +29,12 @@ def run_command(capsys, *arguments) -> dict:
     return json.loads(capsys.readouterr().out)
 
 
+# Commands that need no arguments and never touch the user's chats or run a long search
+ARGUMENT_FREE_SAFE_COMMANDS = ("doctor", "features", "init")
+
+
 def test_every_command_prints_the_full_envelope(capsys, isolated_home):
-    for command_name in discover_commands():
+    for command_name in ARGUMENT_FREE_SAFE_COMMANDS:
         assert set(run_command(capsys, command_name)) == ENVELOPE_KEYS
 
 

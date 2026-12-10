@@ -29,7 +29,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("init", "Create ~/.pro-katalk, then check this computer", "`~/.pro-katalk` 만들고 이 컴퓨터 점검", "init", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_UNVERIFIED),
-    _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list in config.json", "채팅방 별칭, 이름 캐시, 제외 목록 (`config.json`)", "", STATUS_PLANNED, STATUS_PLANNED),

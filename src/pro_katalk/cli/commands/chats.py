@@ -1,0 +1,23 @@
+"""chats: list chat rooms, newest first. Reads the local database; needs no KakaoTalk login."""
+
+from pro_katalk.cli.command_spec import CommandSpec
+from pro_katalk.core.command_result import CommandResult
+from pro_katalk.services.chat_reading import DEFAULT_CHAT_LIMIT, list_chats
+
+
+def _add_arguments(parser) -> None:
+    parser.add_argument("--limit", type=int, default=DEFAULT_CHAT_LIMIT, help="how many chats to list")
+
+
+def _run(arguments) -> CommandResult:
+    chats = list_chats(arguments.limit)
+    return CommandResult(
+        is_ok=True,
+        code="chats_listed",
+        summary=f"{len(chats)} chat(s), newest first",
+        data={"chats": [chat.to_json_dict() for chat in chats]},
+        next_steps=['pro-katalk messages --chat "<chat id or name part>"'],
+    )
+
+
+COMMAND = CommandSpec(name="chats", summary="List chat rooms, newest first", run=_run, add_arguments=_add_arguments)

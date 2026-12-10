@@ -56,7 +56,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `init`: Create ~/.pro-katalk, then check this computer | works | not yet run |
 | `doctor`: Check what is missing on this computer | works | not yet run |
 | `features`: List every feature and how far each OS has got | works | not yet run |
-| List chats, read messages, search, open chats | planned | planned |
+| `chats`: List chats, read messages, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
 | Export to CSV and Excel | planned | planned |
 | Chat aliases, name cache and exclude list in config.json | planned | planned |

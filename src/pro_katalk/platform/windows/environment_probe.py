@@ -5,6 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
 
 KAKAOTALK_PROCESS_NAME = "KakaoTalk.exe"
@@ -25,7 +26,7 @@ def _kakaotalk_data_candidates() -> list[Path]:
 
 
 class WindowsEnvironmentProbe:
-    platform_name = "windows"
+    platform_name = PLATFORM_WINDOWS
 
     def run_checks(self) -> list[EnvironmentCheck]:
         return [

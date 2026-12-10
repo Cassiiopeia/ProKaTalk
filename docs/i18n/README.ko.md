@@ -1,6 +1,6 @@
 <div align="center">
 
-# ProKaTalk
+<img src="../../assets/banner.svg" alt="ProKaTalk: read, search, export and drive KakaoTalk from the command line, built for AI agents" width="100%">
 
 **카카오톡 데스크톱 앱의 대화를 명령줄로 읽고, 검색하고, 내보내고, 조작합니다. AI agent와 사람 모두를 위해 만들었습니다.**
 
@@ -8,7 +8,7 @@
 
 **한국어** | [English](../../README.md)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
+[![CI](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
 
 </div>
 
@@ -38,18 +38,20 @@ macOS에서 대화를 읽으려면 `brew install sqlcipher`도 필요합니다. 
 
 macOS와 Windows 모두 같은 비중의 목표입니다. Windows는 실제 Windows PC에서 확인해야 해서, 단계별로 확인되는 대로 반영합니다.
 
+<!-- features:start -->
 | 기능 | macOS | Windows |
 |---|---|---|
-| `init`: `~/.pro-katalk` 만들고 이 컴퓨터 점검 | 동작 | Windows에서 아직 실행 안 해 봄 |
-| `doctor`: 이 컴퓨터에 없는 것 점검 | 동작 | Windows에서 아직 실행 안 해 봄 (후보 폴더만 확인) |
-| `features`: 있는 기능과 OS별 진행 상태 | 동작 | Windows에서 아직 실행 안 해 봄 |
-| 채팅방 목록, 메시지 읽기, 검색, 오픈채팅 | 계획 | 계획 (저장 위치 모름) |
+| `init`: `~/.pro-katalk` 만들고 이 컴퓨터 점검 | 동작 | 아직 실행 안 해 봄 |
+| `doctor`: 이 컴퓨터에 없는 것 점검 | 동작 | 아직 실행 안 해 봄 |
+| `features`: 있는 기능과 OS별 진행 상태 | 동작 | 아직 실행 안 해 봄 |
+| 채팅방 목록, 메시지 읽기, 검색, 오픈채팅 | 계획 | 계획 |
 | 대화 속 사진과 파일 | 계획 | 계획 |
 | CSV, 엑셀 내보내기 | 계획 | 계획 |
-| 채팅방 별칭, 캐시, 제외 목록 (`config.json`) | 계획 | 계획 |
-| 텍스트, 파일 보내기 | 계획 | 계획 |
+| 채팅방 별칭, 이름 캐시, 제외 목록 (`config.json`) | 계획 | 계획 |
+| 검증한 채팅방에 텍스트, 파일 보내기 | 계획 | 계획 |
 | 로그아웃 시 다시 로그인 (OS 키체인에 저장) | 계획 | 계획 |
 | 프로필 사진 등 앱 조작 | 조사 중 | 조사 중 |
+<!-- features:end -->
 
 ## kakaocli와 다른 점
 

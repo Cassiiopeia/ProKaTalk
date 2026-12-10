@@ -31,6 +31,14 @@ pro-katalk doctor
 
 CI runs the same tests on Linux, macOS and Windows.
 
+## Language
+
+The project language is English (`version.yml` `language: en`): issues, PRs, commits and code comments are written in English. This is a default, not a gate: an issue or PR in Korean is welcome, nobody has to translate it, and maintainers answer in the language you used. Korean documents live in `docs/i18n/` and follow the English original.
+
+## Tests are kept few on purpose
+
+Add a test only for a promise that spans several files (for example the README tables matching `core/feature_catalog.py`) or a way to lose data. Check everything else by running the command. The architecture rules in `docs/architecture/rules/` run inside `pytest` too.
+
 ## Rules that are enforced by tests
 
 The architecture rules in `docs/architecture/rules/` run inside `pytest`:

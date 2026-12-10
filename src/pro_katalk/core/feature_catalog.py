@@ -1,6 +1,8 @@
-"""Feature catalog: the single list of what ProKaTalk does and how far each OS has got (README mirrors it)."""
+"""Feature catalog: the single list of what ProKaTalk does and how far each OS has got (README tables follow it)."""
 
 from dataclasses import dataclass
+
+from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 
 # works: ran on a real machine of that OS. unverified: code exists, never run on that OS.
 # planned: not written yet. researching: not sure it is possible.
@@ -14,20 +16,24 @@ STATUS_RESEARCHING = "researching"
 class Feature:
     key: str
     summary: str
+    summary_korean: str
     command: str  # the command that exposes it, empty until it exists
-    macos_status: str
-    windows_status: str
+    status_by_platform: dict[str, str]
+
+
+def _feature(key: str, summary: str, summary_korean: str, command: str, macos_status: str, windows_status: str) -> Feature:
+    return Feature(key, summary, summary_korean, command, {PLATFORM_MACOS: macos_status, PLATFORM_WINDOWS: windows_status})
 
 
 FEATURES: tuple[Feature, ...] = (
-    Feature("init", "Create ~/.pro-katalk and a default config.json, then check this computer", "init", STATUS_WORKS, STATUS_UNVERIFIED),
-    Feature("doctor", "Read-only check of what is missing on this computer", "doctor", STATUS_WORKS, STATUS_UNVERIFIED),
-    Feature("features", "List every feature and how far each OS has got", "features", STATUS_WORKS, STATUS_UNVERIFIED),
-    Feature("read_chats", "List chats, read messages, search, open chats", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("attachments", "Photos and files in chats", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("export", "Export to CSV and Excel", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("aliases_and_exclusions", "Chat name aliases, name cache, exclude list in config.json", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("send", "Send text and files to a verified chat", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "", STATUS_PLANNED, STATUS_PLANNED),
-    Feature("app_controls", "Profile picture and other app controls", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
+    _feature("init", "Create ~/.pro-katalk, then check this computer", "`~/.pro-katalk` 만들고 이 컴퓨터 점검", "init", STATUS_WORKS, STATUS_UNVERIFIED),
+    _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_UNVERIFIED),
+    _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_UNVERIFIED),
+    _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list in config.json", "채팅방 별칭, 이름 캐시, 제외 목록 (`config.json`)", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )

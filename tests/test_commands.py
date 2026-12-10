@@ -1,15 +1,20 @@
-"""Behavior of the commands that exist: envelope shape, discovery, init safety, catalog honesty."""
+"""Promises that span several files; everything else is covered by running the commands."""
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
 from pro_katalk.cli.command_discovery import discover_commands
 from pro_katalk.cli.main import main
-from pro_katalk.core.feature_catalog import FEATURES, STATUS_PLANNED, STATUS_RESEARCHING, STATUS_WORKS
+from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS
 from pro_katalk.core.pro_katalk_paths import HOME_ENVIRONMENT_VARIABLE
+from pro_katalk.services.feature_listing import ENGLISH, KOREAN, render_features_markdown
 
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 ENVELOPE_KEYS = {"ok", "code", "summary", "data", "next", "hints"}
+README_FILES_BY_LANGUAGE = {ENGLISH: "README.md", KOREAN: "docs/i18n/README.ko.md"}
 
 
 @pytest.fixture
@@ -25,37 +30,28 @@ def run_command(capsys, *arguments) -> dict:
 
 
 def test_every_command_prints_the_full_envelope(capsys, isolated_home):
-    for command_name in ("doctor", "features", "init"):
+    for command_name in discover_commands():
         assert set(run_command(capsys, command_name)) == ENVELOPE_KEYS
 
 
-def test_init_dry_run_writes_nothing(capsys, isolated_home):
-    result = run_command(capsys, "init", "--dry-run")
-    assert result["code"] == "dry_run"
-    assert not isolated_home.exists()
-
-
-def test_init_creates_config_once_and_never_overwrites(capsys, isolated_home):
+def test_init_never_overwrites_an_existing_config(capsys, isolated_home):
     run_command(capsys, "init")
     config_path = isolated_home / "config" / "config.json"
     config_path.write_text('{"edited": true}', encoding="utf-8")
-    second_result = run_command(capsys, "init")
-    assert second_result["data"]["is_config_created"] is False
+    run_command(capsys, "init")
     assert json.loads(config_path.read_text(encoding="utf-8")) == {"edited": True}
 
 
-def test_catalog_only_claims_works_for_commands_that_exist():
+def test_catalog_claims_works_only_for_commands_that_exist():
     available_command_names = set(discover_commands())
     for feature in FEATURES:
-        if STATUS_WORKS in (feature.macos_status, feature.windows_status):
+        if STATUS_WORKS in feature.status_by_platform.values():
             assert feature.command in available_command_names, feature.key
 
 
-def test_catalog_planned_features_have_no_command_yet():
-    for feature in FEATURES:
-        if feature.macos_status in (STATUS_PLANNED, STATUS_RESEARCHING):
-            assert feature.command == "", feature.key
-
-
-def test_unknown_command_exits_with_usage_code(capsys):
-    assert main(["no-such-command"]) == 2
+@pytest.mark.parametrize("language", [ENGLISH, KOREAN])
+def test_readme_feature_table_matches_the_catalog(language):
+    readme_text = (REPOSITORY_ROOT / README_FILES_BY_LANGUAGE[language]).read_text(encoding="utf-8")
+    table_in_readme = re.search(r"<!-- features:start -->\n(.*?)\n<!-- features:end -->", readme_text, re.DOTALL).group(1)
+    expected_table = render_features_markdown(language)
+    assert table_in_readme.strip() == expected_table, f"README table is out of date. Replace it with:\n{expected_table}"

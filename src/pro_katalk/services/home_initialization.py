@@ -7,7 +7,13 @@ import sys
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.pro_katalk_paths import config_folder, home_folder, log_folder, secrets_folder, work_folder
+from pro_katalk.core.pro_katalk_paths import (
+    resolve_config_folder,
+    resolve_home_folder,
+    resolve_log_folder,
+    resolve_secrets_folder,
+    resolve_work_folder,
+)
 from pro_katalk.services.environment_diagnosis import diagnose_environment
 
 # Folder permissions: owner only, so saved secrets are not readable by other users (no effect on Windows)
@@ -16,8 +22,8 @@ CONFIG_FILE_NAME = "config.json"
 
 
 def initialize_home(is_dry_run: bool) -> CommandResult:
-    config_path = config_folder() / CONFIG_FILE_NAME
-    folders = [config_folder(), secrets_folder(), work_folder("cache"), log_folder("run")]
+    config_path = resolve_config_folder() / CONFIG_FILE_NAME
+    folders = [resolve_config_folder(), resolve_secrets_folder(), resolve_work_folder("cache"), resolve_log_folder("run")]
     folders_to_create = [folder for folder in folders if not folder.exists()]
     is_config_missing = not config_path.exists()
 
@@ -26,7 +32,7 @@ def initialize_home(is_dry_run: bool) -> CommandResult:
         for folder in folders:
             folder.mkdir(parents=True, exist_ok=True)
         if sys.platform != "win32":
-            os.chmod(secrets_folder(), OWNER_ONLY_FOLDER_MODE)
+            os.chmod(resolve_secrets_folder(), OWNER_ONLY_FOLDER_MODE)
         if is_config_missing:
             config_path.write_text(json.dumps(DEFAULT_CONFIG, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -41,12 +47,12 @@ def initialize_home(is_dry_run: bool) -> CommandResult:
         is_ok=True,
         code="dry_run" if is_dry_run else "initialized",
         summary=(
-            f"Would create {len(folders_to_create)} folder(s) under {home_folder()}"
+            f"Would create {len(folders_to_create)} folder(s) under {resolve_home_folder()}"
             if is_dry_run
-            else f"Ready: {home_folder()} ({len(folders_to_create)} folder(s) created)"
+            else f"Ready: {resolve_home_folder()} ({len(folders_to_create)} folder(s) created)"
         ),
         data={
-            "home_folder": str(home_folder()),
+            "home_folder": str(resolve_home_folder()),
             "created_folders": [str(folder) for folder in folders_to_create],
             "is_config_created": is_config_missing and not is_dry_run,
             "environment": environment_data,

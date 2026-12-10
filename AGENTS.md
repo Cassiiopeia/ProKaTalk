@@ -25,6 +25,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) f
 - Shared code never imports `platform/macos` or `platform/windows`; go through the ports and `platform_selection.py`. `tests/architecture/test_architecture_rules.py` fails otherwise.
 - Keep files under 300 lines, names unabbreviated, booleans prefixed `is`, `has`, `can`, `should`.
 - Never test against a real account in a way that sends messages to other people. Use temporary folders and the fakes in `src/pro_katalk/testing/` (empty until the first reading feature lands).
+- Keep tests few: add one only for a promise that spans several files or a way to lose data; check the rest by running the command.
 - Run `python -m pytest` before you say it works. Windows behavior cannot be proven from macOS: say so instead of claiming it.
 
 Coding rules (naming, comments, layers, size) are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md); the architecture rules run inside `pytest`.

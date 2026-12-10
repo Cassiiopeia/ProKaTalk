@@ -1,6 +1,6 @@
 <div align="center">
 
-# ProKaTalk
+<img src="assets/banner.svg" alt="ProKaTalk: read, search, export and drive KakaoTalk from the command line, built for AI agents" width="100%">
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
 ## Latest version : v0.0.1 (2026-12-10)
@@ -11,7 +11,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 [한국어](docs/i18n/README.ko.md) | **English**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
+[![CI](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
 
 </div>
 
@@ -50,18 +50,20 @@ macOS also needs `brew install sqlcipher` for reading chats. Python 3.10 or newe
 
 macOS and Windows are both first-class goals. Windows work needs a Windows PC to verify, so it lands as contributors confirm each step.
 
+<!-- features:start -->
 | Feature | macOS | Windows |
 |---|---|---|
-| `init`: create `~/.pro-katalk`, then check this computer | works | not yet run on Windows |
-| `doctor`: what is missing on this computer | works | not yet run on Windows (checks candidate folders only) |
-| `features`: what exists and how far each OS has got | works | not yet run on Windows |
-| List chats, read messages, search, open chats | planned | planned (storage location unknown) |
+| `init`: Create ~/.pro-katalk, then check this computer | works | not yet run |
+| `doctor`: Check what is missing on this computer | works | not yet run |
+| `features`: List every feature and how far each OS has got | works | not yet run |
+| List chats, read messages, search, open chats | planned | planned |
 | Photos and files in chats | planned | planned |
 | Export to CSV and Excel | planned | planned |
-| Chat name aliases, cache, exclude list (`config.json`) | planned | planned |
-| Send text and files | planned | planned |
-| Log in again when logged out (saved in the OS keychain) | planned | planned |
+| Chat aliases, name cache and exclude list in config.json | planned | planned |
+| Send text and files to a verified chat | planned | planned |
+| Log in again when logged out, login saved in the OS keychain | planned | planned |
 | Profile picture and other app controls | researching | researching |
+<!-- features:end -->
 
 ## What it looks like
 

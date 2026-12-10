@@ -3,7 +3,16 @@
 import sys
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.platform.environment_probe import EnvironmentProbe
+
+
+def current_platform_name() -> str:
+    if sys.platform == "darwin":
+        return PLATFORM_MACOS
+    if sys.platform == "win32":
+        return PLATFORM_WINDOWS
+    return sys.platform
 
 
 def select_environment_probe() -> EnvironmentProbe:

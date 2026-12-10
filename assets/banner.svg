@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">ProKaTalk</title>
+  <desc id="desc">Read, search, export and drive the KakaoTalk desktop app from the command line. Built for AI agents.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" rx="24" fill="url(#background)"/>
+
+  <!-- Name and promise -->
+  <text x="72" y="148" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#ffffff">ProKaTalk</text>
+  <rect x="74" y="168" width="168" height="6" rx="3" fill="url(#accent)"/>
+  <text x="72" y="222" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" fill="#c7d2fe">Read, search, export and drive KakaoTalk</text>
+  <text x="72" y="258" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" fill="#c7d2fe">from the command line. Built for AI agents.</text>
+
+  <!-- Platform chips -->
+  <rect x="72" y="288" width="104" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/>
+  <text x="124" y="311" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#e0e7ff">macOS</text>
+  <rect x="188" y="288" width="116" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/>
+  <text x="246" y="311" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#e0e7ff">Windows</text>
+  <rect x="316" y="288" width="92" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/>
+  <text x="362" y="311" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#e0e7ff">JSON</text>
+
+  <!-- Terminal card: the real shape of every command result -->
+  <rect x="716" y="48" width="500" height="264" rx="16" fill="#020617" fill-opacity="0.82" stroke="#6366f1" stroke-opacity="0.6"/>
+  <circle cx="744" cy="76" r="7" fill="#f87171"/>
+  <circle cx="768" cy="76" r="7" fill="#fbbf24"/>
+  <circle cx="792" cy="76" r="7" fill="#4ade80"/>
+  <g font-family="'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="19">
+    <text x="744" y="116" fill="#94a3b8">$ <tspan fill="#e2e8f0">pro-katalk doctor</tspan></text>
+    <text x="744" y="152" fill="#e2e8f0">{</text>
+    <text x="768" y="180" fill="#e2e8f0">"ok": <tspan fill="#4ade80">true</tspan>,</text>
+    <text x="768" y="208" fill="#e2e8f0">"code": <tspan fill="#22d3ee">"ready"</tspan>,</text>
+    <text x="768" y="236" fill="#e2e8f0">"next": <tspan fill="#818cf8">[ ]</tspan>,</text>
+    <text x="768" y="264" fill="#e2e8f0">"hints": <tspan fill="#818cf8">[ ... ]</tspan></text>
+    <text x="744" y="292" fill="#e2e8f0">}</text>
+  </g>
+</svg>

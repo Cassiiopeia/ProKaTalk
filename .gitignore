@@ -18,3 +18,8 @@ build/
 .pro-katalk/
 *.db
 *.sqlite
+
+# docs/ holds local working notes: ignore all of it except what the rule tests and the READMEs need
+/docs/*
+!/docs/architecture/
+!/docs/i18n/

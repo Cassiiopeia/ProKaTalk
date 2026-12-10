@@ -4,6 +4,7 @@ import importlib
 import re
 from pathlib import Path
 
+from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
 
 KAKAOTALK_APP_PATH = Path("/Applications/KakaoTalk.app")
@@ -14,7 +15,7 @@ DATABASE_FILE_NAME_PATTERN = re.compile(r"^[0-9a-f]{78}$")
 
 
 class MacosEnvironmentProbe:
-    platform_name = "macos"
+    platform_name = PLATFORM_MACOS
 
     def run_checks(self) -> list[EnvironmentCheck]:
         return [

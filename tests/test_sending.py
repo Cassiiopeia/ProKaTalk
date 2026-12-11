@@ -1,0 +1,28 @@
+"""The promise that matters most: a message goes to one clearly named chat, or nowhere."""
+
+import json
+
+import pytest
+
+from pro_katalk.cli.main import main
+from pro_katalk.services import message_sending
+from pro_katalk.testing.fake_chat_screen import FakeChatScreen
+
+ROOM_NAMES = ["trip crew~", "work", "work!"]
+
+
+@pytest.mark.parametrize(
+    ("requested_name", "expected_code", "expected_room"),
+    [
+        ("tripcrew", "sent", "trip crew~"),
+        ("work", "sent", "work"),
+        ("wo rk", "chat_name_ambiguous", None),
+        ("trip", "chat_not_found", None),
+    ],
+)
+def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, requested_name, expected_code, expected_room):
+    screen = FakeChatScreen(ROOM_NAMES)
+    monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
+    main(["send", requested_name, "hello"])
+    assert json.loads(capsys.readouterr().out)["code"] == expected_code
+    assert screen.sent == ([(expected_room, "hello")] if expected_room else [])

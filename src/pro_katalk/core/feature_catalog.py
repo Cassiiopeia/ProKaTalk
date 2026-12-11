@@ -33,7 +33,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list in config.json", "채팅방 별칭, 이름 캐시, 제외 목록 (`config.json`)", "", STATUS_PLANNED, STATUS_PLANNED),
-    _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "send", STATUS_WORKS, STATUS_PLANNED),
     _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )

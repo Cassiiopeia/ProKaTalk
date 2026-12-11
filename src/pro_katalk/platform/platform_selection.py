@@ -6,6 +6,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.platform.account_id_recovery_provider import AccountIdRecoveryProvider
 from pro_katalk.platform.chat_database_provider import ChatDatabaseProvider
+from pro_katalk.platform.chat_screen import ChatScreenProvider
 from pro_katalk.platform.environment_probe import EnvironmentProbe
 
 
@@ -58,5 +59,17 @@ def select_account_id_recovery_provider() -> AccountIdRecoveryProvider:
     raise ProKaTalkError(
         "not_implemented_on_this_platform",
         "Account recovery is only built for macOS so far",
+        ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
+    )
+
+
+def select_chat_screen_provider() -> ChatScreenProvider:
+    if sys.platform == "darwin":
+        from pro_katalk.platform.macos.chat_screen import MacosChatScreenProvider
+
+        return MacosChatScreenProvider()
+    raise ProKaTalkError(
+        "not_implemented_on_this_platform",
+        "Sending is only built for macOS so far",
         ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
     )

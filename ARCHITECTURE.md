@@ -73,4 +73,4 @@ Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KAT
 
 ## What is verified and what is not
 
-Verified by hand on macOS: opening the encrypted database read-only from Python (`sqlcipher3`, key derived with the standard library) and reading the app's window tree through the Accessibility API (`pyobjc`). Not verified: anything on Windows beyond the `doctor` candidate-folder check, including where Windows KakaoTalk keeps chats.
+Verified by hand on macOS: opening the encrypted database read-only from Python (`sqlcipher3`, key derived with the standard library) and reading the app's window tree through the Accessibility API (`pyobjc`). `send` was run against the self chat on KakaoTalk 26.10.0: keys posted to the KakaoTalk process work in the background, but paste is disabled there, so files need the app in front. Screen identifiers live in `platform/macos/screen_elements.py`. Not verified: anything on Windows beyond the `doctor` candidate-folder check, including where Windows KakaoTalk keeps chats.

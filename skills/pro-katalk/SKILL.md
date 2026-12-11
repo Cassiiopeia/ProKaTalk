@@ -24,8 +24,10 @@ Branch on `code`, run what `next` says, and trust `hints` for facts you would ot
 | `pro-katalk init` | First-time setup: creates `~/.pro-katalk` and a default `config.json` (never overwrites), then runs the checks. `--dry-run` writes nothing |
 | `pro-katalk doctor` | Read-only check of this computer: app, database file, SQLCipher, Accessibility permission, app running |
 | `pro-katalk features` | Every feature with its status per OS (`works`, `unverified`, `planned`, `researching`) |
+| `pro-katalk chats` / `messages` / `search` | List chats, read and search messages (needs Full Disk Access) |
+| `pro-katalk send "<room>" "<text>"` | Send text in the background. `--file PATH` (repeatable) for photos, videos and files: KakaoTalk comes to the front for a few seconds. `--me` for the self chat, `--dry-run` to only find the room. On `chat_not_found` or `chat_name_ambiguous`, show `data.candidates` to the user and ask |
 
-Reading chats, search, export, sending and login are planned; run `pro-katalk features` to see what exists in the installed version before promising anything.
+Export and login are planned; run `pro-katalk features` to see what exists in the installed version before promising anything.
 
 ## Rules
 

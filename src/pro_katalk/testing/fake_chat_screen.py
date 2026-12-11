@@ -1,0 +1,33 @@
+"""A chat screen with made-up rooms, recording what would have been sent."""
+
+from contextlib import contextmanager
+
+from pro_katalk.platform.chat_screen import ChatRow
+
+
+class FakeChatScreen:
+    def __init__(self, room_names: list[str]):
+        self.room_names = room_names
+        self.sent: list[tuple[str, str]] = []
+        self._opened_name = ""
+
+    @contextmanager
+    def connect(self):
+        yield self
+
+    def search_chat_rows(self, query: str) -> list[ChatRow]:
+        return [ChatRow(name, name) for name in self.room_names if query in name]
+
+    def find_self_chat_row(self) -> ChatRow | None:
+        return ChatRow("me", "me")
+
+    @contextmanager
+    def open_chat(self, row: ChatRow):
+        self._opened_name = row.name
+        yield self
+
+    def send_text(self, text: str) -> None:
+        self.sent.append((self._opened_name, text))
+
+    def send_files(self, file_paths: list[str]) -> None:
+        self.sent.extend((self._opened_name, path) for path in file_paths)

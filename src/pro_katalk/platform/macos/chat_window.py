@@ -1,0 +1,171 @@
+"""One open chat window: prove it is the requested chat, then type or paste into it."""
+
+import time
+from contextlib import contextmanager
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.chat_screen import ChatRow
+from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos.accessibility import (
+    children_of,
+    find_child,
+    press,
+    raise_window,
+    read_attribute,
+    wait_until,
+    write_attribute,
+)
+from pro_katalk.platform.macos.keyboard_and_clipboard import (
+    KEY_CODE_RETURN,
+    KEY_CODE_V,
+    brought_to_front,
+    clipboard_holding_files,
+    press_key,
+)
+
+WINDOW_WAIT_SECONDS = 5.0
+# Large videos take a while to be read into the confirm sheet
+FILE_SHEET_WAIT_SECONDS = 20.0
+# Let the upload start before trying to close the window
+UPLOAD_START_SECONDS = 3.0
+# Time for KakaoTalk to show its "closing cancels the upload" question
+CLOSE_QUESTION_WAIT_SECONDS = 1.5
+# Newest history rows looked at for a failed upload, and how deep a row nests its text
+HISTORY_ROWS_TO_CHECK = 8
+HISTORY_ROW_DEPTH = 3
+
+
+def _nothing_sent(code: str, summary: str) -> ProKaTalkError:
+    return ProKaTalkError(code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"])
+
+
+def _windows_titled(application, title: str) -> list:
+    windows = read_attribute(application, "AXWindows") or []
+    return [
+        window
+        for window in windows
+        if read_attribute(window, "AXIdentifier") != screen_elements.MAIN_WINDOW
+        and read_attribute(window, "AXTitle") == title
+    ]
+
+
+def _message_input(window):
+    # The scroll area holding a table is the history; the other one holds the input
+    for scroll_area in children_of(window, "AXScrollArea"):
+        if find_child(scroll_area, "AXTable") is None:
+            text_area = find_child(scroll_area, "AXTextArea")
+            if text_area is not None:
+                return text_area
+    return None
+
+
+def _count_failed_uploads(window) -> int:
+    """Failed uploads among the newest history rows."""
+
+    def has_failure_text(element, depth: int) -> bool:
+        if read_attribute(element, "AXValue") in screen_elements.UPLOAD_FAILED_TEXTS:
+            return True
+        return depth > 0 and any(has_failure_text(child, depth - 1) for child in children_of(element))
+
+    for scroll_area in children_of(window, "AXScrollArea"):
+        table = find_child(scroll_area, "AXTable")
+        if table is not None:
+            rows = children_of(table, "AXRow")[-HISTORY_ROWS_TO_CHECK:]
+            return sum(has_failure_text(row, HISTORY_ROW_DEPTH) for row in rows)
+    return 0
+
+
+class MacosOpenedChat:
+    def __init__(self, running_application, application, window, input_field):
+        self._running_application = running_application
+        self._process_identifier = running_application.processIdentifier()
+        self._application = application
+        self._window = window
+        self._input_field = input_field
+
+    def _focus_input(self) -> None:
+        """Keystrokes go to KakaoTalk's focused field: check it is this chat right before typing."""
+        raise_window(self._window)
+        write_attribute(self._input_field, "AXFocused", True)
+        time.sleep(0.3)
+        focused_element = read_attribute(self._application, "AXFocusedUIElement")
+        if focused_element != self._input_field:
+            raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")
+
+    def send_text(self, text: str) -> None:
+        if read_attribute(self._input_field, "AXValue"):
+            raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+        self._focus_input()
+        if not write_attribute(self._input_field, "AXValue", text):
+            raise _nothing_sent("text_not_entered", "The text could not be entered")
+        press_key(self._process_identifier, KEY_CODE_RETURN)
+        if wait_until(lambda: not read_attribute(self._input_field, "AXValue"), WINDOW_WAIT_SECONDS) is None:
+            raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
+
+    def send_files(self, file_paths: list[str]) -> None:
+        failed_before = _count_failed_uploads(self._window)
+        with brought_to_front(self._running_application), clipboard_holding_files(file_paths):
+            self._focus_input()
+            press_key(self._process_identifier, KEY_CODE_V, is_command_held=True)
+            sheet = wait_until(lambda: find_child(self._window, "AXSheet"), FILE_SHEET_WAIT_SECONDS)
+            if sheet is None:
+                raise _nothing_sent("file_dialog_missing", "The file confirm dialog did not appear")
+        self._confirm_file_sheet(sheet)
+        if _count_failed_uploads(self._window) > failed_before:
+            raise ProKaTalkError("upload_failed", "KakaoTalk reports a failed upload", ["Check the chat window and send again"])
+
+    def _confirm_file_sheet(self, sheet) -> None:
+        texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]
+        buttons = children_of(sheet, "AXButton")
+        cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
+        send_buttons = [b for b in buttons if b not in cancel_buttons]
+        is_file_sheet = any(text in screen_elements.FILE_SHEET_TITLES for text in texts)
+        if not is_file_sheet or len(cancel_buttons) != 1 or len(send_buttons) != 1:
+            for button in cancel_buttons:
+                press(button)
+            raise _nothing_sent("unexpected_file_dialog", "The file dialog looks different than expected")
+        press(send_buttons[0])
+        if wait_until(lambda: find_child(self._window, "AXSheet") is None, FILE_SHEET_WAIT_SECONDS) is None:
+            raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
+        time.sleep(UPLOAD_START_SECONDS)
+
+
+@contextmanager
+def open_chat_window(running_application, application, main_window, row: ChatRow):
+    already_open = _windows_titled(application, row.name)
+    if not already_open:
+        # Select the row and press Return: works even when the row is scrolled out of view
+        table = read_attribute(row.handle, "AXParent")
+        raise_window(main_window)
+        if not write_attribute(table, "AXSelectedRows", [row.handle]):
+            raise _nothing_sent("chat_not_opened", "The chat row could not be selected")
+        write_attribute(table, "AXFocused", True)
+        time.sleep(0.3)
+        press_key(running_application.processIdentifier(), KEY_CODE_RETURN)
+    # Exactly one window with the requested title, or nothing is typed
+    windows = wait_until(lambda: _windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
+    if not windows or len(windows) != 1:
+        raise _nothing_sent("chat_not_opened", "No single window with the requested chat name opened")
+    input_field = wait_until(lambda: _message_input(windows[0]), WINDOW_WAIT_SECONDS)
+    if input_field is None:
+        raise _nothing_sent("input_not_found", "The message input was not found")
+    try:
+        yield MacosOpenedChat(running_application, application, windows[0], input_field)
+    finally:
+        # Close only what this command opened
+        if not already_open:
+            _close_unless_uploading(windows[0])
+
+
+def _close_unless_uploading(window) -> None:
+    """KakaoTalk asks before closing a window that is still uploading: answer no and leave it open."""
+    close_button = read_attribute(window, "AXCloseButton")
+    if close_button is None:
+        return
+    press(close_button)
+    question = wait_until(lambda: find_child(window, "AXSheet"), CLOSE_QUESTION_WAIT_SECONDS)
+    if question is None:
+        return
+    for button in children_of(question, "AXButton"):
+        if read_attribute(button, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES:
+            press(button)

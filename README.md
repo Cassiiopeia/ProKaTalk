@@ -15,7 +15,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 </div>
 
-> **Status: early development (0.0.x).** `init`, `doctor` and `features` exist today. Reading and sending are the plan: the macOS database access they build on was verified by hand on a real account. Nothing here is affiliated with Kakao Corp.
+> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; export, attachment download and auto login are planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
 
 ## Why
 
@@ -60,7 +60,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | Photos and files in chats | planned | planned |
 | Export to CSV and Excel | planned | planned |
 | Chat aliases, name cache and exclude list in config.json | planned | planned |
-| Send text and files to a verified chat | planned | planned |
+| `send`: Send text and files to a verified chat | works | planned |
 | Log in again when logged out, login saved in the OS keychain | planned | planned |
 | Profile picture and other app controls | researching | researching |
 <!-- features:end -->

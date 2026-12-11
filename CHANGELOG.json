@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "lastUpdated": "2026-12-11T12:05:46Z",
+    "currentVersion": "0.1.0",
+    "projectType": "python",
+    "projectTypes": [
+      "python"
+    ],
+    "totalReleases": 1
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-11",
+      "pr_number": 12,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Send text, photos, videos and files to a chat on macOS\n  * Close room names are suggested instead of guessing\n  * List and search chats, with aliases and an exclude list\n  * Room names can be cached for quick lookup\n  * Export to CSV or Excel (not yet run on real data)\n  * Log in again with a saved login (not yet run on a real login)\n\n* **Bug fixes**\n  * Missing macOS permission now says which app to allow\n\n* **Documentation**\n  * Agent skill explains how to handle missing permissions",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Send text, photos, videos and files to a chat on macOS",
+            "Close room names are suggested instead of guessing",
+            "List and search chats, with aliases and an exclude list",
+            "Room names can be cached for quick lookup",
+            "Export to CSV or Excel (not yet run on real data)",
+            "Log in again with a saved login (not yet run on a real login)"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Missing macOS permission now says which app to allow"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Agent skill explains how to handle missing permissions"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    }
+  ]
+}

@@ -1,14 +1,40 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-11T12:38:33Z",
-    "currentVersion": "0.1.2",
+    "lastUpdated": "2026-12-11T13:21:57Z",
+    "currentVersion": "0.2.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 3
+    "totalReleases": 4
   },
   "releases": [
+    {
+      "version": "0.2.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-11",
+      "pr_number": 18,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * When a permission is off, you are told what to turn on\n\n* **Bug fixes**\n  * A failed export no longer leaves an empty file\n  * Excel export works right after install",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "When a permission is off, you are told what to turn on"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A failed export no longer leaves an empty file",
+            "Excel export works right after install"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.1.2",
       "project_type": "python",

@@ -1,7 +1,20 @@
 # Changelog
 
-**Current version:** 0.1.2  
-**Last updated:** 2026-12-11T12:38:33Z  
+**Current version:** 0.2.0  
+**Last updated:** 2026-12-11T13:21:57Z  
+
+---
+
+## [0.2.0] - 2026-12-11
+
+**PR:** #18  
+
+**New features**
+- When a permission is off, you are told what to turn on
+
+**Bug fixes**
+- A failed export no longer leaves an empty file
+- Excel export works right after install
 
 ---
 

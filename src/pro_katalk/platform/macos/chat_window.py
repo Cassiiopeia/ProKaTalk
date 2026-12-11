@@ -24,6 +24,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
 )
 
 WINDOW_WAIT_SECONDS = 5.0
+ROW_SELECT_WAIT_SECONDS = 2.0
 # Large videos take a while to be read into the confirm sheet
 FILE_SHEET_WAIT_SECONDS = 20.0
 # How long to watch the history for a failed upload
@@ -138,7 +139,8 @@ def open_chat_window(running_application, application, main_window, row: ChatRow
         # Select the row and press Return: works even when the row is scrolled out of view
         table = read_attribute(row.handle, "AXParent")
         raise_window(main_window)
-        if not write_attribute(table, "AXSelectedRows", [row.handle]):
+        # The list may still be redrawing after the search: nothing is typed yet, so one retry is safe
+        if not wait_until(lambda: write_attribute(table, "AXSelectedRows", [row.handle]), ROW_SELECT_WAIT_SECONDS):
             raise _nothing_sent("chat_not_opened", "The chat row could not be selected")
         write_attribute(table, "AXFocused", True)
         time.sleep(0.3)

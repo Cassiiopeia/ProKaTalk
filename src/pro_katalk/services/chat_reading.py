@@ -14,6 +14,7 @@ from pro_katalk.core.chat_models import (
     label_message_type,
 )
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.room_name_matching import reduce_to_letters
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
 from pro_katalk.services.chat_preferences import load_chat_preferences
@@ -112,19 +113,27 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
         return chat_id
     condition, excluded_parameters = exclusion_condition("chatId")
     rows = database.connection.execute(
-        f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE room_name LIKE ? ESCAPE ? AND {condition} ORDER BY lastUpdatedAt DESC LIMIT ?",
-        (f"%{_escape_like_pattern(chat_selector)}%", SEARCH_LIKE_ESCAPE_CHARACTER, *excluded_parameters, AMBIGUOUS_CHAT_CANDIDATE_LIMIT),
+        f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE {condition} ORDER BY lastUpdatedAt DESC", excluded_parameters
     ).fetchall()
-    if not rows:
+    matched_rows = _match_chat_names(rows, chat_selector)
+    if not matched_rows:
         raise ProKaTalkError("chat_not_found", "No chat name contains that text", ["Run: pro-katalk chats"])
-    if len(rows) > 1:
-        candidates = [f"{row[0]}  {row[6]}" for row in rows]
+    if len(matched_rows) > 1:
+        candidates = [f"{row[0]}  {row[6]}" for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]
         raise ProKaTalkError(
             "ambiguous_chat",
-            f"{len(rows)} chats match; pass the chat id instead",
+            f"{len(matched_rows)} chats match; pass the chat id instead",
             [f"Candidates (chat id, name): {candidates}"],
         )
-    return rows[0][0]
+    return matched_rows[0][0]
+
+
+def _match_chat_names(rows: list[tuple], chat_selector: str) -> list[tuple]:
+    """Exact name first, else every name containing the same letters (SQL LIKE cannot fold styled letters)."""
+    named_rows = [row for row in rows if row[6]]
+    exact_rows = [row for row in named_rows if row[6] == chat_selector]
+    letters = reduce_to_letters(chat_selector)
+    return exact_rows or [row for row in named_rows if letters and letters in reduce_to_letters(row[6])]
 
 
 def _parse_local_time(text: str) -> int:

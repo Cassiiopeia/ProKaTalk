@@ -28,7 +28,7 @@ pro-katalk doctor      # what works here right now
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
 | Log in again | `pro-katalk login` |
 
-Spaces, punctuation and emoji in a room name may be left out: one clear match is sent to, anything else is refused.
+Spaces, punctuation, emoji and special font styles (small capitals, bold) in a room name may be left out: one clear match is sent to, anything else is refused. Styled names are found through the room cache, so run `rooms --refresh` once.
 
 ## When something fails
 

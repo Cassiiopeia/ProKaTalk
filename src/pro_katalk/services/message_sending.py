@@ -26,11 +26,29 @@ def _find_rows(screen: ChatScreen, chat_name: str) -> list[ChatRow]:
     return rows
 
 
-def _match_rows(rows: list[ChatRow], chat_name: str) -> list[ChatRow]:
-    """Exact names first, else names that differ only in spaces, punctuation or emoji."""
-    exact_rows = [row for row in rows if row.name == chat_name]
+def _find_matching_names(rows: list[ChatRow], chat_name: str) -> list[str]:
+    """Every name with the same letters, on screen or cached: the screen search cannot find styled letters."""
     letters = reduce_to_letters(chat_name)
-    return exact_rows or [row for row in rows if letters and reduce_to_letters(row.name) == letters]
+    if not letters:
+        return []
+    screen_names = [row.name for row in rows if reduce_to_letters(row.name) == letters]
+    cached_names = [name for name in load_cached_room_names() if reduce_to_letters(name) == letters]
+    # The same room is in both lists; two rooms sharing one name show up twice within a list
+    return screen_names + [name for name in cached_names if name not in screen_names]
+
+
+def _match_rows(screen: ChatScreen, chat_name: str, rows: list[ChatRow]) -> tuple[list[ChatRow], list[str]]:
+    """Exact names first, else the one name with the same letters. Returns matched rows and ambiguous names."""
+    exact_rows = [row for row in rows if row.name == chat_name]
+    if exact_rows:
+        return exact_rows, [row.name for row in exact_rows]
+    names = _find_matching_names(rows, chat_name)
+    if len(names) != 1:
+        return [], names
+    matched_rows = [row for row in rows if row.name == names[0]]
+    # Search again with the real spelling when only the cache knew it
+    matched_rows = matched_rows or [row for row in screen.search_chat_rows(names[0]) if row.name == names[0]]
+    return matched_rows, [row.name for row in matched_rows]
 
 
 def _closest_names(names: list[str], chat_name: str) -> list[str]:
@@ -46,21 +64,23 @@ def _pick_chat(screen: ChatScreen, chat_name: str | None) -> ChatRow:
             raise ProKaTalkError("self_chat_not_found", "The self chat is not near the top of the list", ["Pin it, then run again"])
         return row
     rows = _find_rows(screen, chat_name)
-    matched_rows = _match_rows(rows, chat_name)
+    matched_rows, matched_names = _match_rows(screen, chat_name, rows)
     if len(matched_rows) == 1:
         return matched_rows[0]
-    if matched_rows:
+    if len(matched_names) > 1:
         raise ProKaTalkError(
             "chat_name_ambiguous",
-            f"{len(matched_rows)} chats match this name; nothing was sent",
+            f"{len(matched_names)} chats match this name; nothing was sent",
             ["Ask the user which one, then send with the exact name"],
-            data={"candidates": [row.name for row in matched_rows]},
+            data={"candidates": matched_names},
         )
+    cached_names = load_cached_room_names()
     raise ProKaTalkError(
         "chat_not_found",
         "No chat has this name; nothing was sent",
-        ["Ask the user which candidate they mean, then send with that name"],
-        data={"candidates": _closest_names(load_cached_room_names() or [row.name for row in rows], chat_name)},
+        ["Ask the user which candidate they mean, then send with that name"]
+        + ([] if cached_names else ["pro-katalk rooms --refresh finds names written in special letters"]),
+        data={"candidates": _closest_names(cached_names or [row.name for row in rows], chat_name)},
     )
 
 

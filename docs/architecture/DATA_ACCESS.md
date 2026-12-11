@@ -1,0 +1,57 @@
+# How ProKaTalk reads KakaoTalk data (macOS)
+
+Reading uses the local database only. No network call, no KakaoTalk server API, no packet capture, and KakaoTalk may be closed or logged out. Sending is a different path: it drives the app's screen through the Accessibility API.
+
+## What the user has to allow
+
+| Permission | Needed for | Granted to |
+|---|---|---|
+| Full Disk Access | reading, search, export | the app that runs the command (terminal or agent app) |
+| Accessibility | sending, login, room list from the screen | the same app |
+
+When one is missing, the result carries `permission_request` (app, sentence to ask the user, command that opens the settings screen, command that verifies).
+
+## From permission to messages
+
+1. **Hardware UUID** of this Mac, from `ioreg` (`IOPlatformUUID`).
+2. **Kakao user id.** `recover-account` reads the SHA-512 of the id that the app keeps in its preferences file and searches the number range for the match. Saved once, owner-only, under `~/.pro-katalk/secrets/`.
+3. **File name and key.** Both are derived from the UUID and the user id (PBKDF2-HMAC-SHA256). See `core/kakao_database_key_derivation.py`. Neither is stored or printed.
+4. **Open** the SQLCipher file read-only (`mode=ro`), trying compatibility 3, then 4.
+5. **Query** with `services/chat_reading.py`.
+
+## What is read today
+
+| Table | Used for |
+|---|---|
+| `NTChatRoom` | room list, unread count, member count, last activity |
+| `NTChatMessage` | message text, type, author, time |
+| `NTUser` | sender and direct chat names |
+| `NTOpenLink` | open chat names |
+
+| Command | Result |
+|---|---|
+| `chats` | newest rooms first (default 30) |
+| `messages --chat X` | newest messages of one room (default 50), `--since` / `--until` |
+| `search "text"` | matching messages across rooms (`LIKE`, newest first) |
+| `export --chat X --output f.csv` | every message of one room, streamed row by row |
+
+Room names are chosen in this order: own title, open chat link name, the other person's name. Chats in `excluded_chat_ids` never appear in any query.
+
+## In the database but not used yet
+
+| Where | What it could give | State |
+|---|---|---|
+| `NTChatMessage.attachment`, `.localFilePath`, `.supplement` | photos, files, videos in chats | format not verified |
+| `NTChatMessage.threadId`, `NTChatThread` | replies grouped by thread | not verified |
+| `NTChatFolder` | the user's chat folders | not verified |
+| `NTBookmark`, `NTCalendar`, `NTEvent` | bookmarks and schedules | not verified |
+| `NTChatMeta` | room notices | not verified |
+
+Only column names were looked at for these. Check the real format before building on one.
+
+## Limits
+
+- Only what this Mac has synced is in the file; older history that never reached this device is not there.
+- A KakaoTalk update can change the schema or the key rule.
+- Windows storage location and format are not verified.
+- Chat content, keys and account ids never go into the repository, issues, logs or command hints.

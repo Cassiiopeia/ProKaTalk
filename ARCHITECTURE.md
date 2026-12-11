@@ -43,6 +43,8 @@ skills/pro-katalk/SKILL.md      agent skill, installed with `npx skills add`
 
 When a KakaoTalk update breaks the screen, look at `platform/macos/screen_elements.py` first.
 
+How chat data is read, and what is still unused: [docs/architecture/DATA_ACCESS.md](docs/architecture/DATA_ACCESS.md).
+
 ## The result envelope
 
 ```json

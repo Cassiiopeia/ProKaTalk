@@ -31,9 +31,10 @@ FEATURES: tuple[Feature, ...] = (
     _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
-    _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list in config.json", "채팅방 별칭, 이름 캐시, 제외 목록 (`config.json`)", "chats", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "send", STATUS_WORKS, STATUS_PLANNED),
-    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("room_names", "Cached room names from the app screen", "화면에서 읽은 방 이름 캐시", "rooms", STATUS_WORKS, STATUS_PLANNED),
+    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )

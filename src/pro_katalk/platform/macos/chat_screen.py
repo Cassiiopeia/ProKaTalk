@@ -119,6 +119,11 @@ class MacosChatScreen:
                 return ChatRow(_room_name(label), row)
         return None
 
+    def list_all_room_names(self) -> list[str]:
+        self.close_search()
+        labels = (_row_label(row) for row in self._list_rows())
+        return [_room_name(label) for label in labels if label]
+
     def open_chat(self, row: ChatRow):
         return open_chat_window(self._running_application, self._application, self._main_window, row)
 
@@ -142,7 +147,7 @@ class MacosChatScreenProvider:
             raise ProKaTalkError(
                 "chat_list_not_found",
                 "The KakaoTalk chat list is not on screen (logged out or locked)",
-                ["Open KakaoTalk, log in or unlock it, then run again"],
+                ["If logged out: pro-katalk login. If locked: unlock KakaoTalk. Then run again"],
             )
         press(chats_tab)
         screen = MacosChatScreen(running, application, main_window)

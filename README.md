@@ -15,7 +15,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 </div>
 
-> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; export, attachment download and auto login are planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
+> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; export and login exist but have not run against real data yet; attachment download is planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
 
 ## Why
 
@@ -58,10 +58,11 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `features`: List every feature and how far each OS has got | works | not yet run |
 | `chats`: List chats, read messages, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
-| Export to CSV and Excel | planned | planned |
+| `export`: Export to CSV and Excel | not yet run | planned |
 | `chats`: Chat aliases, name cache and exclude list in config.json | not yet run | planned |
 | `send`: Send text and files to a verified chat | works | planned |
-| Log in again when logged out, login saved in the OS keychain | planned | planned |
+| `rooms`: Cached room names from the app screen | works | planned |
+| `login`: Log in again when logged out, login saved in the OS keychain | not yet run | planned |
 | Profile picture and other app controls | researching | researching |
 <!-- features:end -->
 
@@ -83,7 +84,7 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 
 ## How it differs from kakaocli
 
-[kakaocli](https://github.com/silver-flight-group/kakaocli) is the project this builds on. Today it can do more than ProKaTalk: it already reads and sends. ProKaTalk is a rewrite aimed at different goals:
+[kakaocli](https://github.com/silver-flight-group/kakaocli) is the project this builds on. ProKaTalk is a rewrite aimed at different goals:
 
 | | kakaocli | ProKaTalk |
 |---|---|---|
@@ -91,6 +92,9 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 | Platforms | macOS | macOS and Windows (Windows not verified yet) |
 | Output for agents | text and JSON | one JSON envelope with `code`, `next` and `hints` on every command |
 | Adding a feature | edit the command list | add one file |
+| Wrong room name | send fails | close room names are returned, nothing is sent |
+| Missing permission | error text | the app to allow is named, `doctor --open-settings` opens the screen |
+| Export | no | CSV and Excel |
 | Settings and saved login | per tool | `~/.pro-katalk/`, login in the OS keychain |
 
 ## How it behaves

@@ -27,7 +27,15 @@ Branch on `code`, run what `next` says, and trust `hints` for facts you would ot
 | `pro-katalk chats` / `messages` / `search` | List chats, read and search messages (needs Full Disk Access) |
 | `pro-katalk send "<room>" "<text>"` | Send text in the background. `--file PATH` (repeatable) for photos, videos and files: KakaoTalk comes to the front for a few seconds. `--me` for the self chat, `--dry-run` to only find the room. On `chat_not_found` or `chat_name_ambiguous`, show `data.candidates` to the user and ask |
 
-Export and login are planned; run `pro-katalk features` to see what exists in the installed version before promising anything.
+| `pro-katalk rooms [text] [--refresh]` | Room names from a cache (no database needed). `--refresh` takes about a minute |
+| `pro-katalk export --chat X --output file.csv` | One chat to `.csv` or `.xlsx` |
+| `pro-katalk login` / `auth set` | Log in again on the login screen. `auth set` is run by the user in a terminal |
+
+## When something is missing
+
+Run `pro-katalk doctor`. Tell the user exactly which switch to turn on and for which app (it is named in `next`), run `pro-katalk doctor --open-settings` to open the screen for them, and run `doctor` again after they restart the app. For `chat_list_not_found`, run `pro-katalk login`.
+
+Downloading photos and files from chats is planned; run `pro-katalk features` to see what exists in the installed version before promising anything.
 
 ## Rules
 

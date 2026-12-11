@@ -21,6 +21,9 @@ class FakeChatScreen:
     def find_self_chat_row(self) -> ChatRow | None:
         return ChatRow("me", "me")
 
+    def list_all_room_names(self) -> list[str]:
+        return list(self.room_names)
+
     @contextmanager
     def open_chat(self, row: ChatRow):
         self._opened_name = row.name

@@ -7,9 +7,12 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
 from pro_katalk.platform.macos.kakaotalk_locations import (
+    ACCESSIBILITY_SETTINGS_URL,
     DATABASE_FOLDER,
+    FULL_DISK_ACCESS_SETTINGS_URL,
     KAKAOTALK_APP_PATH,
     KAKAOTALK_BUNDLE_IDENTIFIER,
+    find_host_application_name,
     list_kakaotalk_folder,
 )
 
@@ -42,7 +45,7 @@ class MacosEnvironmentProbe:
         try:
             file_names = list_kakaotalk_folder(DATABASE_FOLDER)
         except ProKaTalkError as error:
-            return EnvironmentCheck("database_file", False, error.summary, error.next_steps[0])
+            return EnvironmentCheck("database_file", False, error.summary, error.next_steps[0], FULL_DISK_ACCESS_SETTINGS_URL)
         database_file_count = sum(1 for name in file_names if DATABASE_FILE_NAME_PATTERN.match(name))
         return EnvironmentCheck(
             "database_file",
@@ -78,7 +81,8 @@ class MacosEnvironmentProbe:
             "accessibility_permission",
             is_trusted,
             "granted" if is_trusted else "not granted to the app running this command",
-            "" if is_trusted else "System Settings > Privacy & Security > Accessibility: allow your terminal or agent app",
+            "" if is_trusted else f"System Settings > Privacy & Security > Accessibility: turn on {find_host_application_name()}",
+            "" if is_trusted else ACCESSIBILITY_SETTINGS_URL,
         )
 
     def _check_app_running(self) -> EnvironmentCheck:

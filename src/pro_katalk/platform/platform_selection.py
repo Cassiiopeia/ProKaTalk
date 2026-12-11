@@ -8,6 +8,7 @@ from pro_katalk.platform.account_id_recovery_provider import AccountIdRecoveryPr
 from pro_katalk.platform.chat_database_provider import ChatDatabaseProvider
 from pro_katalk.platform.chat_screen import ChatScreenProvider
 from pro_katalk.platform.environment_probe import EnvironmentProbe
+from pro_katalk.platform.login_screen import LoginScreen
 
 
 def current_platform_name() -> str:
@@ -71,5 +72,17 @@ def select_chat_screen_provider() -> ChatScreenProvider:
     raise ProKaTalkError(
         "not_implemented_on_this_platform",
         "Sending is only built for macOS so far",
+        ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
+    )
+
+
+def select_login_screen() -> LoginScreen:
+    if sys.platform == "darwin":
+        from pro_katalk.platform.macos.login_screen import MacosLoginScreen
+
+        return MacosLoginScreen()
+    raise ProKaTalkError(
+        "not_implemented_on_this_platform",
+        "Login is only built for macOS so far",
         ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
     )

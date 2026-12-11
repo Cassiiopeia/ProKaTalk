@@ -15,3 +15,7 @@ FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 �
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
 # Text shown on a history row whose upload did not finish
 UPLOAD_FAILED_TEXTS = ("업로드 실패", "Upload Failed")
+# Login screen: logo or window title proves it
+LOGIN_LOGO = "Logo"
+LOGIN_WINDOW_TITLES = ("log in", "로그인")
+LOGIN_BUTTON_TITLES = ("로그인", "Log In", "Login")

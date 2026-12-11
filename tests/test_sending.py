@@ -20,7 +20,8 @@ ROOM_NAMES = ["trip crew~", "work", "work!"]
         ("trip", "chat_not_found", None),
     ],
 )
-def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, requested_name, expected_code, expected_room):
+def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, tmp_path, requested_name, expected_code, expected_room):
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
     screen = FakeChatScreen(ROOM_NAMES)
     monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
     main(["send", requested_name, "hello"])

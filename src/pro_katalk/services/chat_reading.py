@@ -136,6 +136,17 @@ def _parse_local_time(text: str) -> int:
         ) from error
 
 
+def _chat_conditions(chat_selector: str, since: str | None, until: str | None, database: ChatDatabase):
+    conditions, parameters = ["m.chatId = ?"], [resolve_chat_id(chat_selector, database)]
+    if since:
+        conditions.append("m.sentAt >= ?")
+        parameters.append(_parse_local_time(since))
+    if until:
+        conditions.append("m.sentAt < ?")
+        parameters.append(_parse_local_time(until))
+    return " AND ".join(conditions), parameters
+
+
 def read_messages(
     chat_selector: str,
     limit: int = DEFAULT_MESSAGE_LIMIT,
@@ -144,20 +155,20 @@ def read_messages(
     database: ChatDatabase | None = None,
 ) -> list[ChatMessage]:
     database = database or _open_chat_database()
-    chat_id = resolve_chat_id(chat_selector, database)
-    conditions, parameters = ["m.chatId = ?"], [chat_id]
-    if since:
-        conditions.append("m.sentAt >= ?")
-        parameters.append(_parse_local_time(since))
-    if until:
-        conditions.append("m.sentAt < ?")
-        parameters.append(_parse_local_time(until))
+    condition, parameters = _chat_conditions(chat_selector, since, until, database)
     rows = database.connection.execute(
-        f"{MESSAGE_SQL} WHERE {' AND '.join(conditions)} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?",
-        (*parameters, limit),
+        f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?", (*parameters, limit)
     ).fetchall()
     # Newest rows were fetched; return them oldest first so they read like a chat
     return [_to_chat_message(row, database.own_user_id) for row in reversed(rows)]
+
+
+def stream_messages(chat_selector: str, since: str | None = None, until: str | None = None):
+    """Every message of one chat, oldest first, fetched as it is consumed (errors raise here, not later)."""
+    database = _open_chat_database()
+    condition, parameters = _chat_conditions(chat_selector, since, until, database)
+    cursor = database.connection.execute(f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt, m.logId", parameters)
+    return (_to_chat_message(row, database.own_user_id) for row in cursor)
 
 
 def search_messages(

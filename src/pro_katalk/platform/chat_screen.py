@@ -22,6 +22,10 @@ class ChatScreen(Protocol):
 
     def find_self_chat_row(self) -> ChatRow | None: ...
 
+    def list_all_room_names(self) -> list[str]:
+        """Every room in the list; slow on large accounts, so callers cache it."""
+        ...
+
     def open_chat(self, row: ChatRow) -> AbstractContextManager[OpenedChat]:
         """Open the row and yield it only when the opened window is that chat."""
         ...

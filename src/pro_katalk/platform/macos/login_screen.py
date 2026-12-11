@@ -1,0 +1,75 @@
+"""macOS login screen: fill the saved login into the app's own fields, without keystrokes."""
+
+import subprocess
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos.accessibility import (
+    application_element,
+    children_of,
+    find_child,
+    press,
+    read_attribute,
+    wait_until,
+    write_attribute,
+)
+from pro_katalk.platform.macos.chat_screen import WINDOW_WAIT_SECONDS, _running_kakaotalk
+from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
+
+# The server round trip after pressing the button
+LOGIN_RESULT_WAIT_SECONDS = 30.0
+FIELD_SEARCH_DEPTH = 4
+
+
+def _descendants(element, role: str, depth: int = FIELD_SEARCH_DEPTH) -> list:
+    found = []
+    for child in children_of(element):
+        if read_attribute(child, "AXRole") == role:
+            found.append(child)
+        elif depth > 0:
+            found.extend(_descendants(child, role, depth - 1))
+    return found
+
+
+class MacosLoginScreen:
+    def _main_window(self):
+        application = application_element(_running_kakaotalk().processIdentifier())
+
+        def find():
+            windows = read_attribute(application, "AXWindows") or []
+            return next((w for w in windows if read_attribute(w, "AXIdentifier") == screen_elements.MAIN_WINDOW), None)
+
+        subprocess.run(["open", "-g", "-b", KAKAOTALK_BUNDLE_IDENTIFIER], check=False)
+        return wait_until(find, WINDOW_WAIT_SECONDS)
+
+    def is_login_screen_shown(self) -> bool:
+        window = self._main_window()
+        if window is None or find_child(window, "AXButton", screen_elements.CHATS_TAB) is not None:
+            return False
+        title = (read_attribute(window, "AXTitle") or "").lower()
+        has_logo = any(read_attribute(c, "AXIdentifier") == screen_elements.LOGIN_LOGO for c in children_of(window))
+        return has_logo or any(text in title for text in screen_elements.LOGIN_WINDOW_TITLES)
+
+    def submit_login(self, email: str, password: str) -> bool:
+        window = self._main_window()
+        fields = _descendants(window, "AXTextField")
+        secure_fields = _descendants(window, "AXSecureTextField")
+        password_field = secure_fields[0] if secure_fields else (fields[1] if len(fields) > 1 else None)
+        buttons = [
+            button
+            for button in _descendants(window, "AXButton")
+            if read_attribute(button, "AXTitle") in screen_elements.LOGIN_BUTTON_TITLES
+        ]
+        if not fields or password_field is None or not buttons:
+            raise ProKaTalkError(
+                "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
+            )
+        write_attribute(fields[0], "AXValue", email)
+        write_attribute(password_field, "AXValue", password)
+        press(buttons[0])
+
+        def chat_list_shown():
+            current = self._main_window()
+            return current is not None and find_child(current, "AXButton", screen_elements.CHATS_TAB) is not None
+
+        return wait_until(chat_list_shown, LOGIN_RESULT_WAIT_SECONDS) is not None

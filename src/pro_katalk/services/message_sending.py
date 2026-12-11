@@ -7,6 +7,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.room_cache import load_cached_room_names
 
 CANDIDATE_LIMIT = 5
 # Shortest search that still narrows the list when the typed name finds nothing
@@ -35,10 +36,10 @@ def _match_rows(rows: list[ChatRow], chat_name: str) -> list[ChatRow]:
     return exact_rows or [row for row in rows if letters and _loose_form(row.name) == letters]
 
 
-def _closest_names(rows: list[ChatRow], chat_name: str) -> list[str]:
+def _closest_names(names: list[str], chat_name: str) -> list[str]:
     letters = _loose_form(chat_name)
     closeness = lambda name: SequenceMatcher(None, letters, _loose_form(name)).ratio()
-    return sorted({row.name for row in rows}, key=closeness, reverse=True)[:CANDIDATE_LIMIT]
+    return sorted(set(names), key=closeness, reverse=True)[:CANDIDATE_LIMIT]
 
 
 def _pick_chat(screen: ChatScreen, chat_name: str | None) -> ChatRow:
@@ -62,7 +63,7 @@ def _pick_chat(screen: ChatScreen, chat_name: str | None) -> ChatRow:
         "chat_not_found",
         "No chat has this name; nothing was sent",
         ["Ask the user which candidate they mean, then send with that name"],
-        data={"candidates": _closest_names(rows, chat_name)},
+        data={"candidates": _closest_names(load_cached_room_names() or [row.name for row in rows], chat_name)},
     )
 
 

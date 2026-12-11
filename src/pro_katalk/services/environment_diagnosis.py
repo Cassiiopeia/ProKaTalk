@@ -1,5 +1,7 @@
 """Environment diagnosis: run the OS probe and turn failed checks into a ready/not-ready verdict."""
 
+import subprocess
+
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.platform.platform_selection import select_environment_probe
 
@@ -12,10 +14,15 @@ DOCTOR_HINTS = [
 ]
 
 
-def diagnose_environment() -> CommandResult:
+def diagnose_environment(should_open_settings: bool = False) -> CommandResult:
     probe = select_environment_probe()
     checks = probe.run_checks()
     failed_checks = [check for check in checks if not check.is_ok]
+    # Only the user can flip a permission switch; this just puts the right screen in front of them
+    if should_open_settings:
+        for check in failed_checks:
+            if check.settings_url:
+                subprocess.run(["open", check.settings_url], check=False)
     return CommandResult(
         is_ok=not failed_checks,
         code="ready" if not failed_checks else "not_ready",

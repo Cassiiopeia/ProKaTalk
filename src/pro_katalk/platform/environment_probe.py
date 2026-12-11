@@ -10,6 +10,7 @@ class EnvironmentCheck:
     is_ok: bool
     detail: str  # never contains ids, keys or chat content
     next_step: str = ""  # what to do when is_ok is False
+    settings_url: str = ""  # system settings screen that fixes it, when there is one
 
 
 class EnvironmentProbe(Protocol):

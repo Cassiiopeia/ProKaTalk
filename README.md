@@ -93,7 +93,7 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 | Output for agents | text and JSON | one JSON envelope with `code`, `next` and `hints` on every command |
 | Adding a feature | edit the command list | add one file |
 | Wrong room name | send fails | close room names are returned, nothing is sent |
-| Missing permission | error text | the app to allow is named, `doctor --open-settings` opens the screen |
+| Missing permission | error text | `permission_request`: the app to allow and the sentence to ask the user; `doctor --open-settings` opens the screen |
 | Export | no | CSV and Excel |
 | Settings and saved login | per tool | `~/.pro-katalk/`, login in the OS keychain |
 

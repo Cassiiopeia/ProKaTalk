@@ -36,6 +36,7 @@ def diagnose_environment(should_open_settings: bool = False) -> CommandResult:
             "checks": [
                 {"name": check.name, "ok": check.is_ok, "detail": check.detail} for check in checks
             ],
+            "permission_requests": [check.permission_request for check in failed_checks if check.permission_request],
         },
         next_steps=[check.next_step for check in failed_checks if check.next_step],
         hints=DOCTOR_HINTS,

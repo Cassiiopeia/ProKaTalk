@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.permission_request import build_permission_request
 
 KAKAOTALK_APP_PATH = Path("/Applications/KakaoTalk.app")
 KAKAOTALK_BUNDLE_IDENTIFIER = "com.kakao.KakaoTalkMac"
@@ -45,6 +46,10 @@ def full_disk_access_next_step() -> str:
     )
 
 
+def full_disk_access_request() -> dict:
+    return build_permission_request("Full Disk Access", find_host_application_name(), is_restart_needed=True)
+
+
 def list_kakaotalk_folder(folder: Path) -> list[str]:
     """File names in a KakaoTalk folder; empty when it does not exist, a guided error when macOS blocks it."""
     try:
@@ -56,4 +61,5 @@ def list_kakaotalk_folder(folder: Path) -> list[str]:
             "kakaotalk_folder_blocked",
             "macOS does not let this app read the KakaoTalk folder",
             [full_disk_access_next_step()],
+            {"permission_request": full_disk_access_request()},
         ) from error

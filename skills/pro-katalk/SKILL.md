@@ -39,7 +39,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `login_failed`, `login_form_not_found`, `login_button_disabled` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
 | `login_attempted_recently` | Stop. One attempt per hour protects the account |
-| `kakaotalk_folder_blocked` | Run `pro-katalk doctor --open-settings`, tell the user which app to turn on (named in `next`), restart that app. Sending still works meanwhile |
+| `kakaotalk_folder_blocked` | Full Disk Access is off: follow **Ask the user for a permission**. Sending still works meanwhile |
 | `account_id_unknown` | Run `pro-katalk recover-account` (about a minute, no login) |
 | `screen_locked` | Ask the user to unlock the computer |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
@@ -47,6 +47,16 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |
 | `chat_input_not_focused`, `chat_not_opened`, `input_not_found`, `file_dialog_missing` | Nothing was sent. Wait a moment and retry once; then report |
 | `unexpected_error` | Run `doctor`, check the chat before retrying, report |
+
+## Ask the user for a permission
+
+When `data.permission_request` (or `data.permission_requests` from `doctor`) is present, only the user can fix it. Do not retry, and do not just report the error.
+
+1. Run `open_settings`, so the right screen is already open.
+2. Send the user `ask_user`, translated into their language. If they are away (remote control), send it as a notification too, when you have that tool.
+3. If `ends_agent_session` is true, say that reopening the app ends this session and what to ask again afterwards. Finish everything that does not need the permission first.
+4. If the user asks you to flip the switch and you can control the desktop, do it; the user approves the password or Touch ID prompt themselves.
+5. Run `verify`. Continue only when the check is ok.
 
 ## Rules
 

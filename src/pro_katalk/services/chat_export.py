@@ -2,6 +2,7 @@
 
 import csv
 import os
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -42,7 +43,7 @@ def _write_excel(path: Path, messages) -> int:
         from openpyxl import Workbook
     except ImportError as error:
         raise ProKaTalkError(
-            "excel_support_missing", "Excel export needs openpyxl", ["pip install 'pro-katalk[excel]', or export to .csv"]
+            "excel_support_missing", "Excel export needs openpyxl", ["Reinstall pro-katalk, or export to .csv"]
         ) from error
     workbook = Workbook(write_only=True)
     sheet = workbook.create_sheet("messages")
@@ -58,6 +59,21 @@ def _write_excel(path: Path, messages) -> int:
 WRITER_BY_SUFFIX = {".csv": _write_csv, ".xlsx": _write_excel}
 
 
+def _write_then_replace(path: Path, writer, messages) -> int:
+    """A failed export leaves no empty or half file, and keeps the file --force would replace."""
+    # mkstemp creates the file readable by the owner only: it holds chat content
+    handle, temporary_name = tempfile.mkstemp(dir=path.parent, suffix=path.suffix)
+    os.close(handle)
+    temporary_path = Path(temporary_name)
+    try:
+        count = writer(temporary_path, messages)
+        os.chmod(temporary_path, OWNER_ONLY_FILE_MODE)
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return count
+
+
 def export_chat(chat_selector: str, output: str, since: str | None, until: str | None, is_overwrite: bool) -> CommandResult:
     path = Path(output).expanduser().resolve()
     writer = WRITER_BY_SUFFIX.get(path.suffix.lower())
@@ -66,10 +82,7 @@ def export_chat(chat_selector: str, output: str, since: str | None, until: str |
     if path.exists() and not is_overwrite:
         raise ProKaTalkError("output_exists", "The output file already exists", ["Pick another name or add --force"])
     messages = stream_messages(chat_selector, since, until)
-    # Chat content: readable by the owner only
-    path.touch(mode=OWNER_ONLY_FILE_MODE, exist_ok=True)
-    os.chmod(path, OWNER_ONLY_FILE_MODE)
-    count = writer(path, messages)
+    count = _write_then_replace(path, writer, messages)
     return CommandResult(
         is_ok=True,
         code="exported",

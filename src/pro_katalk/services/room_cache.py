@@ -2,6 +2,7 @@
 
 import json
 import time
+from collections import Counter
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
@@ -16,40 +17,51 @@ def _cache_path():
     return resolve_work_folder(CACHE_FEATURE_NAME) / CACHE_FILE_NAME
 
 
-def load_cached_room_names() -> list[str]:
+def load_cached_rooms() -> list[dict]:
     try:
-        return json.loads(_cache_path().read_text(encoding="utf-8"))["names"]
+        return json.loads(_cache_path().read_text(encoding="utf-8"))["rooms"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
 
 
-def refresh_room_cache() -> list[str]:
+def load_cached_room_names() -> list[str]:
+    return [room["name"] for room in load_cached_rooms()]
+
+
+def refresh_room_cache() -> list[dict]:
     with select_chat_screen_provider().connect() as screen:
-        names = screen.list_all_room_names()
+        rooms = [{"name": room.name, "kind": room.kind} for room in screen.list_all_rooms()]
     path = _cache_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch(mode=OWNER_ONLY_FILE_MODE, exist_ok=True)
-    path.write_text(json.dumps({"saved_at": int(time.time()), "names": names}, ensure_ascii=False), encoding="utf-8")
-    return names
+    path.write_text(json.dumps({"saved_at": int(time.time()), "rooms": rooms}, ensure_ascii=False), encoding="utf-8")
+    return rooms
+
+
+def _letters(text: str) -> str:
+    return "".join(character for character in text.lower() if character.isalnum())
 
 
 def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
-    names = refresh_room_cache() if should_refresh else load_cached_room_names()
-    if not names:
+    rooms = refresh_room_cache() if should_refresh else load_cached_rooms()
+    if not rooms:
         return CommandResult(
             is_ok=False,
             code="room_cache_empty",
             summary="No room names are cached yet",
             next_steps=["pro-katalk rooms --refresh (reads the whole chat list, takes a few minutes)"],
         )
-    letters = "".join(character for character in (query or "").lower() if character.isalnum())
-    matched_names = [
-        name for name in names if letters in "".join(character for character in name.lower() if character.isalnum())
-    ]
+    matched_rooms = [room for room in rooms if _letters(query or "") in _letters(room["name"])]
+    name_counts = Counter(room["name"] for room in rooms)
     return CommandResult(
         is_ok=True,
         code="rooms_listed",
-        summary=f"{len(matched_names)} of {len(names)} room(s)",
-        data={"rooms": matched_names},
+        summary=f"{len(matched_rooms)} of {len(rooms)} room(s)",
+        data={
+            "rooms": matched_rooms,
+            "count_by_kind": dict(Counter(room["kind"] for room in matched_rooms)),
+            # Sending to one of these is refused until it is renamed
+            "duplicate_names": sorted({r["name"] for r in matched_rooms if name_counts[r["name"]] > 1}),
+        },
         hints=["Names come from the cache; use --refresh after joining or renaming rooms"],
     )

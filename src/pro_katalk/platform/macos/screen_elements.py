@@ -8,8 +8,10 @@ SEARCH_FIELD = "_NS:20"
 # Chat name label in a list row: _NS:40 (25.x and later), _NS:18 (older)
 CHAT_NAME_LABELS = ("_NS:40", "_NS:18")
 # The list label starts with the chat kind; the window title does not
-CHAT_KIND_PREFIXES = ("오픈채팅, ", "팀채팅, ", "나와의 채팅, ")
+KIND_BY_LABEL_PREFIX = {"오픈채팅, ": "open", "팀채팅, ": "team", "나와의 채팅, ": "self"}
 SELF_CHAT_PREFIX = "나와의 채팅, "
+# A row with a member count is a group chat
+MEMBER_COUNT_LABEL = "Count Label"
 # File confirm sheet: one of these titles, a cancel button and one send button
 FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 전송")
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")

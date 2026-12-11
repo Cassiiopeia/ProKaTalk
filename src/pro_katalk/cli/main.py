@@ -34,6 +34,13 @@ def _run_command(command, arguments: argparse.Namespace) -> CommandResult:
         return command.run(arguments)
     except ProKaTalkError as error:
         return error.to_command_result()
+    except Exception as error:
+        # An agent must always get the envelope; the type name only, because messages may hold chat content
+        return ProKaTalkError(
+            "unexpected_error",
+            f"The command stopped unexpectedly ({type(error).__name__}); check the chat before sending again",
+            ["pro-katalk doctor", "If it repeats, report the command and this code at the project issues page"],
+        ).to_command_result()
 
 
 def main(argv: list[str] | None = None) -> int:

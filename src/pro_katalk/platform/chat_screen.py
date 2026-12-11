@@ -5,6 +5,19 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
+ROOM_KIND_OPEN = "open"
+ROOM_KIND_TEAM = "team"
+ROOM_KIND_SELF = "self"
+ROOM_KIND_GROUP = "group"
+ROOM_KIND_DIRECT = "direct"
+
+
+@dataclass(frozen=True)
+class Room:
+    name: str
+    kind: str
+
+
 @dataclass(frozen=True)
 class ChatRow:
     name: str  # room name as the window title shows it
@@ -22,7 +35,7 @@ class ChatScreen(Protocol):
 
     def find_self_chat_row(self) -> ChatRow | None: ...
 
-    def list_all_room_names(self) -> list[str]:
+    def list_all_rooms(self) -> list[Room]:
         """Every room in the list; slow on large accounts, so callers cache it."""
         ...
 

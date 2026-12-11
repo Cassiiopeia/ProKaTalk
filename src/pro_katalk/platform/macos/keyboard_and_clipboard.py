@@ -19,6 +19,17 @@ def press_key(process_identifier: int, key_code: int, is_command_held: bool = Fa
         time.sleep(0.02)
 
 
+def type_text(process_identifier: int, text: str) -> None:
+    """Real key events: some fields ignore a value set from outside and keep their button disabled."""
+    for character in text:
+        for is_key_down in (True, False):
+            event = Quartz.CGEventCreateKeyboardEvent(None, 0, is_key_down)
+            Quartz.CGEventSetFlags(event, 0)
+            Quartz.CGEventKeyboardSetUnicodeString(event, len(character.encode("utf-16-le")) // 2, character)
+            Quartz.CGEventPostToPid(process_identifier, event)
+            time.sleep(0.01)
+
+
 @contextmanager
 def brought_to_front(running_application):
     """Menu shortcuts such as paste are disabled in a background app: take the front, then give it back."""

@@ -1,6 +1,7 @@
 """macOS login screen: fill the saved login into the app's own fields, without keystrokes."""
 
 import subprocess
+import time
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.macos import screen_elements
@@ -15,6 +16,7 @@ from pro_katalk.platform.macos.accessibility import (
 )
 from pro_katalk.platform.macos.chat_screen import WINDOW_WAIT_SECONDS, _running_kakaotalk
 from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
+from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, type_text
 
 # The server round trip after pressing the button
 LOGIN_RESULT_WAIT_SECONDS = 30.0
@@ -64,9 +66,17 @@ class MacosLoginScreen:
             raise ProKaTalkError(
                 "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
             )
-        write_attribute(fields[0], "AXValue", email)
-        write_attribute(password_field, "AXValue", password)
-        press(buttons[0])
+        running = _running_kakaotalk()
+        with brought_to_front(running):
+            for field, text in ((fields[0], email), (password_field, password)):
+                write_attribute(field, "AXValue", "")
+                write_attribute(field, "AXFocused", True)
+                time.sleep(0.3)
+                type_text(running.processIdentifier(), text)
+            time.sleep(0.5)
+            if not read_attribute(buttons[0], "AXEnabled"):
+                raise ProKaTalkError("login_button_disabled", "KakaoTalk did not accept the typed login", ["Log in by hand"])
+            press(buttons[0])
 
         def chat_list_shown():
             current = self._main_window()

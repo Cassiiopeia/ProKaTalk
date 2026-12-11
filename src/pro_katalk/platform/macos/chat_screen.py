@@ -8,7 +8,7 @@ import AppKit
 import Quartz
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.chat_screen import ChatRow
+from pro_katalk.platform.chat_screen import ROOM_KIND_DIRECT, ROOM_KIND_GROUP, ChatRow, Room
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     application_element,
@@ -53,10 +53,22 @@ def _row_label(row) -> str | None:
 
 
 def _room_name(label: str) -> str:
-    for prefix in screen_elements.CHAT_KIND_PREFIXES:
+    for prefix in screen_elements.KIND_BY_LABEL_PREFIX:
         if label.startswith(prefix):
             return label[len(prefix) :]
     return label
+
+
+def _room_kind(row, label: str) -> str:
+    for prefix, kind in screen_elements.KIND_BY_LABEL_PREFIX.items():
+        if label.startswith(prefix):
+            return kind
+    has_member_count = any(
+        read_attribute(child, "AXIdentifier") == screen_elements.MEMBER_COUNT_LABEL
+        for cell in children_of(row, "AXCell")
+        for child in children_of(cell, "AXStaticText")
+    )
+    return ROOM_KIND_GROUP if has_member_count else ROOM_KIND_DIRECT
 
 
 class MacosChatScreen:
@@ -119,10 +131,10 @@ class MacosChatScreen:
                 return ChatRow(_room_name(label), row)
         return None
 
-    def list_all_room_names(self) -> list[str]:
+    def list_all_rooms(self) -> list[Room]:
         self.close_search()
-        labels = (_row_label(row) for row in self._list_rows())
-        return [_room_name(label) for label in labels if label]
+        labelled_rows = ((_row_label(row), row) for row in self._list_rows())
+        return [Room(_room_name(label), _room_kind(row, label)) for label, row in labelled_rows if label]
 
     def open_chat(self, row: ChatRow):
         return open_chat_window(self._running_application, self._application, self._main_window, row)

@@ -15,7 +15,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 </div>
 
-> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; export and login exist but have not run against real data yet; attachment download is planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
+> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; login works; export has not run against real data yet; attachment download is planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
 
 ## Why
 
@@ -62,7 +62,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `chats`: Chat aliases, name cache and exclude list in config.json | not yet run | planned |
 | `send`: Send text and files to a verified chat | works | planned |
 | `rooms`: Cached room names from the app screen | works | planned |
-| `login`: Log in again when logged out, login saved in the OS keychain | not yet run | planned |
+| `login`: Log in again when logged out, login saved in the OS keychain | works | planned |
 | Profile picture and other app controls | researching | researching |
 <!-- features:end -->
 

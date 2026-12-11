@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 
-from pro_katalk.platform.chat_screen import ChatRow
+from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room
 
 
 class FakeChatScreen:
@@ -21,8 +21,8 @@ class FakeChatScreen:
     def find_self_chat_row(self) -> ChatRow | None:
         return ChatRow("me", "me")
 
-    def list_all_room_names(self) -> list[str]:
-        return list(self.room_names)
+    def list_all_rooms(self) -> list[Room]:
+        return [Room(name, ROOM_KIND_GROUP) for name in self.room_names]
 
     @contextmanager
     def open_chat(self, row: ChatRow):

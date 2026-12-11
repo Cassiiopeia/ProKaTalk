@@ -1,45 +1,56 @@
 ---
 name: pro-katalk
-description: "Read, search and export KakaoTalk chats and drive the KakaoTalk desktop app (macOS and Windows) through the pro-katalk CLI. Use when you need chat context, feedback or promises from KakaoTalk, or to send a message or file."
+description: "Send KakaoTalk messages, photos, videos and files, list rooms, read, search and export chats, and log in again, through the pro-katalk CLI on this computer. Use for any KakaoTalk request, including ones given remotely (카톡, 카카오톡, 'OO방에 보내줘', 'OO방 뭐 왔어')."
 ---
 
 # pro-katalk
 
-Drives the KakaoTalk desktop app on this computer through the `pro-katalk` CLI. Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `hints`.
+Drives the KakaoTalk desktop app on this computer. Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `hints`. Decide on `code`, run what `next` says.
 
 ## Before you start
 
 ```bash
 pro-katalk --version || pipx install git+https://github.com/Cassiiopeia/ProKaTalk
-pro-katalk init        # first run: creates ~/.pro-katalk and checks this computer
-pro-katalk features    # what the installed version can really do, per OS
+pro-katalk init        # first run only
+pro-katalk doctor      # what works here right now
 ```
 
-Branch on `code`, run what `next` says, and trust `hints` for facts you would otherwise guess (for example: reading chats works while KakaoTalk is closed; sending needs it running and logged in).
+## Commands
 
-## Commands available now
-
-| Command | What it does |
+| Want | Command |
 |---|---|
-| `pro-katalk init` | First-time setup: creates `~/.pro-katalk` and a default `config.json` (never overwrites), then runs the checks. `--dry-run` writes nothing |
-| `pro-katalk doctor` | Read-only check of this computer: app, database file, SQLCipher, Accessibility permission, app running |
-| `pro-katalk features` | Every feature with its status per OS (`works`, `unverified`, `planned`, `researching`) |
-| `pro-katalk chats` / `messages` / `search` | List chats, read and search messages (needs Full Disk Access) |
-| `pro-katalk send "<room>" "<text>"` | Send text in the background. `--file PATH` (repeatable) for photos, videos and files: KakaoTalk comes to the front for a few seconds. `--me` for the self chat, `--dry-run` to only find the room. On `chat_not_found` or `chat_name_ambiguous`, show `data.candidates` to the user and ask |
+| Send text (runs in the background) | `pro-katalk send "<room>" "<text>"` |
+| Send photos, videos, files (KakaoTalk comes to the front for a few seconds) | `pro-katalk send "<room>" --file PATH [--file PATH ...]` |
+| Send to the user's own chat | `pro-katalk send --me "<text>"` |
+| Check the room without sending | add `--dry-run` |
+| Find a room, with its kind | `pro-katalk rooms "<part>"`; first time or after changes: `rooms --refresh` (about a minute) |
+| Read and search (needs Full Disk Access) | `pro-katalk chats`, `messages --chat X`, `search "<text>"` |
+| Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
+| Log in again | `pro-katalk login` |
 
-| `pro-katalk rooms [text] [--refresh]` | Room names from a cache (no database needed). `--refresh` takes about a minute |
-| `pro-katalk export --chat X --output file.csv` | One chat to `.csv` or `.xlsx` |
-| `pro-katalk login` / `auth set` | Log in again on the login screen. `auth set` is run by the user in a terminal |
+Spaces, punctuation and emoji in a room name may be left out: one clear match is sent to, anything else is refused.
 
-## When something is missing
+## When something fails
 
-Run `pro-katalk doctor`. Tell the user exactly which switch to turn on and for which app (it is named in `next`), run `pro-katalk doctor --open-settings` to open the screen for them, and run `doctor` again after they restart the app. For `chat_list_not_found`, run `pro-katalk login`.
-
-Downloading photos and files from chats is planned; run `pro-katalk features` to see what exists in the installed version before promising anything.
+| `code` | What you do |
+|---|---|
+| `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Never pick for the user |
+| `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
+| `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
+| `login_failed`, `login_form_not_found`, `login_button_disabled` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
+| `login_attempted_recently` | Stop. One attempt per hour protects the account |
+| `kakaotalk_folder_blocked` | Run `pro-katalk doctor --open-settings`, tell the user which app to turn on (named in `next`), restart that app. Sending still works meanwhile |
+| `account_id_unknown` | Run `pro-katalk recover-account` (about a minute, no login) |
+| `screen_locked` | Ask the user to unlock the computer |
+| `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
+| `upload_failed`, `send_not_confirmed` | The message may be in the chat as failed. Tell the user; check the chat before sending again, so nothing is sent twice |
+| `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |
+| `chat_input_not_focused`, `chat_not_opened`, `input_not_found`, `file_dialog_missing` | Nothing was sent. Wait a moment and retry once; then report |
+| `unexpected_error` | Run `doctor`, check the chat before retrying, report |
 
 ## Rules
 
-- Never print, log or paste the account id, database key, password or chat content into issues, commits, PRs or notes.
-- Never ask the user to paste a password into chat. Saved logins are entered at a terminal prompt and stored in the OS keychain.
-- Ask before sending to a chat unless the user named it exactly. Verify the target first and prefer `--dry-run`.
-- Windows behavior is unverified until a Windows PC has run it; say so instead of claiming it works.
+- Send only when the user asked, to the room they named. A file or text goes out immediately.
+- Never print, log or commit the account id, database key, password or chat content.
+- Never ask the user to paste a password into chat.
+- Not available yet: downloading attachments from chats, Windows.

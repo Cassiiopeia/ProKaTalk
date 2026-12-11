@@ -16,6 +16,7 @@ from pro_katalk.core.chat_models import (
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
+from pro_katalk.services.chat_preferences import load_chat_preferences
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
@@ -51,6 +52,14 @@ def _classify_chat_kind(link_id: int, direct_member_user_id: int) -> str:
     return CHAT_KIND_DIRECT if direct_member_user_id else CHAT_KIND_GROUP
 
 
+def exclusion_condition(column_name: str) -> tuple[str, list[int]]:
+    """SQL condition and parameters that keep excluded chats out of a query."""
+    excluded_chat_ids = sorted(load_chat_preferences().excluded_chat_ids)
+    if not excluded_chat_ids:
+        return "1 = 1", []
+    return f"{column_name} NOT IN ({', '.join('?' * len(excluded_chat_ids))})", excluded_chat_ids
+
+
 def _to_chat_summary(row: tuple) -> ChatSummary:
     chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at, room_name = row
     return ChatSummary(
@@ -79,8 +88,9 @@ def _to_chat_message(row: tuple, own_user_id: int) -> ChatMessage:
 
 def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = None) -> list[ChatSummary]:
     database = database or _open_chat_database()
+    condition, excluded_parameters = exclusion_condition("r.chatId")
     rows = database.connection.execute(
-        f"{CHAT_SUMMARY_SQL} ORDER BY r.lastUpdatedAt DESC LIMIT ?", (limit,)
+        f"{CHAT_SUMMARY_SQL} WHERE {condition} ORDER BY r.lastUpdatedAt DESC LIMIT ?", (*excluded_parameters, limit)
     ).fetchall()
     return [_to_chat_summary(row) for row in rows]
 
@@ -91,12 +101,19 @@ def _escape_like_pattern(text: str) -> str:
 
 
 def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
-    """Chat id (digits) used as is; otherwise a name part that must match exactly one chat."""
-    if chat_selector.isdigit():
-        return int(chat_selector)
+    """Alias or chat id used as is; otherwise a name part that must match exactly one chat."""
+    preferences = load_chat_preferences()
+    chat_id = preferences.chat_id_by_alias.get(chat_selector)
+    if chat_id is None and chat_selector.isdigit():
+        chat_id = int(chat_selector)
+    if chat_id is not None:
+        if chat_id in preferences.excluded_chat_ids:
+            raise ProKaTalkError("chat_excluded", "This chat is on the exclude list", ["Edit excluded_chat_ids in config.json"])
+        return chat_id
+    condition, excluded_parameters = exclusion_condition("chatId")
     rows = database.connection.execute(
-        f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE room_name LIKE ? ESCAPE ? ORDER BY lastUpdatedAt DESC LIMIT ?",
-        (f"%{_escape_like_pattern(chat_selector)}%", SEARCH_LIKE_ESCAPE_CHARACTER, AMBIGUOUS_CHAT_CANDIDATE_LIMIT),
+        f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE room_name LIKE ? ESCAPE ? AND {condition} ORDER BY lastUpdatedAt DESC LIMIT ?",
+        (f"%{_escape_like_pattern(chat_selector)}%", SEARCH_LIKE_ESCAPE_CHARACTER, *excluded_parameters, AMBIGUOUS_CHAT_CANDIDATE_LIMIT),
     ).fetchall()
     if not rows:
         raise ProKaTalkError("chat_not_found", "No chat name contains that text", ["Run: pro-katalk chats"])
@@ -150,8 +167,9 @@ def search_messages(
     database: ChatDatabase | None = None,
 ) -> list[ChatMessage]:
     database = database or _open_chat_database()
-    conditions = ["m.message LIKE ? ESCAPE ?"]
-    parameters: list = [f"%{_escape_like_pattern(query)}%", SEARCH_LIKE_ESCAPE_CHARACTER]
+    excluded_condition, excluded_parameters = exclusion_condition("m.chatId")
+    conditions = ["m.message LIKE ? ESCAPE ?", excluded_condition]
+    parameters: list = [f"%{_escape_like_pattern(query)}%", SEARCH_LIKE_ESCAPE_CHARACTER, *excluded_parameters]
     if chat_selector:
         conditions.append("m.chatId = ?")
         parameters.append(resolve_chat_id(chat_selector, database))

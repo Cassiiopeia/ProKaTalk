@@ -59,7 +59,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `chats`: List chats, read messages, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
 | Export to CSV and Excel | planned | planned |
-| Chat aliases, name cache and exclude list in config.json | planned | planned |
+| `chats`: Chat aliases, name cache and exclude list in config.json | not yet run | planned |
 | `send`: Send text and files to a verified chat | works | planned |
 | Log in again when logged out, login saved in the OS keychain | planned | planned |
 | Profile picture and other app controls | researching | researching |

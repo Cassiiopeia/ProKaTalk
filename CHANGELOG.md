@@ -1,7 +1,24 @@
 # Changelog
 
-**Current version:** 0.1.0  
-**Last updated:** 2026-12-11T12:05:46Z  
+**Current version:** 0.1.1  
+**Last updated:** 2026-12-11T12:12:11Z  
+
+---
+
+## [0.1.1] - 2026-12-11
+
+**PR:** #13  
+
+**New features**
+- Room list shows the kind of each room and duplicate names
+- Agent skill lists what to do for every failure
+
+**Bug fixes**
+- Login with a saved account now works on the login screen
+- Unexpected errors return a readable result
+
+**Improvements**
+- Code reorganized so new features and systems are easier to add
 
 ---
 

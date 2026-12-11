@@ -26,13 +26,13 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
 WINDOW_WAIT_SECONDS = 5.0
 # Large videos take a while to be read into the confirm sheet
 FILE_SHEET_WAIT_SECONDS = 20.0
-# Let the upload start before trying to close the window
-UPLOAD_START_SECONDS = 3.0
+# How long to watch the history for a failed upload
+UPLOAD_WATCH_SECONDS = 8.0
 # Time for KakaoTalk to show its "closing cancels the upload" question
 CLOSE_QUESTION_WAIT_SECONDS = 1.5
 # Newest history rows looked at for a failed upload, and how deep a row nests its text
 HISTORY_ROWS_TO_CHECK = 8
-HISTORY_ROW_DEPTH = 3
+HISTORY_ROW_DEPTH = 5
 
 
 def _nothing_sent(code: str, summary: str) -> ProKaTalkError:
@@ -110,8 +110,10 @@ class MacosOpenedChat:
             sheet = wait_until(lambda: find_child(self._window, "AXSheet"), FILE_SHEET_WAIT_SECONDS)
             if sheet is None:
                 raise _nothing_sent("file_dialog_missing", "The file confirm dialog did not appear")
-        self._confirm_file_sheet(sheet)
-        if _count_failed_uploads(self._window) > failed_before:
+            # Inside the block: KakaoTalk reads the file while uploading, so the clipboard must still hold it
+            self._confirm_file_sheet(sheet)
+            has_failed = wait_until(lambda: _count_failed_uploads(self._window) > failed_before, UPLOAD_WATCH_SECONDS)
+        if has_failed:
             raise ProKaTalkError("upload_failed", "KakaoTalk reports a failed upload", ["Check the chat window and send again"])
 
     def _confirm_file_sheet(self, sheet) -> None:
@@ -127,7 +129,6 @@ class MacosOpenedChat:
         press(send_buttons[0])
         if wait_until(lambda: find_child(self._window, "AXSheet") is None, FILE_SHEET_WAIT_SECONDS) is None:
             raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
-        time.sleep(UPLOAD_START_SECONDS)
 
 
 @contextmanager

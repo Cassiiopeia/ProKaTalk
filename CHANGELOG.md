@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.1.1  
-**Last updated:** 2026-12-11T12:12:11Z  
+**Current version:** 0.1.2  
+**Last updated:** 2026-12-11T12:38:33Z  
+
+---
+
+## [0.1.2] - 2026-12-11
+
+**PR:** #15  
+
+**Bug fixes**
+- Rooms named with special letters are found with plain typing
+- Opening a room retries once when the list is still loading
 
 ---
 

@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-11T12:12:11Z",
-    "currentVersion": "0.1.1",
+    "lastUpdated": "2026-12-11T12:38:33Z",
+    "currentVersion": "0.1.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 2
+    "totalReleases": 3
   },
   "releases": [
+    {
+      "version": "0.1.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-11",
+      "pr_number": 15,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Rooms named with special letters are found with plain typing\n  * Opening a room retries once when the list is still loading",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Rooms named with special letters are found with plain typing",
+            "Opening a room retries once when the list is still loading"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.1.1",
       "project_type": "python",

@@ -1,6 +1,7 @@
 """Platform selection: the only place that maps the running OS to its implementation."""
 
 import sys
+from importlib import import_module
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
@@ -19,70 +20,43 @@ def current_platform_name() -> str:
     return sys.platform
 
 
+def _create_adapter(module_name: str, class_names: dict[str, str]):
+    """Load platform/<os>/<module> and create the class that OS has; imports stay lazy so one OS never loads another's."""
+    platform_name = current_platform_name()
+    if platform_name not in (PLATFORM_MACOS, PLATFORM_WINDOWS):
+        raise ProKaTalkError(
+            "unsupported_platform", f"KakaoTalk has no desktop app for {platform_name}", ["Run this on macOS or Windows"]
+        )
+    if platform_name not in class_names:
+        raise ProKaTalkError(
+            "not_implemented_on_this_platform",
+            f"This is not built for {platform_name} yet",
+            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
+        )
+    module = import_module(f"pro_katalk.platform.{platform_name}.{module_name}")
+    return getattr(module, class_names[platform_name])()
+
+
 def select_environment_probe() -> EnvironmentProbe:
-    # Imports stay inside the branches so a macOS-only module never loads on Windows
-    if sys.platform == "darwin":
-        from pro_katalk.platform.macos.environment_probe import MacosEnvironmentProbe
-
-        return MacosEnvironmentProbe()
-    if sys.platform == "win32":
-        from pro_katalk.platform.windows.environment_probe import WindowsEnvironmentProbe
-
-        return WindowsEnvironmentProbe()
-    raise ProKaTalkError(
-        "unsupported_platform",
-        f"KakaoTalk has no desktop app for {sys.platform}",
-        ["Run this on macOS or Windows"],
+    return _create_adapter(
+        "environment_probe", {PLATFORM_MACOS: "MacosEnvironmentProbe", PLATFORM_WINDOWS: "WindowsEnvironmentProbe"}
     )
 
 
 def select_chat_database_provider() -> ChatDatabaseProvider:
-    if sys.platform == "darwin":
-        from pro_katalk.platform.macos.chat_database_provider import MacosChatDatabaseProvider
-
-        return MacosChatDatabaseProvider()
-    if sys.platform == "win32":
-        from pro_katalk.platform.windows.chat_database_provider import WindowsChatDatabaseProvider
-
-        return WindowsChatDatabaseProvider()
-    raise ProKaTalkError(
-        "unsupported_platform",
-        f"KakaoTalk has no desktop app for {sys.platform}",
-        ["Run this on macOS or Windows"],
+    return _create_adapter(
+        "chat_database_provider",
+        {PLATFORM_MACOS: "MacosChatDatabaseProvider", PLATFORM_WINDOWS: "WindowsChatDatabaseProvider"},
     )
 
 
 def select_account_id_recovery_provider() -> AccountIdRecoveryProvider:
-    if sys.platform == "darwin":
-        from pro_katalk.platform.macos.account_id_recovery import MacosAccountIdRecoveryProvider
-
-        return MacosAccountIdRecoveryProvider()
-    raise ProKaTalkError(
-        "not_implemented_on_this_platform",
-        "Account recovery is only built for macOS so far",
-        ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
-    )
+    return _create_adapter("account_id_recovery", {PLATFORM_MACOS: "MacosAccountIdRecoveryProvider"})
 
 
 def select_chat_screen_provider() -> ChatScreenProvider:
-    if sys.platform == "darwin":
-        from pro_katalk.platform.macos.chat_screen import MacosChatScreenProvider
-
-        return MacosChatScreenProvider()
-    raise ProKaTalkError(
-        "not_implemented_on_this_platform",
-        "Sending is only built for macOS so far",
-        ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
-    )
+    return _create_adapter("chat_screen", {PLATFORM_MACOS: "MacosChatScreenProvider"})
 
 
 def select_login_screen() -> LoginScreen:
-    if sys.platform == "darwin":
-        from pro_katalk.platform.macos.login_screen import MacosLoginScreen
-
-        return MacosLoginScreen()
-    raise ProKaTalkError(
-        "not_implemented_on_this_platform",
-        "Login is only built for macOS so far",
-        ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
-    )
+    return _create_adapter("login_screen", {PLATFORM_MACOS: "MacosLoginScreen"})

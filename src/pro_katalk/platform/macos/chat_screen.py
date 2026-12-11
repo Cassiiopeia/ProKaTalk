@@ -1,10 +1,8 @@
 """macOS chat screen: search the chat list of the running app and open one chat window."""
 
-import subprocess
 import time
 from contextlib import contextmanager
 
-import AppKit
 import Quartz
 
 from pro_katalk.core.errors import ProKaTalkError
@@ -20,9 +18,8 @@ from pro_katalk.platform.macos.accessibility import (
     write_attribute,
 )
 from pro_katalk.platform.macos.chat_window import open_chat_window
-from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
+from pro_katalk.platform.macos.kakaotalk_application import WINDOW_WAIT_SECONDS, find_main_window, running_kakaotalk
 
-WINDOW_WAIT_SECONDS = 5.0
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
 # The self chat is pinned near the top; reading all rows takes minutes on a large account
@@ -35,13 +32,6 @@ def _ensure_screen_unlocked() -> None:
         raise ProKaTalkError(
             "screen_locked", "The screen is locked, so nothing can be typed", ["Unlock this Mac and run the command again"]
         )
-
-
-def _running_kakaotalk():
-    applications = AppKit.NSRunningApplication.runningApplicationsWithBundleIdentifier_(KAKAOTALK_BUNDLE_IDENTIFIER)
-    if not applications:
-        raise ProKaTalkError("app_not_running", "KakaoTalk is not running", ["Open KakaoTalk, log in, then run again"])
-    return applications[0]
 
 
 def _row_label(row) -> str | None:
@@ -144,16 +134,9 @@ class MacosChatScreenProvider:
     @contextmanager
     def connect(self):
         _ensure_screen_unlocked()
-        running = _running_kakaotalk()
+        running = running_kakaotalk()
         application = application_element(running.processIdentifier())
-
-        def find_main_window():
-            windows = read_attribute(application, "AXWindows") or []
-            return next((w for w in windows if read_attribute(w, "AXIdentifier") == screen_elements.MAIN_WINDOW), None)
-
-        # `open` brings back a closed main window as a Dock click does; -g keeps it in the background
-        subprocess.run(["open", "-g", "-b", KAKAOTALK_BUNDLE_IDENTIFIER], check=False)
-        main_window = wait_until(find_main_window, WINDOW_WAIT_SECONDS)
+        main_window = find_main_window(running)
         chats_tab = main_window and find_child(main_window, "AXButton", screen_elements.CHATS_TAB)
         if chats_tab is None:
             raise ProKaTalkError(

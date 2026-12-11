@@ -30,15 +30,18 @@ cli  ->  services  ->  core  <-  platform
 
 ```
 src/pro_katalk/
-  core/        command_result.py  errors.py  pro_katalk_paths.py
-  cli/         main.py  command_spec.py  command_discovery.py  commands/
-  services/    environment_diagnosis.py
-  platform/    environment_probe.py (port)  platform_selection.py
-    macos/     environment_probe.py
-    windows/   environment_probe.py
-  testing/     fakes so tests need no real KakaoTalk (empty until the first reading feature lands)
+  core/        envelope, errors, paths, feature catalog, room name rule, models
+  cli/         main.py, command discovery, commands/ (one file per command)
+  services/    one use case per file: reading, sending, room cache, export, login, diagnosis
+  platform/    ports (chat_screen, chat_database_provider, login_screen, environment_probe,
+               account_id_recovery_provider) and platform_selection.py
+    macos/     screen_elements.py (every screen identifier), accessibility.py, kakaotalk_application.py, adapters
+    windows/   adapters
+  testing/     fake chat screen and database, so tests need no real KakaoTalk
 skills/pro-katalk/SKILL.md      agent skill, installed with `npx skills add`
 ```
+
+When a KakaoTalk update breaks the screen, look at `platform/macos/screen_elements.py` first.
 
 ## The result envelope
 
@@ -67,8 +70,8 @@ Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KAT
 
 ## How to add or extend an OS
 
-1. Implement the ports in `platform/<os>/` (today: `EnvironmentProbe`).
-2. Add one branch in `platform/platform_selection.py`.
+1. Implement the ports you need in `platform/<os>/`.
+2. Add the class name for that OS in `platform/platform_selection.py`; an OS left out answers `not_implemented_on_this_platform`.
 3. Add a fake under `testing/` and a test under `tests/` so CI can check it without a real KakaoTalk.
 
 ## What is verified and what is not

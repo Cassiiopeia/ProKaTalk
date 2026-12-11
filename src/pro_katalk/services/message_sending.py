@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.room_name_matching import reduce_to_letters
 from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.room_cache import load_cached_room_names
@@ -14,15 +15,11 @@ CANDIDATE_LIMIT = 5
 FALLBACK_QUERY_LENGTH = 2
 
 
-def _loose_form(name: str) -> str:
-    return "".join(character for character in name.lower() if character.isalnum())
-
-
 def _find_rows(screen: ChatScreen, chat_name: str) -> list[ChatRow]:
     """Rows to choose from: the search hits, or a shorter search when none has the same letters."""
-    letters = _loose_form(chat_name)
+    letters = reduce_to_letters(chat_name)
     rows = screen.search_chat_rows(chat_name)
-    has_same_letters = any(_loose_form(row.name) == letters for row in rows)
+    has_same_letters = any(reduce_to_letters(row.name) == letters for row in rows)
     if not has_same_letters and len(letters) >= FALLBACK_QUERY_LENGTH:
         # KakaoTalk search is literal: a missing space or an extra mark finds nothing
         rows = screen.search_chat_rows(letters[:FALLBACK_QUERY_LENGTH])
@@ -32,13 +29,13 @@ def _find_rows(screen: ChatScreen, chat_name: str) -> list[ChatRow]:
 def _match_rows(rows: list[ChatRow], chat_name: str) -> list[ChatRow]:
     """Exact names first, else names that differ only in spaces, punctuation or emoji."""
     exact_rows = [row for row in rows if row.name == chat_name]
-    letters = _loose_form(chat_name)
-    return exact_rows or [row for row in rows if letters and _loose_form(row.name) == letters]
+    letters = reduce_to_letters(chat_name)
+    return exact_rows or [row for row in rows if letters and reduce_to_letters(row.name) == letters]
 
 
 def _closest_names(names: list[str], chat_name: str) -> list[str]:
-    letters = _loose_form(chat_name)
-    closeness = lambda name: SequenceMatcher(None, letters, _loose_form(name)).ratio()
+    letters = reduce_to_letters(chat_name)
+    closeness = lambda name: SequenceMatcher(None, letters, reduce_to_letters(name)).ratio()
     return sorted(set(names), key=closeness, reverse=True)[:CANDIDATE_LIMIT]
 
 

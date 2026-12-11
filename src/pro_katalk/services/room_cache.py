@@ -6,6 +6,7 @@ from collections import Counter
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
+from pro_katalk.core.room_name_matching import reduce_to_letters
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 
 CACHE_FEATURE_NAME = "cache"
@@ -38,10 +39,6 @@ def refresh_room_cache() -> list[dict]:
     return rooms
 
 
-def _letters(text: str) -> str:
-    return "".join(character for character in text.lower() if character.isalnum())
-
-
 def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
     rooms = refresh_room_cache() if should_refresh else load_cached_rooms()
     if not rooms:
@@ -51,7 +48,7 @@ def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
             summary="No room names are cached yet",
             next_steps=["pro-katalk rooms --refresh (reads the whole chat list, takes a few minutes)"],
         )
-    matched_rooms = [room for room in rooms if _letters(query or "") in _letters(room["name"])]
+    matched_rooms = [room for room in rooms if reduce_to_letters(query or "") in reduce_to_letters(room["name"])]
     name_counts = Counter(room["name"] for room in rooms)
     return CommandResult(
         is_ok=True,

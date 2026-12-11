@@ -1,12 +1,10 @@
 """macOS login screen: fill the saved login into the app's own fields, without keystrokes."""
 
-import subprocess
 import time
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
-    application_element,
     children_of,
     find_child,
     press,
@@ -14,8 +12,7 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.chat_screen import WINDOW_WAIT_SECONDS, _running_kakaotalk
-from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
+from pro_katalk.platform.macos.kakaotalk_application import find_main_window, running_kakaotalk
 from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, type_text
 
 # The server round trip after pressing the button
@@ -35,14 +32,7 @@ def _descendants(element, role: str, depth: int = FIELD_SEARCH_DEPTH) -> list:
 
 class MacosLoginScreen:
     def _main_window(self):
-        application = application_element(_running_kakaotalk().processIdentifier())
-
-        def find():
-            windows = read_attribute(application, "AXWindows") or []
-            return next((w for w in windows if read_attribute(w, "AXIdentifier") == screen_elements.MAIN_WINDOW), None)
-
-        subprocess.run(["open", "-g", "-b", KAKAOTALK_BUNDLE_IDENTIFIER], check=False)
-        return wait_until(find, WINDOW_WAIT_SECONDS)
+        return find_main_window(running_kakaotalk())
 
     def is_login_screen_shown(self) -> bool:
         window = self._main_window()
@@ -66,7 +56,7 @@ class MacosLoginScreen:
             raise ProKaTalkError(
                 "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
             )
-        running = _running_kakaotalk()
+        running = running_kakaotalk()
         with brought_to_front(running):
             for field, text in ((fields[0], email), (password_field, password)):
                 write_attribute(field, "AXValue", "")

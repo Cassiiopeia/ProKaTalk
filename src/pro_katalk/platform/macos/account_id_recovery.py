@@ -1,19 +1,21 @@
 """Recover the Kakao user id without logging in: the app keeps only its SHA-512 in a preferences file."""
 
-import glob
+import fnmatch
 import hashlib
 import multiprocessing
-import os
 import plistlib
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.macos.account_id_store import save_account_id
-
-PREFERENCES_PATTERN = os.path.expanduser(
-    "~/Library/Containers/com.kakao.KakaoTalkMac/Data/Library/Preferences/com.kakao.KakaoTalkMac.*.plist"
+from pro_katalk.platform.macos.kakaotalk_locations import (
+    KAKAOTALK_BUNDLE_IDENTIFIER,
+    PREFERENCES_FOLDER,
+    list_kakaotalk_folder,
 )
+
+PREFERENCES_FILE_PATTERN = f"{KAKAOTALK_BUNDLE_IDENTIFIER}.*.plist"
 ACTIVE_ACCOUNT_KEY_PREFIX = "DESIGNATEDFRIENDSREVISION:"
 # SHA-512("0"): placeholder the app stores when no account is signed in
 EMPTY_ACCOUNT_HASH = hashlib.sha512(b"0").hexdigest()
@@ -23,7 +25,8 @@ SEARCH_CHUNK_SIZE = 1_000_000
 
 
 def find_account_hash() -> bytes | None:
-    for preferences_path in glob.glob(PREFERENCES_PATTERN):
+    for file_name in fnmatch.filter(list_kakaotalk_folder(PREFERENCES_FOLDER), PREFERENCES_FILE_PATTERN):
+        preferences_path = PREFERENCES_FOLDER / file_name
         try:
             with open(preferences_path, "rb") as handle:
                 preferences = plistlib.load(handle)

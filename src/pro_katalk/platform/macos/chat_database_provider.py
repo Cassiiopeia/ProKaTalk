@@ -2,18 +2,14 @@
 
 import re
 import subprocess
-from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.kakao_database_key_derivation import derive_database_file_name, derive_database_key_hex
 from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.macos.account_id_store import load_saved_account_id
+from pro_katalk.platform.macos.kakaotalk_locations import DATABASE_FOLDER, list_kakaotalk_folder
 
-DATABASE_FOLDER = (
-    Path.home()
-    / "Library/Containers/com.kakao.KakaoTalkMac/Data/Library/Application Support/com.kakao.KakaoTalkMac"
-)
 PLATFORM_UUID_PATTERN = re.compile(r'"IOPlatformUUID" = "([0-9A-F-]{36})"')
 # Older SQLCipher defaults first: KakaoTalk's file uses version 3 settings
 CIPHER_COMPATIBILITY_VERSIONS = (3, 4)
@@ -52,7 +48,8 @@ class MacosChatDatabaseProvider:
             )
         platform_uuid = _read_platform_uuid()
         database_path = DATABASE_FOLDER / derive_database_file_name(platform_uuid, account_id)
-        if not database_path.exists():
+        # Listing first: a blocked folder must not be reported as a missing file or a wrong key
+        if database_path.name not in list_kakaotalk_folder(DATABASE_FOLDER):
             raise ProKaTalkError(
                 "database_not_found",
                 "No chat database for this account on this Mac",

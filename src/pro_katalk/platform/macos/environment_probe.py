@@ -2,14 +2,17 @@
 
 import importlib
 import re
-from pathlib import Path
 
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
+from pro_katalk.platform.macos.kakaotalk_locations import (
+    DATABASE_FOLDER,
+    KAKAOTALK_APP_PATH,
+    KAKAOTALK_BUNDLE_IDENTIFIER,
+    list_kakaotalk_folder,
+)
 
-KAKAOTALK_APP_PATH = Path("/Applications/KakaoTalk.app")
-KAKAOTALK_BUNDLE_IDENTIFIER = "com.kakao.KakaoTalkMac"
-KAKAOTALK_CONTAINER_PATH = Path.home() / "Library/Containers" / KAKAOTALK_BUNDLE_IDENTIFIER
 # Database file name: 78 lowercase hex characters
 DATABASE_FILE_NAME_PATTERN = re.compile(r"^[0-9a-f]{78}$")
 
@@ -36,14 +39,11 @@ class MacosEnvironmentProbe:
         )
 
     def _check_database_file(self) -> EnvironmentCheck:
-        support_folder = (
-            KAKAOTALK_CONTAINER_PATH / "Data/Library/Application Support" / KAKAOTALK_BUNDLE_IDENTIFIER
-        )
-        database_file_count = 0
-        if support_folder.exists():
-            database_file_count = sum(
-                1 for entry in support_folder.iterdir() if DATABASE_FILE_NAME_PATTERN.match(entry.name)
-            )
+        try:
+            file_names = list_kakaotalk_folder(DATABASE_FOLDER)
+        except ProKaTalkError as error:
+            return EnvironmentCheck("database_file", False, error.summary, error.next_steps[0])
+        database_file_count = sum(1 for name in file_names if DATABASE_FILE_NAME_PATTERN.match(name))
         return EnvironmentCheck(
             "database_file",
             database_file_count > 0,

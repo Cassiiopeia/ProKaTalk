@@ -109,6 +109,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 |---|---|
 | `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Never pick for the user |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
+| `app_locked_or_logged_out` | Ask the user to log in to KakaoTalk or unlock it, then run again. Nothing was typed |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `login_failed`, `login_form_not_found`, `login_button_disabled` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
 | `login_attempted_recently` | Stop. One attempt per hour protects the account |

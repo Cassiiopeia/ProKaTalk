@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.5.0  
-**Last updated:** 2026-12-13T10:46:19Z  
+**Current version:** 0.6.0  
+**Last updated:** 2026-12-13T11:07:32Z  
+
+---
+
+## [0.6.0] - 2026-12-13
+
+**PR:** #30  
+
+**New features**
+- Windows: ask your agent to open a room and read it, older messages included
+- Windows: look at the images in a room and download its photos, videos and files
 
 ---
 

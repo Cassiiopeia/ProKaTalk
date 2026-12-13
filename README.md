@@ -3,7 +3,7 @@
 <img src="assets/banner.svg" alt="ProKaTalk: read, search, export and drive KakaoTalk from the command line, built for AI agents" width="100%">
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.5.0 (2026-12-13)
+## Latest version : v0.6.0 (2026-12-13)
 
 **Read, search, export and drive the KakaoTalk desktop app from the command line, built for AI agents and for you.**
 

@@ -59,3 +59,28 @@ def test_readme_feature_table_matches_the_catalog(language):
     table_in_readme = re.search(r"<!-- features:start -->\n(.*?)\n<!-- features:end -->", readme_text, re.DOTALL).group(1)
     expected_table = render_features_markdown(language)
     assert table_in_readme.strip() == expected_table, f"README table is out of date. Replace it with:\n{expected_table}"
+
+
+class FakeProbe:
+    platform_name = "fake"
+    hints = ["only this system"]
+
+    def __init__(self, checks):
+        self.checks = checks
+
+    def run_checks(self):
+        return self.checks
+
+
+def test_closed_kakaotalk_is_ready_but_a_missing_prerequisite_is_not(monkeypatch):
+    from pro_katalk.platform.environment_probe import EnvironmentCheck
+    from pro_katalk.services import environment_diagnosis
+
+    closed_app = EnvironmentCheck("app_running", False, "not running", "Open KakaoTalk", is_required=False)
+    missing_module = EnvironmentCheck("sqlcipher_module", False, "missing", "pip install sqlcipher3")
+    for checks, expected_code in (([closed_app], "ready"), ([closed_app, missing_module], "not_ready")):
+        monkeypatch.setattr(environment_diagnosis, "select_environment_probe", lambda checks=checks: FakeProbe(checks))
+        result = environment_diagnosis.diagnose_environment()
+        assert result.code == expected_code
+        assert "Open KakaoTalk" in result.next_steps
+        assert "only this system" in result.hints

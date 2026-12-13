@@ -1,0 +1,87 @@
+"""Build the project site: template.html with the texts of each language, and the feature table from the catalog.
+
+Usage: PYTHONPATH=src python site/build.py <output folder>
+"""
+
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS
+from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
+from pro_katalk.services.feature_listing import ENGLISH, KOREAN, STATUS_LABELS
+
+SITE = Path(__file__).resolve().parent
+ASSETS = SITE.parent / "assets"
+PICTURES = ("demo.gif", "demo.png", "social-preview.png")
+PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
+PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
+PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?(\w+)\}\}")
+
+
+def status_label(feature, platform: str, language: str, prefix: str = "") -> str:
+    status = feature.status_by_platform[platform]
+    return f'<span class="state {status}">{prefix}{STATUS_LABELS[language][status]}</span>'
+
+
+def platform_chips(feature_key: str, language: str) -> str:
+    """One line per use: the systems it works on, others with their state."""
+    feature = next(feature for feature in FEATURES if feature.key == feature_key)
+    return "".join(
+        f'<span class="state works">{name}</span>'
+        if feature.status_by_platform[platform] == STATUS_WORKS
+        else status_label(feature, platform, language, f"{name}: ")
+        for platform, name in PLATFORMS
+    )
+
+
+def feature_rows(language: str, heading: str) -> str:
+    names = "".join(f'<th scope="col">{name}</th>' for _, name in PLATFORMS)
+    rows = [f'<thead><tr><th scope="col">{html.escape(heading)}</th>{names}</tr></thead><tbody>']
+    for feature in FEATURES:
+        summary = feature.summary_korean if language == KOREAN else feature.summary
+        cells = "".join(
+            f'<td data-system="{name}">{status_label(feature, platform, language)}</td>' for platform, name in PLATFORMS
+        )
+        rows.append(f'<tr><th scope="row">{html.escape(summary.replace("`", ""))}</th>{cells}</tr>')
+    return "".join(rows) + "</tbody>"
+
+
+def render(language: str) -> str:
+    """Every placeholder has to have a text, and every text a placeholder: a page with a gap is not built."""
+    texts = json.loads((SITE / f"texts.{language}.json").read_text(encoding="utf-8"))
+    used = {"features_heading"}
+    texts["features"] = feature_rows(language, texts["features_heading"])
+    texts["lang"] = language
+
+    def fill(match: re.Match) -> str:
+        kind, key = match.groups()
+        if kind == "chips":
+            return platform_chips(key, language)
+        used.add(key)
+        return json.dumps(texts[key], ensure_ascii=False) if kind == "js" else texts[key]
+
+    page = PLACEHOLDER.sub(fill, (SITE / "template.html").read_text(encoding="utf-8"))
+    unused = set(texts) - used
+    if unused:
+        raise SystemExit(f"texts.{language}.json has texts the template does not use: {sorted(unused)}")
+    return page
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    output = Path(sys.argv[1])
+    (output / "assets").mkdir(parents=True, exist_ok=True)
+    for language, page_name in PAGE_NAMES.items():
+        (output / page_name).write_text(render(language), encoding="utf-8", newline="\n")
+    shutil.copy2(SITE / "style.css", output)
+    for picture in PICTURES:
+        shutil.copy2(ASSETS / picture, output / "assets")
+
+
+if __name__ == "__main__":
+    main()

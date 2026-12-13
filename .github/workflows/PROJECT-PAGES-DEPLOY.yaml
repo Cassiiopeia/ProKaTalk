@@ -7,6 +7,8 @@ on:
     paths:
       - "site/**"
       - "assets/**"
+      - "src/pro_katalk/core/feature_catalog.py"
+      - "src/pro_katalk/services/feature_listing.py"
       - ".github/workflows/PROJECT-PAGES-DEPLOY.yaml"
   workflow_dispatch:
 
@@ -28,11 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Assemble the site
-        run: |
-          mkdir -p public/assets
-          cp site/*.html site/*.css public/
-          cp assets/demo.gif assets/demo.png assets/social-preview.png public/assets/
-          rm public/demo.html
+        run: PYTHONPATH=src python3 site/build.py public
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

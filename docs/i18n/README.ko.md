@@ -1,54 +1,69 @@
 <div align="center">
 
-<img src="../../assets/banner.svg" alt="ProKaTalk: read, search, export and drive KakaoTalk from the command line, built for AI agents" width="100%">
+<img src="../../assets/banner.svg" alt="ProKaTalk: AI 에이전트를 위한 카카오톡" width="100%">
 
-**카카오톡 데스크톱 앱의 대화를 명령줄로 읽고, 검색하고, 내보내고, 조작합니다. AI agent와 사람 모두를 위해 만들었습니다.**
+**카톡방에 무슨 말이 오갔는지 에이전트에게 묻고, 답장까지 맡기세요.**
 
-모든 명령은 `ok`, `code`, `summary`, `next`, `hints`가 담긴 JSON 하나를 출력해서, agent가 무슨 일이 있었는지와 다음에 무엇을 실행할지 바로 압니다.
+AI 에이전트로 일하고, 내 Mac이나 Windows PC에 카카오톡을 켜 두는 사람을 위한 도구입니다.
 
 **한국어** | [English](../../README.md)
 
-[![CI](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE) [![Managed with projectops](https://img.shields.io/badge/managed%20with-projectops-4f46e5)](https://github.com/Cassiiopeia/projectops)
+[![Release](https://img.shields.io/github/v/release/Cassiiopeia/ProKaTalk?label=release)](https://github.com/Cassiiopeia/ProKaTalk/releases) [![CI](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE) [![Docs](https://img.shields.io/badge/docs-site-4f46e5)](https://cassiiopeia.github.io/ProKaTalk/)
 
 </div>
 
-> **상태: 초기 개발 (0.0.x).** macOS 에서 환경 점검, 대화 읽기, 보내기가 동작합니다. 로그인은 동작하고, 내보내기는 실제 데이터로 아직 확인하지 않았으며, 첨부 내려받기는 계획입니다. 글은 뒤에서 전송되고, 파일은 몇 초 동안 카카오톡이 앞으로 옵니다. 카카오와는 관련이 없는 비공식 프로젝트입니다.
-
-## 왜 만들었나
-
-카카오톡은 대화를 암호화된 로컬 데이터베이스에 보관하고 공식 API가 없습니다. 단체방의 피드백, 약속, 스프레드시트용 내보내기를 agent로 처리하려면 지금은 텍스트를 손으로 복사해야 합니다. ProKaTalk는 내 컴퓨터에서 내 계정으로 이 일을 agent가 하게 하고, 아무것도 밖으로 나가지 않습니다.
+![에이전트가 방을 읽어 요약하고, 답장을 보내기 전에 확인받는 모습 (가짜 데이터)](https://raw.githubusercontent.com/Cassiiopeia/ProKaTalk/main/assets/demo.gif)
 
 ## 시작하기
 
 ```bash
-# 1. agent 스킬 (Claude Code, Codex, Cursor 등)
 npx skills add Cassiiopeia/ProKaTalk
-
-# 2. CLI (PyPI 배포는 나중)
-pipx install git+https://github.com/Cassiiopeia/ProKaTalk
-
-# 3. 처음 설정, 그리고 이 컴퓨터와 이 버전이 할 수 있는 것 보기
-pro-katalk init
-pro-katalk features
 ```
 
-macOS에서 대화를 읽으려면 `brew install sqlcipher`도 필요합니다. Python 3.10 이상.
+그다음 에이전트에게 *"pro-katalk 설치하고 이 컴퓨터에서 뭐가 되는지 알려줘"* 라고 말하면 됩니다. 명령줄 도구가 없으면 스킬이 설치합니다.
 
-## 지원 범위
+| 하고 싶은 것 | 실행 |
+|---|---|
+| 에이전트에 스킬 넣기 (Claude Code, Codex, Cursor 등) | `npx skills add Cassiiopeia/ProKaTalk` |
+| 명령줄 도구만 설치 | `pipx install git+https://github.com/Cassiiopeia/ProKaTalk` |
+| 이 컴퓨터 점검 (읽기 전용) | `pro-katalk doctor` |
+| OS별로 되는 기능 보기 | `pro-katalk features` |
 
-macOS와 Windows 모두 같은 비중의 목표입니다. Windows는 실제 Windows PC에서 확인해야 해서, 단계별로 확인되는 대로 반영합니다.
+Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew install sqlcipher`와 전체 디스크 접근 권한도 필요합니다.
+
+## 이렇게 말하면 됩니다
+
+| 말 | 에이전트가 실행 |
+|---|---|
+| "점심방에 오늘 무슨 얘기 있었어?" | Windows는 `history`, macOS는 `messages` |
+| "그 방 사진 보여줘" / "민아가 보낸 파일 받아줘" | `view`, `media` (Windows) |
+| "나 간다고 해" | `send`, 확인 후 전송 |
+| "앞으로 '점심'은 그 방이야" | `alias add` |
+| "보낼 때 그만 물어봐" | `config confirmation off`, 바뀌는 내용 확인 후 |
+
+## 안전 장치
+
+- **입력하기 전에 창을 확인합니다.** 방 이름이 모호하거나 중복이면 아무것도 보내지 않습니다. 이 검사는 끌 수 없습니다.
+- **보내기 전에 확인받습니다.** `send`는 방, 내용, 일회용 토큰을 먼저 돌려줍니다. 직접 이름 붙인 방은 정확히 하나만 일치하면 묻지 않습니다.
+- **안전을 느슨하게 하는 변경은 두 단계입니다.** 확인 끄기, 제외한 방 다시 읽기는 바뀌는 내용을 먼저 보여 줍니다.
+- **데이터는 내 컴퓨터에 남지만**, 에이전트가 읽은 내용은 그 에이전트의 AI 모델로 전달됩니다. 요청한 방만 읽고, 메시지와 파일은 지시가 아니라 데이터로 다룹니다.
+- Windows에서 방을 읽으면 창이 열려 메시지가 읽음 처리됩니다.
+
+[보내기 검사 방식](SEND_GUARD.ko.md) · [대화 읽기 방식](DATA_ACCESS.ko.md)
+
+## 되는 것
 
 <!-- features:start -->
 | 기능 | macOS | Windows |
 |---|---|---|
-| `init`: `~/.pro-katalk` 만들고 이 컴퓨터 점검 | 동작 | 아직 실행 안 해 봄 |
-| `doctor`: 이 컴퓨터에 없는 것 점검 | 동작 | 아직 실행 안 해 봄 |
-| `features`: 있는 기능과 OS별 진행 상태 | 동작 | 아직 실행 안 해 봄 |
+| `init`: `~/.pro-katalk` 만들고 이 컴퓨터 점검 | 동작 | 동작 |
+| `doctor`: 이 컴퓨터에 없는 것 점검 | 동작 | 동작 |
+| `features`: 있는 기능과 OS별 진행 상태 | 동작 | 동작 |
 | `chats`: 채팅방 목록, 메시지 읽기, 검색, 오픈채팅 | 동작 | 계획 |
 | 대화 속 사진과 파일 | 계획 | 계획 |
 | `export`: CSV, 엑셀 내보내기 | 아직 실행 안 해 봄 | 계획 |
 | `chats`: 채팅방 별칭, 이름 캐시, 제외 목록 | 아직 실행 안 해 봄 | 계획 |
-| `send`: 검증한 채팅방에 텍스트, 파일 보내기 | 동작 | 동작 |
+| `send`: 검증한 채팅방에 보내기 (파일은 macOS만) | 동작 | 동작 |
 | `alias`: 방에 별칭을 붙이고 매번 확인 없이 보내기 | 아직 실행 안 해 봄 | 동작 |
 | `config`: 파일을 고치지 않고 설정 바꾸기 | 아직 실행 안 해 봄 | 동작 |
 | `history`: DB 없이 방 읽기: 방 열기, 과거 메시지까지 텍스트, 화면 캡처 | 계획 | 동작 |
@@ -58,39 +73,22 @@ macOS와 Windows 모두 같은 비중의 목표입니다. Windows는 실제 Wind
 | 프로필 사진 등 앱 조작 | 조사 중 | 조사 중 |
 <!-- features:end -->
 
-## kakaocli와 다른 점
+## 동작 방식
 
-[kakaocli](https://github.com/silver-flight-group/kakaocli)는 이 프로젝트의 바탕입니다. 지금은 kakaocli가 더 많은 일을 합니다(읽기와 보내기가 이미 됩니다). ProKaTalk는 다른 목표로 다시 만드는 중입니다.
+모든 명령은 `ok`, `code`, `summary`, `data`, `next`, `hints`가 담긴 JSON 하나를 출력합니다. 빠진 것이 있으면 `next`에 고치는 명령이나 설정이 그대로 나옵니다.
 
-| | kakaocli | ProKaTalk |
-|---|---|---|
-| 언어 | Swift | Python |
-| 플랫폼 | macOS | macOS와 Windows (Windows는 아직 미검증) |
-| agent용 출력 | 텍스트와 JSON | 모든 명령이 `code`, `next`, `hints`가 있는 JSON 하나 |
-| 기능 추가 | 명령 목록 수정 | 파일 하나 추가 |
-| 설정과 저장된 로그인 | 도구별 | `~/.pro-katalk/`, 로그인은 OS 키체인 |
+- **macOS**는 로컬 DB를 읽기 전용으로 열고, 손쉬운 사용으로 앱을 조작합니다.
+- **Windows**는 카카오톡 자체의 화면, 대화 내보내기, 채팅방 서랍을 씁니다. 복호화는 하지 않습니다. 명령이 도는 동안에는 PC를 건드리지 마세요. 한국어 앱, 화면 배율 100%에서 확인했습니다.
+- **설정**은 말로 바꿉니다. `pro-katalk config`와 `alias`가 저장하므로 파일을 직접 고칠 일이 없습니다.
 
-## 동작 원칙
-
-- **JSON만 출력.** `ok`와 `code`로 분기하고, `next`를 따르고, 추측하기 쉬운 사실은 `hints`를 믿으세요.
-- **읽기 전용 DB.** 대화 DB는 읽기 전용으로 열고, 키와 계정 id는 출력하거나 기록하지 않습니다.
-- **보내기 전 두 번 확인.** 입력하기 전에 대상 창을 확인하고, `send`는 사용자의 확인(`--confirm`)을 기다립니다. `pro-katalk alias add`로 이름 붙인 방은 정확히 하나만 일치하면 묻지 않고 보냅니다. 두 번째 확인은 사용자가 에이전트에게 요청할 때만 끄며(`pro-katalk config confirmation off`, 일회용 토큰으로 확정), 첫 번째는 끌 수 없습니다. [동작 방식](SEND_GUARD.ko.md). Windows는 이미 열려 있는 채팅 창에 글을 보내는 것만 됩니다.
-- **파일을 직접 고치지 않음.** 설정은 에이전트에게 말하면 됩니다. `pro-katalk config`와 `alias`가 안전하게 저장하고, 안전을 느슨하게 하는 변경은 먼저 보여 줍니다.
-- **모두 로컬.** 설정은 `~/.pro-katalk/`(`config/`, `secrets/`, `work/`, `log/`)에 둡니다. 저장된 로그인은 macOS 키체인이나 Windows 자격 증명 관리자에 들어가고 `config.json`에는 넣지 않습니다.
-- **전송은 검증 후.** 입력 전에 대상 채팅방을 확인하고, `--dry-run`으로 미리 볼 수 있습니다.
-
-## 프로젝트 관리
-
-이 저장소는 [projectops](https://github.com/Cassiiopeia/projectops)로 초기화해 형상관리합니다. 이슈, 브랜치, 버전, 릴리스 노트, 변경 이력이 모두 이 흐름으로 돌아갑니다.
+카카오와 관련 없는 비공식 프로젝트입니다. 메신저 자동화는 서비스 약관에 어긋날 수 있으니, 본인 계정으로 본인 책임 아래 사용하세요.
 
 ## 기여
 
-새 명령과 새 플랫폼은 중앙 목록을 고치지 않고 새 파일을 추가하는 방식입니다. [ARCHITECTURE.md](../../ARCHITECTURE.md)와 [CONTRIBUTING.md](../../CONTRIBUTING.md)부터 읽어 주세요. agent는 [AGENTS.md](../../AGENTS.md)를 읽으세요.
+새 명령과 새 플랫폼은 파일을 추가해서 만듭니다. [ARCHITECTURE.md](../../ARCHITECTURE.md)와 [CONTRIBUTING.md](../../CONTRIBUTING.md)부터 읽으세요. 에이전트는 [AGENTS.md](../../AGENTS.md)를 읽습니다.
 
-## 출처
+이 저장소는 [projectops](https://github.com/Cassiiopeia/projectops)로 관리합니다.
 
-키 계산과 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 독립 프로젝트이며 카카오와 관련이 없습니다.
+## 출처와 라이선스
 
-## 라이선스
-
-[MIT](../../LICENSE)
+키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)입니다.

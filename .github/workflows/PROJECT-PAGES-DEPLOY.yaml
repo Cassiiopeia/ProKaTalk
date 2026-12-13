@@ -1,0 +1,41 @@
+# Publishes site/ (with the pictures from assets/) to GitHub Pages.
+name: PROJECT-PAGES-DEPLOY
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "site/**"
+      - "assets/**"
+      - ".github/workflows/PROJECT-PAGES-DEPLOY.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Assemble the site
+        run: |
+          mkdir -p public/assets
+          cp site/*.html site/*.css public/
+          cp assets/demo.gif assets/demo.png assets/social-preview.png public/assets/
+          rm public/demo.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4

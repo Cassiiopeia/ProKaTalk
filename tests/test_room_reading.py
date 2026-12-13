@@ -5,7 +5,10 @@ from contextlib import contextmanager
 
 import pytest
 
+from pro_katalk.cli.main import main
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services import room_reading
+from pro_katalk.services.room_aliases import add_room_alias
 
 EXPORT = """Team 님과 카카오톡 대화
 저장한 날짜 : 2026-12-13 20:00:00
@@ -58,3 +61,59 @@ def test_discard_deletes_what_was_captured(folders):
     captured.write_bytes(b"picture")
     assert room_reading.discard_temporary_files().is_ok
     assert not captured.exists()
+
+
+class RecordingArchive(FakeArchive):
+    def __init__(self, downloads):
+        self.calls = []
+        self.downloads = downloads
+
+    def capture_chat(self, title, pages, folder):
+        self.calls.append(("view", pages))
+        return [folder / "chat-01.png"]
+
+    def capture_media(self, title, tab, page, folder):
+        self.calls.append(("list", tab, page))
+        return folder / "media.png"
+
+    def save_media(self, title, tab, page, x, y):
+        self.calls.append(("save", tab, page, x, y))
+        path = self.downloads / "photo.png"
+        path.write_bytes(b"new")
+        return [path]
+
+
+def test_each_reading_option_reaches_the_app_and_downloads_go_where_asked(folders, monkeypatch, capsys):
+    archive = RecordingArchive(folders)
+    provider = FakeProvider()
+    provider.connect = contextmanager(lambda: (yield archive))
+    monkeypatch.setattr(room_reading, "select_room_archive_provider", lambda: provider)
+    wanted = folders / "wanted"
+    for arguments in (
+        ["view", "Team"],
+        ["view", "Team", "--pages", "0"],
+        ["media", "Team"],
+        ["media", "Team", "--files", "--page", "3"],
+        ["media", "Team", "--save", "1", "2", "--to", str(wanted)],
+        ["media", "Team", "--save", "1", "2", "--to", str(wanted)],
+        ["media", "Team", "--files", "--save", "3", "4"],
+    ):
+        main(list(arguments))
+    assert archive.calls == [
+        ("view", 1), ("view", 1), ("list", "photos", 1), ("list", "files", 3),
+        ("save", "photos", 1, 1, 2), ("save", "photos", 1, 1, 2), ("save", "files", 1, 3, 4),
+    ]
+    # A second download of the same name keeps the first one
+    assert len(list(wanted.iterdir())) == 2
+    assert (folders / "pro-katalk" / "photo.png").is_file()
+
+
+@pytest.mark.parametrize("since", ["2026-13-01", "yesterday"])
+def test_an_unreadable_date_is_refused(since):
+    with pytest.raises(ProKaTalkError, match="Cannot read date"):
+        room_reading.read_history("Team", 0, since)
+
+
+def test_a_registered_alias_reads_its_room(monkeypatch):
+    add_room_alias("lunch", "Team", False, False)
+    assert room_reading.read_history("lunch", 0, None).data["chat"] == "Team"

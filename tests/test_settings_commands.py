@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from pro_katalk.cli.main import main
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services import settings
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -61,3 +62,32 @@ def test_a_broken_file_is_only_replaced_by_a_confirmed_reset(home):
     assert settings.reset_settings(token).is_ok
     assert (path.parent / "config.json.previous").read_text(encoding="utf-8") == "{broken"
     assert json.loads(path.read_text(encoding="utf-8"))["send"]["requires_confirmation"] is True
+
+
+def test_own_chat_title_and_chat_aliases_are_set_and_removed():
+    assert settings.set_self_chat_name("내 방 🙂").is_ok
+    assert load_send_preferences().self_chat_name == "내 방 🙂"
+    settings.set_self_chat_name("")
+    assert load_send_preferences().self_chat_name == ""
+    settings.set_chat_alias("team", "20")
+    assert settings.show_settings().data["chat_aliases"] == {"team": 20}
+    settings.remove_chat_alias("team")
+    assert settings.show_settings().data["chat_aliases"] == {}
+    with pytest.raises(ProKaTalkError, match="No chat alias"):
+        settings.remove_chat_alias("team")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [["confirmation", "maybe"], ["confirmation"], ["self-chat"], ["exclude", "twenty"], ["chat-alias", "team"], ["show", "extra"]],
+)
+def test_wrong_values_change_nothing(capsys, home, arguments):
+    main(["config", *arguments])
+    assert json.loads(capsys.readouterr().out)["code"] == "setting_invalid"
+    assert not (home / "config" / "config.json").exists()
+
+
+def test_turning_on_what_is_on_and_including_what_is_not_excluded():
+    assert settings.set_send_confirmation(True, None).code == "setting_saved"
+    with pytest.raises(ProKaTalkError, match="not excluded"):
+        settings.include_chat("5", None)

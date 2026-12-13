@@ -5,11 +5,19 @@ build-backend = "hatchling.build"
 [project]
 name = "pro-katalk"
 version = "0.6.0"
-description = "Agent-friendly CLI to read, search, export and drive the KakaoTalk desktop app (macOS now, Windows planned)"
+description = "Agent-friendly CLI to read, search, export and drive the KakaoTalk desktop app (macOS and Windows)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-keywords = ["kakaotalk", "cli", "agent", "automation", "accessibility"]
+keywords = ["kakaotalk", "cli", "agent", "agent-skills", "automation", "accessibility"]
+classifiers = [
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications :: Chat",
+]
 dependencies = [
   # Encrypted chat database (macOS). Needs the sqlcipher library: brew install sqlcipher
   "sqlcipher3>=0.5; sys_platform == 'darwin'",
@@ -34,6 +42,7 @@ test = ["pytest>=8"]
 pro-katalk = "pro_katalk.cli.main:main"
 
 [project.urls]
+Documentation = "https://cassiiopeia.github.io/ProKaTalk/"
 Homepage = "https://github.com/Cassiiopeia/ProKaTalk"
 Issues = "https://github.com/Cassiiopeia/ProKaTalk/issues"
 

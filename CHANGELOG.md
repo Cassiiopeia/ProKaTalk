@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.3.1  
-**Last updated:** 2026-12-13T10:20:36Z  
+**Current version:** 0.4.0  
+**Last updated:** 2026-12-13T10:35:45Z  
+
+---
+
+## [0.4.0] - 2026-12-13
+
+**PR:** #26  
+
+**New features**
+- Name a room once and send to it without confirming each time
+- Mark sensitive rooms to always ask before sending
 
 ---
 

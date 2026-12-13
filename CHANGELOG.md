@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.6.0  
-**Last updated:** 2026-12-13T11:07:32Z  
+**Current version:** 0.6.1  
+**Last updated:** 2026-12-13T15:03:07Z  
+
+---
+
+## [0.6.1] - 2026-12-13
+
+**PR:** #37  
+
+**New features**
+- New project site with a demo, in English and Korean
+- Both READMEs rewritten around what you can ask your agent
+
+**Bug fixes**
+- A send that stops after the files says which files went, so a retry does not send them twice
+- A malformed exclude list now stops the command instead of reading the excluded chat
+- Only one command drives KakaoTalk at a time
+- On macOS, a missing Accessibility permission is asked for, and sending to yourself no longer uses a same-named window
 
 ---
 

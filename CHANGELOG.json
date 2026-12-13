@@ -1,14 +1,43 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-13T11:07:32Z",
-    "currentVersion": "0.6.0",
+    "lastUpdated": "2026-12-13T15:03:07Z",
+    "currentVersion": "0.6.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 9
+    "totalReleases": 10
   },
   "releases": [
+    {
+      "version": "0.6.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-13",
+      "pr_number": 37,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * New project site with a demo, in English and Korean\n  * Both READMEs rewritten around what you can ask your agent\n\n* **Bug fixes**\n  * A send that stops after the files says which files went, so a retry does not send them twice\n  * A malformed exclude list now stops the command instead of reading the excluded chat\n  * Only one command drives KakaoTalk at a time\n  * On macOS, a missing Accessibility permission is asked for, and sending to yourself no longer uses a same-named window",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "New project site with a demo, in English and Korean",
+            "Both READMEs rewritten around what you can ask your agent"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A send that stops after the files says which files went, so a retry does not send them twice",
+            "A malformed exclude list now stops the command instead of reading the excluded chat",
+            "Only one command drives KakaoTalk at a time",
+            "On macOS, a missing Accessibility permission is asked for, and sending to yourself no longer uses a same-named window"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.6.0",
       "project_type": "python",

@@ -15,7 +15,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 </div>
 
-> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; login works; export has not run against real data yet; attachment download is planned. Sending text runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
+> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; login works; export has not run against real data yet; attachment download is planned. `send` asks for the user's yes before every message. On Windows only sending text into an already open chat is built, and no real message has been sent from it yet. Sending text on macOS runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
 
 ## Why
 
@@ -60,7 +60,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | Photos and files in chats | planned | planned |
 | `export`: Export to CSV and Excel | not yet run | planned |
 | `chats`: Chat aliases, name cache and exclude list in config.json | not yet run | planned |
-| `send`: Send text and files to a verified chat | works | planned |
+| `send`: Send text and files to a verified chat | works | not yet run |
 | `rooms`: Cached room names from the app screen | works | planned |
 | `login`: Log in again when logged out, login saved in the OS keychain | works | planned |
 | Profile picture and other app controls | researching | researching |
@@ -102,7 +102,7 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 - **JSON only.** Parse `ok` and `code`, read `summary`, follow `next`, trust `hints` for facts you would otherwise guess.
 - **Read-only database.** Chats are opened read-only. Keys and account ids are never printed or logged.
 - **Everything local.** Settings live in `~/.pro-katalk/` (`config/`, `secrets/`, `work/`, `log/`). Saved logins go to the macOS Keychain or Windows Credential Manager, never into `config.json`.
-- **Sending is checked.** The target chat is verified before anything is typed, and `--dry-run` shows what would happen.
+- **Sending is checked twice.** The target window is verified before anything is typed, and `send` waits for your yes (`--confirm`). Only you can turn the second check off, in `config.json`; the first cannot be turned off. [How it works](docs/architecture/SEND_GUARD.md).
 
 ## Project management
 

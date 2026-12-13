@@ -36,7 +36,7 @@ src/pro_katalk/
   platform/    ports (chat_screen, chat_database_provider, login_screen, environment_probe,
                account_id_recovery_provider) and platform_selection.py
     macos/     screen_elements.py (every screen identifier), accessibility.py, kakaotalk_application.py, adapters
-    windows/   adapters
+    windows/   screen_elements.py, win32_desktop.py (every win32 call), chat_window.py, adapters
   testing/     fake chat screen and database, so tests need no real KakaoTalk
 skills/pro-katalk/SKILL.md      agent skill, installed with `npx skills add`
 ```
@@ -78,4 +78,6 @@ Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KAT
 
 ## What is verified and what is not
 
-Verified by hand on macOS: opening the encrypted database read-only from Python (`sqlcipher3`, key derived with the standard library) and reading the app's window tree through the Accessibility API (`pyobjc`). `send` was run against the self chat on KakaoTalk 26.10.0: keys posted to the KakaoTalk process work in the background, but paste is disabled there, so files need the app in front. Screen identifiers live in `platform/macos/screen_elements.py`. Not verified: anything on Windows beyond the `doctor` candidate-folder check, including where Windows KakaoTalk keeps chats.
+Verified by hand on macOS: opening the encrypted database read-only from Python (`sqlcipher3`, key derived with the standard library) and reading the app's window tree through the Accessibility API (`pyobjc`). `send` was run against the self chat on KakaoTalk 26.10.0: keys posted to the KakaoTalk process work in the background, but paste is disabled there, so files need the app in front. Screen identifiers live in `platform/macos/screen_elements.py`. Sending is guarded as described in [docs/architecture/SEND_GUARD.md](docs/architecture/SEND_GUARD.md).
+
+Found on Windows 11 with KakaoTalk 26.10.0: the chat list window and each open chat window are top-level `EVA_Window_Dblclk` windows titled with their name; the message box is one `RICHEDIT50W` child that reads `메시지 입력` when empty; the chat list and message list are single custom-drawn controls with no element per row. Chat files are under `%LOCALAPPDATA%\Kakao\KakaoTalk\users\<account>\chat_data\` and are encrypted; reading them is not built. Identifiers live in `platform/windows/screen_elements.py`. Verified without sending: chat windows are recognised and an unfocused window is refused. Not verified on Windows: taking focus, entering text and sending.

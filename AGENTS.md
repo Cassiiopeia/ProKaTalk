@@ -14,7 +14,7 @@ pro-katalk --help        # every command
 - Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `hints`. Branch on `code`, run what `next` says, trust `hints`.
 - Never print, log or paste the account id, database key, password or chat content into issues, commits, PRs or notes.
 - Never ask the user to paste a password into chat. Saved logins are entered in a terminal prompt and stored in the OS keychain.
-- Before sending to a chat, confirm the target with the user unless they already named it exactly.
+- `send` answers `confirmation_required` first: show the user the room and content, and add `--confirm <token>` only after their yes. Never change `send.requires_confirmation` yourself.
 
 ## If you are an AI agent working on this repository
 

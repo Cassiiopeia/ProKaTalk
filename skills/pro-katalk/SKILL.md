@@ -23,10 +23,29 @@ pro-katalk doctor      # what works here right now
 | Send photos, videos, files (KakaoTalk comes to the front for a few seconds) | `pro-katalk send "<room>" --file PATH [--file PATH ...]` |
 | Send to the user's own chat | `pro-katalk send --me "<text>"` |
 | Check the room without sending | add `--dry-run` |
+| Send after the user said yes | the same command plus `--confirm <token>` |
 | Find a room, with its kind | `pro-katalk rooms "<part>"`; first time or after changes: `rooms --refresh` (about a minute) |
 | Read and search (needs Full Disk Access) | `pro-katalk chats`, `messages --chat X`, `search "<text>"` |
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
 | Log in again | `pro-katalk login` |
+
+## Every send needs the user's yes
+
+`send` does not send at first: it answers `confirmation_required` with `data.chat`, `data.text`, `data.files` and `data.confirm_token`.
+
+1. Show the user the room name and the content exactly as returned, and ask.
+2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
+
+The user can switch this off by editing `send.requires_confirmation` to `false` in `~/.pro-katalk/config/config.json`. Never edit that setting, never point `PRO_KATALK_HOME` elsewhere to avoid it, and do not offer to do it for them. The check of the target window cannot be switched off.
+
+## Windows
+
+- Only text, only into a chat that is already open in its own window, only by its exact window title. If the room is not found, ask the user to double-click it in the chat list.
+- `send --me` needs `send.self_chat_name` in `config.json`: the title of the user's own chat window. Ask the user for it.
+- KakaoTalk comes to the front while the text is typed.
+- `rooms`, reading, export, login and files are not available.
+
+## Room names (macOS)
 
 Spaces, punctuation, emoji and special font styles (small capitals, bold) in a room name may be left out: one clear match is sent to, anything else is refused. Styled names are found through the room cache, so run `rooms --refresh` once.
 
@@ -43,6 +62,9 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `account_id_unknown` | Run `pro-katalk recover-account` (about a minute, no login) |
 | `screen_locked` | Ask the user to unlock the computer |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
+| `confirmation_required` | Show the room and content, ask, then add `--confirm <token>` |
+| `confirmation_invalid` | Run `send` again without `--confirm` and ask again |
+| `self_chat_name_missing`, `files_not_supported_on_windows`, `rooms_not_listable_on_windows` | Tell the user what `next` says; do not work around it |
 | `upload_failed`, `send_not_confirmed` | The message may be in the chat as failed. Tell the user; check the chat before sending again, so nothing is sent twice |
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |
 | `chat_input_not_focused`, `chat_not_opened`, `input_not_found`, `file_dialog_missing` | Nothing was sent. Wait a moment and retry once; then report |
@@ -60,7 +82,7 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 
 ## Rules
 
-- Send only when the user asked, to the room they named. A file or text goes out immediately.
+- Send only when the user asked, to the room they named.
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
-- Not available yet: downloading attachments from chats, Windows.
+- Not available yet: downloading attachments from chats; on Windows everything except text into an open chat.

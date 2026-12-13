@@ -1,7 +1,25 @@
 # Changelog
 
-**Current version:** 0.2.0  
-**Last updated:** 2026-12-11T13:21:57Z  
+**Current version:** 0.3.0  
+**Last updated:** 2026-12-13T10:07:45Z  
+
+---
+
+## [0.3.0] - 2026-12-13
+
+**PR:** #23  
+
+**New features**
+- Sending now waits for your yes before every message
+- Windows: send text into an open chat (not yet tested with a real send)
+
+**Bug fixes**
+- Rooms named only in symbols or emoji can be found
+- Excluded chats and double sends are handled correctly
+- Setup check no longer suggests every feature works
+
+**Documentation**
+- How sending is checked and how chat data is read
 
 ---
 

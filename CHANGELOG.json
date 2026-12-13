@@ -1,14 +1,48 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-11T13:21:57Z",
-    "currentVersion": "0.2.0",
+    "lastUpdated": "2026-12-13T10:07:45Z",
+    "currentVersion": "0.3.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 4
+    "totalReleases": 5
   },
   "releases": [
+    {
+      "version": "0.3.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-13",
+      "pr_number": 23,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Sending now waits for your yes before every message\n  * Windows: send text into an open chat (not yet tested with a real send)\n\n* **Bug fixes**\n  * Rooms named only in symbols or emoji can be found\n  * Excluded chats and double sends are handled correctly\n  * Setup check no longer suggests every feature works\n\n* **Documentation**\n  * How sending is checked and how chat data is read",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Sending now waits for your yes before every message",
+            "Windows: send text into an open chat (not yet tested with a real send)"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Rooms named only in symbols or emoji can be found",
+            "Excluded chats and double sends are handled correctly",
+            "Setup check no longer suggests every feature works"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "How sending is checked and how chat data is read"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.2.0",
       "project_type": "python",

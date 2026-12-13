@@ -12,6 +12,7 @@ def _add_arguments(parser) -> None:
     parser.add_argument("title", nargs="?", help="exact room title (add only)")
     parser.add_argument("--always-confirm", action="store_true", help="ask before every send to this room")
     parser.add_argument("--replace", action="store_true", help="point an existing alias to another room")
+    parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to dropping an always-confirm flag")
 
 
 def _run(arguments) -> CommandResult:
@@ -20,8 +21,8 @@ def _run(arguments) -> CommandResult:
     if arguments.alias is None:
         raise ProKaTalkError("alias_incomplete", "Give the alias", ["pro-katalk alias --help"])
     if arguments.action == "remove":
-        return remove_room_alias(arguments.alias)
-    return add_room_alias(arguments.alias, arguments.title or "", arguments.always_confirm, arguments.replace)
+        return remove_room_alias(arguments.alias, arguments.confirm)
+    return add_room_alias(arguments.alias, arguments.title or "", arguments.always_confirm, arguments.replace, arguments.confirm)
 
 
 COMMAND = CommandSpec(name="alias", summary="Name rooms so sends to them need no confirmation", run=_run, add_arguments=_add_arguments)

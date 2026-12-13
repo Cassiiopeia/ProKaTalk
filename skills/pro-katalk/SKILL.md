@@ -48,12 +48,30 @@ A send by a registered alias goes out at once when exactly one room has its titl
 - Never add, replace or remove an alias, or clear `should_always_confirm`, on your own, for example to get past a confirmation.
 - `alias_exists`: show both titles and use `--replace` only if the user wants the change.
 
-The user can switch this off by editing `send.requires_confirmation` to `false` in `~/.pro-katalk/config/config.json`. Never edit that setting, never point `PRO_KATALK_HOME` elsewhere to avoid it, and do not offer to do it for them. The check of the target window cannot be switched off.
+## Settings
+
+The user never edits `config.json`, and neither do you: every change goes through a command. Run one only when the user asks for that setting.
+
+| The user wants | Command |
+|---|---|
+| See the settings | `config show` |
+| Sends without asking / asking again | `config confirmation off` / `on` |
+| Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
+| A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` |
+| A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |
+| Start over, or a broken file (`config_invalid`) | `config reset` (keeps a copy) |
+| Room names for sending | `alias add`, `alias list`, `alias remove` |
+
+A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, and any `alias` change that drops an always-confirm flag. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
+
+- Do it only when the user explicitly asks for that change. Never to get a send or a read through, and never offer it because a confirmation is in the way.
+- Never edit the file yourself, and never point `PRO_KATALK_HOME` elsewhere.
+- The check of the target window has no setting and cannot be switched off.
 
 ## Windows
 
 - Only text, only into a chat that is already open in its own window, only by its exact window title. If the room is not found, ask the user to double-click it in the chat list.
-- `send --me` needs `send.self_chat_name` in `config.json`: the title of the user's own chat window. Ask the user for it.
+- `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
 - `rooms`, reading, export, login and files are not available.
 
@@ -75,7 +93,9 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `screen_locked` | Ask the user to unlock the computer |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
 | `confirmation_required` | Show the room and content, ask, then add `--confirm <token>` |
-| `confirmation_invalid` | Run `send` again without `--confirm` and ask again |
+| `confirmation_invalid` | Run the command again without `--confirm` and ask again |
+| `change_confirmation_required` | See **Settings** |
+| `config_invalid` | Tell the user; `config reset` only if they ask to start over |
 | `self_chat_name_missing`, `files_not_supported_on_windows`, `rooms_not_listable_on_windows` | Tell the user what `next` says; do not work around it |
 | `upload_failed`, `send_not_confirmed` | The message may be in the chat as failed. Tell the user; check the chat before sending again, so nothing is sent twice |
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |

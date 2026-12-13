@@ -59,7 +59,7 @@ Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KAT
 
 | Folder | Holds |
 |---|---|
-| `config/` | `config.json`: aliases, exclude list, auto-login switch. No secrets. |
+| `config/` | `config.json`: send settings, aliases, exclude list; written by `config` and `alias`. No secrets. |
 | `secrets/` | Owner-only files (folder 0700, files 0600). The saved login goes to the OS keychain first. |
 | `work/<feature>/` | Name and room caches and anything a feature needs to keep working. |
 | `log/<feature>/` | Run records, never chat content. |

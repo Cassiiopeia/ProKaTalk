@@ -29,7 +29,7 @@ class WindowsChatScreen:
             raise ProKaTalkError(
                 "self_chat_name_missing",
                 "Windows cannot tell which chat is yours; nothing was sent",
-                ["Ask the user to set send.self_chat_name in config.json to the title of their own chat window"],
+                ["Ask the user for the title of their own chat window, then run: pro-katalk config self-chat \"<title>\""],
             )
         rows = [row for row in self.search_chat_rows("") if row.name == self_chat_name]
         if len(rows) > 1:

@@ -23,7 +23,7 @@ Limits: two rooms with the same name look alike if only one of them is open. A k
 
 `send` answers `confirmation_required` with the room, the content and a token, and sends nothing. The same command with `--confirm <token>` sends. The token is single use, lasts 10 minutes and is bound to the room, the text and each file's path, size and time. Only a hash is stored.
 
-Off switch: `send.requires_confirmation: false` in `~/.pro-katalk/config/config.json`, edited by the user. Any value other than a literal `false` keeps it on. There is no command or flag for it.
+Off switch: `pro-katalk config confirmation off`, run when the user asks for it. It answers `change_confirmation_required` with what would change and a token, and only the same command with `--confirm <token>` writes it. `config confirmation on` applies at once. Only a literal `false` in the file turns it off.
 
 The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, written in `skills/pro-katalk/SKILL.md`; the CLI makes sure a preview happened and that what is sent is what was previewed.
 
@@ -39,10 +39,10 @@ The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, w
 
 The second check is skipped only when all of these hold: the send names a registered alias (case and outer spaces aside), exactly one verified room has exactly its title, and `should_always_confirm` is false. Sending by the title itself still asks. A renamed room gives `chat_not_found`; duplicate titles, or another room called like the alias, give `chat_name_ambiguous`. An entry with an unknown key stops every send with `config_invalid`, so a typo cannot switch confirmation off.
 
-`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone.
+`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone. Dropping a `should_always_confirm` flag (replacing or removing the alias, or a second name for the same room without it) takes the same token step.
 
 Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
 
 ## Settings
 
-`config.sample.json` in the repository root shows every setting with its default.
+The user does not edit the file: `pro-katalk config` and `pro-katalk alias` write it. A change that loosens safety (confirmation off, `include`, `reset`, dropping an always-confirm flag) takes the token step; the rest applies at once. `config.sample.json` in the repository root shows every setting with its default.

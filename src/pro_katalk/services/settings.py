@@ -1,0 +1,123 @@
+"""The user's settings, changed by command: show and change config.json without touching other settings."""
+
+import copy
+import os
+
+from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.default_config import DEFAULT_CONFIG
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.pro_katalk_paths import resolve_config_folder
+from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
+from pro_katalk.services.config_file import CONFIG_FILE_NAME, read_config, write_config
+from pro_katalk.services.safety_loosening import check_loosening
+
+BACKUP_SUFFIX = ".previous"
+
+
+def _read_valid_config() -> dict:
+    """A broken file stops here instead of being rewritten."""
+    load_send_preferences()
+    load_chat_preferences()
+    return read_config()
+
+
+def _saved(summary: str, data: dict) -> CommandResult:
+    return CommandResult(is_ok=True, code="setting_saved", summary=summary, data=data)
+
+
+def _parse_chat_id(text: str) -> int:
+    try:
+        return int(text)
+    except ValueError as error:
+        raise ProKaTalkError("setting_invalid", "A chat id is a number", ["pro-katalk chats"]) from error
+
+
+def show_settings() -> CommandResult:
+    send_preferences, chat_preferences = load_send_preferences(), load_chat_preferences()
+    return CommandResult(
+        is_ok=True,
+        code="settings_shown",
+        summary="The current settings",
+        data={
+            "requires_confirmation": send_preferences.requires_confirmation,
+            "self_chat_name": send_preferences.self_chat_name,
+            "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
+            "chat_aliases": chat_preferences.chat_id_by_alias,
+            "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
+        },
+    )
+
+
+def set_send_confirmation(is_required: bool, confirm_token: str | None) -> CommandResult:
+    config = _read_valid_config()
+    if not is_required and load_send_preferences().requires_confirmation:
+        change = {"setting": "send.requires_confirmation", "from": True, "to": False}
+        refusal = check_loosening(change, confirm_token)
+        if refusal is not None:
+            return refusal
+    config.setdefault("send", {})["requires_confirmation"] = is_required
+    write_config(config)
+    return _saved(f"Send confirmation is {'on' if is_required else 'off'}", {"requires_confirmation": is_required})
+
+
+def set_self_chat_name(title: str) -> CommandResult:
+    config = _read_valid_config()
+    config.setdefault("send", {})["self_chat_name"] = title
+    write_config(config)
+    return _saved("The title of the user's own chat was saved", {"self_chat_name": title})
+
+
+def exclude_chat(chat_id_text: str) -> CommandResult:
+    config = _read_valid_config()
+    excluded = sorted(load_chat_preferences().excluded_chat_ids | {_parse_chat_id(chat_id_text)})
+    config["excluded_chat_ids"] = excluded
+    write_config(config)
+    return _saved("The chat is now excluded from reading", {"excluded_chat_ids": excluded})
+
+
+def include_chat(chat_id_text: str, confirm_token: str | None) -> CommandResult:
+    config = _read_valid_config()
+    chat_id = _parse_chat_id(chat_id_text)
+    excluded = load_chat_preferences().excluded_chat_ids
+    if chat_id not in excluded:
+        raise ProKaTalkError("setting_not_found", "This chat is not excluded; nothing was changed", ["pro-katalk config show"])
+    change = {"setting": "excluded_chat_ids", "readable_again": chat_id}
+    refusal = check_loosening(change, confirm_token)
+    if refusal is not None:
+        return refusal
+    config["excluded_chat_ids"] = sorted(excluded - {chat_id})
+    write_config(config)
+    return _saved("The chat can be read again", {"excluded_chat_ids": config["excluded_chat_ids"]})
+
+
+def set_chat_alias(name: str, chat_id_text: str) -> CommandResult:
+    config = _read_valid_config()
+    config.setdefault("chat_aliases", {})[name] = _parse_chat_id(chat_id_text)
+    write_config(config)
+    return _saved("The chat alias was saved", {"chat_aliases": config["chat_aliases"]})
+
+
+def remove_chat_alias(name: str) -> CommandResult:
+    config = _read_valid_config()
+    if config.get("chat_aliases", {}).pop(name, None) is None:
+        raise ProKaTalkError("setting_not_found", "No chat alias has this name; nothing was changed", ["pro-katalk config show"])
+    write_config(config)
+    return _saved("The chat alias was removed", {"chat_aliases": config["chat_aliases"]})
+
+
+def reset_settings(confirm_token: str | None) -> CommandResult:
+    """Works on a broken file too, so it never reads the settings it replaces."""
+    path = resolve_config_folder() / CONFIG_FILE_NAME
+    previous_path = path.with_name(path.name + BACKUP_SUFFIX)
+    change = {
+        "setting": "all",
+        "to": "defaults: excluded chats become readable, aliases and the own chat title are forgotten",
+        "copy_kept_at": str(previous_path),
+    }
+    refusal = check_loosening(change, confirm_token)
+    if refusal is not None:
+        return refusal
+    if path.exists():
+        os.replace(path, previous_path)
+    write_config(copy.deepcopy(DEFAULT_CONFIG))
+    return _saved("The settings are back to their defaults", {"copy_kept_at": str(previous_path)})

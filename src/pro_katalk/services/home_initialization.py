@@ -1,6 +1,5 @@
 """Home initialization: create ~/.pro-katalk, write a default config.json once, never overwrite what exists."""
 
-import json
 import os
 import sys
 
@@ -14,11 +13,11 @@ from pro_katalk.core.pro_katalk_paths import (
     resolve_secrets_folder,
     resolve_work_folder,
 )
+from pro_katalk.services.config_file import CONFIG_FILE_NAME, write_config
 from pro_katalk.services.environment_diagnosis import diagnose_environment
 
 # Folder permissions: owner only, so saved secrets are not readable by other users (no effect on Windows)
 OWNER_ONLY_FOLDER_MODE = 0o700
-CONFIG_FILE_NAME = "config.json"
 
 
 def initialize_home(is_dry_run: bool) -> CommandResult:
@@ -34,7 +33,7 @@ def initialize_home(is_dry_run: bool) -> CommandResult:
         if sys.platform != "win32":
             os.chmod(resolve_secrets_folder(), OWNER_ONLY_FOLDER_MODE)
         if is_config_missing:
-            config_path.write_text(json.dumps(DEFAULT_CONFIG, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            write_config(DEFAULT_CONFIG)
 
     # Setup is done even when this OS has no KakaoTalk desktop app, so the reason goes in the data
     try:

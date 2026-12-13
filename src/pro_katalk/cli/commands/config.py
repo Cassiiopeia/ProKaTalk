@@ -1,0 +1,49 @@
+"""config: change the user's settings, so nobody edits config.json by hand."""
+
+from pro_katalk.cli.command_spec import CommandSpec
+from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.services import settings
+
+# action -> the values it takes
+ACTION_VALUES = {
+    "show": [],
+    "confirmation": ["on|off"],
+    "self-chat": ["title"],
+    "exclude": ["chat_id"],
+    "include": ["chat_id"],
+    "chat-alias": ["name", "chat_id"],
+    "remove-chat-alias": ["name"],
+    "reset": [],
+}
+
+
+def _add_arguments(parser) -> None:
+    parser.add_argument("action", choices=list(ACTION_VALUES))
+    parser.add_argument("values", nargs="*", help="what the action changes")
+    parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to a change that loosens safety")
+
+
+def _run(arguments) -> CommandResult:
+    action, values = arguments.action, arguments.values
+    usage = " ".join(["pro-katalk config", action, *(f"<{name}>" for name in ACTION_VALUES[action])])
+    if len(values) != len(ACTION_VALUES[action]) or (action == "confirmation" and values[0] not in ("on", "off")):
+        raise ProKaTalkError("setting_invalid", "Wrong values for this setting", [usage])
+    if action == "show":
+        return settings.show_settings()
+    if action == "confirmation":
+        return settings.set_send_confirmation(values[0] == "on", arguments.confirm)
+    if action == "self-chat":
+        return settings.set_self_chat_name(values[0])
+    if action == "exclude":
+        return settings.exclude_chat(values[0])
+    if action == "include":
+        return settings.include_chat(values[0], arguments.confirm)
+    if action == "chat-alias":
+        return settings.set_chat_alias(*values)
+    if action == "remove-chat-alias":
+        return settings.remove_chat_alias(values[0])
+    return settings.reset_settings(arguments.confirm)
+
+
+COMMAND = CommandSpec(name="config", summary="Show and change settings", run=_run, add_arguments=_add_arguments)

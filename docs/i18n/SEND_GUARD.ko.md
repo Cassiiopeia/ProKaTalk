@@ -23,7 +23,7 @@ Windows에서는 글을 넣기 전과 Enter를 누르기 직전에 두 번 검�
 
 `send`는 처음에는 보내지 않고 `confirmation_required`와 함께 방 이름, 내용, 토큰을 돌려줍니다. 같은 명령에 `--confirm <토큰>`을 붙여야 보냅니다. 토큰은 한 번만 쓸 수 있고 10분간 유효하며, 방, 내용, 파일(경로, 크기, 시각)에 묶입니다. 저장하는 것은 해시뿐입니다.
 
-끄려면 사용자가 직접 `~/.pro-katalk/config/config.json`의 `send.requires_confirmation`을 `false`로 바꿔야 합니다. 정확히 `false`가 아닌 값은 모두 켜짐입니다. 끄는 명령이나 옵션은 없습니다.
+끄기: 사용자가 요청하면 `pro-katalk config confirmation off`를 실행합니다. 처음에는 바뀌는 내용과 토큰을 담은 `change_confirmation_required`만 돌려주고, 같은 명령에 `--confirm <토큰>`을 붙여야 저장합니다. `config confirmation on`은 바로 적용됩니다. 파일 값이 정확히 `false`일 때만 꺼집니다.
 
 CLI는 `--confirm`을 누가 입력했는지 알 수 없습니다. 사용자에게 묻는 것은 에이전트의 역할이고 `skills/pro-katalk/SKILL.md`에 적혀 있습니다. CLI는 미리보기를 거쳤는지, 보내는 내용이 미리보기와 같은지를 보장합니다.
 
@@ -39,10 +39,10 @@ CLI는 `--confirm`을 누가 입력했는지 알 수 없습니다. 사용자에�
 
 두 번째 검사는 다음을 모두 만족할 때만 건너뜁니다. 등록된 별칭으로 보냈고(대소문자와 앞뒤 공백은 무시), 검증된 방 중 제목이 정확히 같은 방이 하나뿐이며, `should_always_confirm`이 `false`입니다. 제목을 직접 입력해 보내면 여전히 확인을 받습니다. 방 제목이 바뀌면 `chat_not_found`, 제목이 중복되거나 별칭과 같은 이름의 다른 방이 있으면 `chat_name_ambiguous`입니다. 알 수 없는 키가 있는 항목은 모든 전송을 `config_invalid`로 멈춥니다. 오타로 확인이 꺼지는 일을 막기 위해서입니다.
 
-`pro-katalk alias add|list|remove`로 등록하며, `config.json`의 다른 설정은 건드리지 않습니다.
+`pro-katalk alias add|list|remove`로 등록하며, `config.json`의 다른 설정은 건드리지 않습니다. `should_always_confirm` 표시가 사라지는 변경(별칭 교체나 삭제, 같은 방에 표시 없는 다른 이름 추가)은 같은 토큰 절차를 거칩니다.
 
 한계: 방을 알아보는 수단은 제목뿐입니다. 1:1 대화의 제목은 상대방의 표시 이름이므로, 등록한 방이 닫혀 있거나 없어졌는데 같은 제목의 다른 대화가 열려 있으면 별칭이 그쪽으로 갑니다. 그런 일이 문제가 되는 방에는 `--always-confirm`을 쓰세요.
 
 ## 설정
 
-저장소 루트의 `config.sample.json`에 모든 설정과 기본값이 있습니다.
+사용자는 파일을 직접 고치지 않습니다. `pro-katalk config`와 `pro-katalk alias`가 저장합니다. 안전을 느슨하게 하는 변경(확인 끄기, `include`, `reset`, 항상 확인 표시 제거)은 토큰 절차를 거치고, 나머지는 바로 적용됩니다. 저장소 루트의 `config.sample.json`에 모든 설정과 기본값이 있습니다.

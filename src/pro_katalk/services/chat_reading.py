@@ -109,7 +109,7 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
         chat_id = int(chat_selector)
     if chat_id is not None:
         if chat_id in preferences.excluded_chat_ids:
-            raise ProKaTalkError("chat_excluded", "This chat is on the exclude list", ["Edit excluded_chat_ids in config.json"])
+            raise ProKaTalkError("chat_excluded", "This chat is on the exclude list", ["Only if the user asks to read it again: pro-katalk config include <chat_id>"])
         return chat_id
     condition, excluded_parameters = exclusion_condition("chatId")
     rows = database.connection.execute(

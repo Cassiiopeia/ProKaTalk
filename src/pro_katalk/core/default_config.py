@@ -12,7 +12,7 @@ DEFAULT_CONFIG: dict = {
     "excluded_chat_ids": [],
     "export": {"default_format": "csv"},
     "send": {
-        # Ask the user before every send. Only the user turns this off; the check of the target window always runs
+        # Ask the user before every send. Off only when the user asks (config confirmation off); the window check always runs
         "requires_confirmation": True,
         # Windows only: the title of your own chat window, for send --me
         "self_chat_name": "",

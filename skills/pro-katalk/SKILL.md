@@ -10,7 +10,7 @@ Drives the KakaoTalk desktop app on this computer. Every command prints one JSON
 ## Before you start
 
 ```bash
-pro-katalk --version || pipx install git+https://github.com/Cassiiopeia/ProKaTalk
+pro-katalk --version || pipx install pro-katalk
 pro-katalk init        # first run only
 pro-katalk doctor      # what works here right now
 ```

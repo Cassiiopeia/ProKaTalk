@@ -4,12 +4,14 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
+from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, CHAT_KIND_GROUP, CHAT_KIND_OPEN
 
-ROOM_KIND_OPEN = "open"
+# Kinds shared with the database side come from its model; team and self are only seen on screen
+ROOM_KIND_OPEN = CHAT_KIND_OPEN
 ROOM_KIND_TEAM = "team"
 ROOM_KIND_SELF = "self"
-ROOM_KIND_GROUP = "group"
-ROOM_KIND_DIRECT = "direct"
+ROOM_KIND_GROUP = CHAT_KIND_GROUP
+ROOM_KIND_DIRECT = CHAT_KIND_DIRECT
 
 
 @dataclass(frozen=True)

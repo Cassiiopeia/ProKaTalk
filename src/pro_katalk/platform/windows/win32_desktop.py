@@ -104,7 +104,7 @@ class Win32Desktop:
             win32gui.SetForegroundWindow(window_handle)
             win32gui.SetFocus(control_handle)
         except win32gui.error:
-            pass
+            pass  # Windows may refuse the focus; the caller checks who has it before typing
         finally:
             for thread_id in attached_threads:
                 win32process.AttachThreadInput(current_thread, thread_id, False)

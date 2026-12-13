@@ -18,8 +18,10 @@ SITE = Path(__file__).resolve().parent
 ASSETS = SITE.parent / "assets"
 PICTURES = ("demo.gif", "demo.png", "social-preview.png")
 PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
+# What a visitor asks about first; every other feature with a command is in the folded table.
+MAIN_FEATURES = ("read_messages", "send", "room_media", "room_aliases")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
-PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?(\w+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{(?:(js|chips|part):)?(\w+)\}\}")
 
 
 def status_label(feature, platform: str, language: str, prefix: str = "") -> str:
@@ -38,10 +40,10 @@ def platform_chips(feature_key: str, language: str) -> str:
     )
 
 
-def feature_rows(language: str, heading: str) -> str:
+def feature_rows(features, language: str, heading: str) -> str:
     names = "".join(f'<th scope="col">{name}</th>' for _, name in PLATFORMS)
     rows = [f'<thead><tr><th scope="col">{html.escape(heading)}</th>{names}</tr></thead><tbody>']
-    for feature in FEATURES:
+    for feature in features:
         summary = feature.summary_korean if language == KOREAN else feature.summary
         cells = "".join(
             f'<td data-system="{name}">{status_label(feature, platform, language)}</td>' for platform, name in PLATFORMS
@@ -54,13 +56,18 @@ def render(language: str) -> str:
     """Every placeholder has to have a text, and every text a placeholder: a page with a gap is not built."""
     texts = json.loads((SITE / f"texts.{language}.json").read_text(encoding="utf-8"))
     used = {"features_heading"}
-    texts["features"] = feature_rows(language, texts["features_heading"])
+    main = [feature for feature in FEATURES if feature.key in MAIN_FEATURES]
+    others = [feature for feature in FEATURES if feature.key not in MAIN_FEATURES and feature.command]
+    texts["features_main"] = feature_rows(main, language, texts["features_heading"])
+    texts["features_more"] = feature_rows(others, language, texts["features_heading"])
     texts["lang"] = language
 
     def fill(match: re.Match) -> str:
         kind, key = match.groups()
         if kind == "chips":
             return platform_chips(key, language)
+        if kind == "part":
+            return PLACEHOLDER.sub(fill, (SITE / "parts" / f"{key}.html").read_text(encoding="utf-8").strip())
         used.add(key)
         return json.dumps(texts[key], ensure_ascii=False) if kind == "js" else texts[key]
 
@@ -79,6 +86,7 @@ def main() -> None:
     for language, page_name in PAGE_NAMES.items():
         (output / page_name).write_text(render(language), encoding="utf-8", newline="\n")
     shutil.copy2(SITE / "style.css", output)
+    shutil.copytree(SITE / "images", output / "images", dirs_exist_ok=True)
     for picture in PICTURES:
         shutil.copy2(ASSETS / picture, output / "assets")
 

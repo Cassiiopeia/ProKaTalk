@@ -13,129 +13,141 @@
 <link rel="alternate" hreflang="en" href="https://cassiiopeia.github.io/ProKaTalk/">
 <link rel="alternate" hreflang="ko" href="https://cassiiopeia.github.io/ProKaTalk/ko.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 3h20a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H15l-7 6v-6H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z' fill='%23ffe14d' stroke='%231d1b16' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#use">{{skip}}</a>
-<div class="sky">
-<header class="wrap top">
-  <a class="name" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h20a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H15l-7 6v-6H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/></svg>ProKaTalk</a>
-  <nav aria-label="{{nav_label}}">
-    <a class="wide" href="#use">{{nav_use}}</a><a class="wide" href="#safety">{{nav_safety}}</a><a class="wide" href="#systems">{{nav_systems}}</a>
-    <a href="{{other_page}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk">GitHub</a>
-  </nav>
-</header>
+<a class="skip" href="#top">{{skip}}</a>
+<header><div class="wrap top">
+  <a class="name" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h20a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H15l-7 6v-6H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/></svg>ProKaTalk</a>
+  <nav class="sections" aria-label="{{nav_label}}"><a href="#use">{{nav_use}}</a><a href="#safety">{{nav_safety}}</a><a href="#start">{{nav_start}}</a></nav>
+  <nav class="links" aria-label="{{nav_links}}"><a href="{{other_page}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk">GitHub</a></nav>
+</div></header>
 
-<section class="wrap hero">
+<main id="top">
+<section class="hero"><div class="wrap">
   <div class="promise">
     <h1>{{hero_title}}</h1>
     <p class="lead">{{hero_lead}}</p>
-    <div class="copy dark"><code>npx skills add Cassiiopeia/ProKaTalk</code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk">{{copy}}</button></div>
+    <p class="label">{{install_label}}</p>
+    <div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="{{copy_install}}">{{copy}}</button></div>
     <p class="small">{{hero_note}}</p>
   </div>
-  <div class="stage" id="stage" role="img" aria-label="{{stage_label}}">
-    <div class="agent" aria-hidden="true">
-      <div class="bar">{{agent_name}}</div>
-      <p class="say step" data-step="1">{{stage_ask}}</p>
-      <p class="run step" data-step="2">pro-katalk read "{{room}}"</p>
-      <p class="answer step" data-step="2">{{stage_answer}}</p>
-      <p class="say step" data-step="3">{{stage_reply}}</p>
-      <div class="confirm step" data-step="4"><small>{{confirm_question}}</small><b>{{message}}</b></div>
-      <p class="say step" data-step="5">{{yes}}</p>
+  <div class="stage">
+    <div class="scene" data-scene id="hero-scene" role="img" aria-label="{{stage_label}}">
+      <div class="agent" aria-hidden="true">
+        <div class="bar">{{agent_name}}</div>
+        <p class="say opening" data-at="200"><span class="typed">{{stage_ask}}</span></p>
+        <p class="run opening" data-at="1200">pro-katalk read "{{room}}"</p>
+        <p class="answer opening" data-at="1600">{{stage_answer}}</p>
+        <p class="say" data-at="2900"><span class="typed">{{stage_reply}}</span></p>
+        <div class="confirm" data-at="3700"><small>{{confirm_question}}</small><b>{{message}}</b></div>
+        <p class="say" data-at="4800">{{yes}}</p>
+      </div>
+      <div class="room" aria-hidden="true">
+    {{part:room_top}}
+        <div class="talk">
+          <p class="day">{{day}}</p>
+          <div class="msg early"><img src="images/joon.webp" alt="" width="36" height="36"><div><small>{{person_1}}</small><p><span>{{line_1}}</span><i>{{time_1}}</i></p></div></div>
+          <div class="msg early"><img src="images/mina.webp" alt="" width="36" height="36"><div><small>{{person_2}}</small><p><span>{{line_2}}</span><i>{{time_2}}</i></p></div></div>
+          <div class="msg"><img src="images/joon.webp" alt="" width="36" height="36"><div><small>{{person_1}}</small><p><span>{{line_3}}</span><i>{{time_3}}</i></p></div></div>
+          <div class="msg mine" data-at="6100"><p><i><b class="unread"><em data-at="6100" data-until="6900">4</em><em data-at="6900" data-until="7500">3</em><em data-at="7500">2</em></b>{{time_4}}</i><span>{{message}}</span></p></div>
+        </div>
+        <div class="composer"><p><span class="hint">{{composer_hint}}</span><span class="draft" data-at="5200" data-until="6100">{{message}}</span></p><div>{{part:composer_tools}}<span class="send">{{send}}<span data-at="5200" data-until="6100">{{send}}</span></span></div></div>
+      </div>
+      <img class="object key" src="images/key.webp" alt="" width="480" height="480">
     </div>
-    <div class="room" aria-hidden="true">
-      <div class="bar">{{room}} <i>4</i></div>
-      <p class="from">{{person_1}}</p><p class="bubble">{{line_1}}</p>
-      <p class="from">{{person_2}}</p><p class="bubble">{{line_2}}</p>
-      <p class="from">{{person_1}}</p><p class="bubble">{{line_3}}</p>
-      <p class="bubble mine step" data-step="6">{{message}}</p>
-    </div>
+    <p class="made-up">{{made_up}} <button type="button" id="replay" hidden>{{pause}}</button></p>
   </div>
-  <p class="made-up">{{made_up}} <button type="button" id="replay">{{replay}}</button></p>
-</section>
-</div>
+</div></section>
 
-<main>
 <section class="wrap" id="use">
   <h2>{{use_title}}</h2>
   <p class="intro">{{use_intro}}</p>
 
   <article class="case">
     <div class="words">
+      <img class="object" src="images/pages.webp" alt="" width="480" height="480" loading="lazy">
       <h3>{{read_title}}</h3>
       <p>{{read_text}}</p>
-      <div class="copy"><q>{{read_say}}</q><button type="button" data-copy="{{read_say}}">{{copy}}</button></div>
+      <div class="copy"><q>{{read_say}}</q><button type="button" data-copy="{{read_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
       <p class="systems">{{chips:read_messages}}</p>
     </div>
-    <div class="shot" role="img" aria-label="{{read_picture}}">
+    <div class="scene pair" data-scene role="img" aria-label="{{read_picture}}">
+      <div class="room" aria-hidden="true">
+    {{part:room_top}}
+        <div class="talk">
+          <div class="msg"><img src="images/joon.webp" alt="" width="36" height="36"><div><small>{{person_1}}</small><p><span><mark data-at="700">{{line_1}}</mark></span><i>{{time_1}}</i></p></div></div>
+          <div class="msg"><img src="images/mina.webp" alt="" width="36" height="36"><div><small>{{person_2}}</small><p><img class="sent-photo" src="images/noodles.webp" alt="" width="320" height="320" loading="lazy"><i>{{time_2}}</i></p><p><span><mark data-at="1300">{{line_2}}</mark></span><i>{{time_2}}</i></p></div></div>
+          <div class="msg"><img src="images/seoyun.webp" alt="" width="36" height="36"><div><small>{{person_3}}</small><p><span>{{line_4}}</span><i>{{time_5}}</i></p></div></div>
+          <div class="msg"><img src="images/joon.webp" alt="" width="36" height="36"><div><small>{{person_1}}</small><p><span><mark data-at="1900">{{line_3}}</mark></span><i>{{time_3}}</i></p></div></div>
+        </div>
+      </div>
       <div class="agent" aria-hidden="true">
         <div class="bar">{{agent_name}}</div>
         <p class="say">{{read_say}}</p>
-        <p class="run">pro-katalk read "{{room}}" --since 2026-03-02</p>
-        <div class="answer">{{read_answer}}</div>
+        <p class="run" data-at="300">pro-katalk read "{{room}}" <span>--since 2026-03-02</span></p>
+        <div class="answer"><b data-at="600">{{found_title}}</b><ul><li data-at="900">{{found_1}}</li><li data-at="1500">{{found_2}}</li><li data-at="2100">{{found_3}}</li></ul></div>
       </div>
     </div>
   </article>
 
-  <article class="case">
+  <article class="case flip">
     <div class="words">
       <h3>{{reply_title}}</h3>
       <p>{{reply_text}}</p>
-      <div class="copy"><q>{{reply_say}}</q><button type="button" data-copy="{{reply_say}}">{{copy}}</button></div>
+      <div class="copy"><q>{{reply_say}}</q><button type="button" data-copy="{{reply_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
       <p class="systems">{{chips:send}}</p>
     </div>
-    <div class="shot pair" role="img" aria-label="{{reply_picture}}">
+    <div class="scene" data-scene role="img" aria-label="{{reply_picture}}">
       <div class="agent" aria-hidden="true">
         <div class="bar">{{agent_name}}</div>
         <p class="say">{{reply_say}}</p>
-        <div class="confirm"><small>{{confirm_question}}</small><b>{{message}}</b></div>
-        <p class="say">{{yes}}</p>
-      </div>
-      <div class="room" aria-hidden="true">
-        <div class="bar">{{room}} <i>4</i></div>
-        <p class="from">{{person_1}}</p><p class="bubble">{{line_3}}</p>
-        <p class="bubble mine">{{message}}</p>
+        <div class="confirm old" data-at="400"><small>{{confirm_question}}</small><b>{{message}}</b></div>
+        <p class="say" data-at="1300">{{reply_change}}</p>
+        <div class="confirm" data-at="2000"><small>{{confirm_question}}</small><b>{{message_changed}}</b></div>
+        <p class="say" data-at="2900">{{yes}}</p>
+        <p class="answer done" data-at="3500">{{reply_done}}</p>
       </div>
     </div>
   </article>
 
   <article class="case">
     <div class="words">
+      <img class="object" src="images/folder.webp" alt="" width="480" height="480" loading="lazy">
       <h3>{{media_title}}</h3>
       <p>{{media_text}}</p>
-      <div class="copy"><q>{{media_say}}</q><button type="button" data-copy="{{media_say}}">{{copy}}</button></div>
+      <div class="copy"><q>{{media_say}}</q><button type="button" data-copy="{{media_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
       <p class="systems">{{chips:room_media}}</p>
     </div>
-    <div class="shot" role="img" aria-label="{{media_picture}}">
+    <div class="scene" data-scene role="img" aria-label="{{media_picture}}">
       <div class="drawer" aria-hidden="true">
-        <div class="bar">{{media_bar}}</div>
+        <div class="win-buttons"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></div>
+        <div class="tabs"><b>{{media_tab_1}}</b><span>{{media_tab_2}}</span><span>{{media_tab_3}}</span></div>
         <div class="photos">
-          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#a9d3c0"/><circle cx="72" cy="26" r="12" fill="#fff3b0"/><path d="M0 78l28-34 22 24 16-16 34 34v14H0z" fill="#3f7d66"/></svg>
-          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f0c9a4"/><ellipse cx="50" cy="58" rx="36" ry="24" fill="#fff"/><path d="M22 54c8-10 14 6 22-2s14 8 22-1 8 4 12 2" fill="none" stroke="#d98032" stroke-width="5"/></svg>
-          <svg class="picked" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f4f1e6"/><path d="M22 14h56v72H22z" fill="#fff" stroke="#1d1b16" stroke-width="2"/><path d="M31 28h38M31 40h38M31 52h26M31 70h16M56 70h13" stroke="#1d1b16" stroke-width="4"/></svg>
-          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#8fb4d9"/><path d="M0 70c20-12 32 8 50 0s30-8 50 2v28H0z" fill="#2f5f93"/><path d="M44 66V24l26 36z" fill="#fff"/></svg>
-          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#d9c3e6"/><circle cx="38" cy="46" r="16" fill="#7c569b"/><circle cx="66" cy="52" r="13" fill="#a987c2"/><path d="M12 100c2-30 50-30 54 0z" fill="#7c569b"/></svg>
-          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#39424e"/><circle cx="50" cy="50" r="20" fill="#fff" opacity=".9"/><path d="M45 40l15 10-15 10z" fill="#39424e"/></svg>
+          <img src="images/noodles.webp" alt="" width="320" height="320" loading="lazy"><span class="picked"><img src="images/receipt.webp" alt="" width="320" height="320" loading="lazy"><i data-at="700"><svg viewBox="0 0 20 20"><path d="M5 10.5l3.5 3.5L15.5 6.5"/></svg></i></span><img src="images/desk.webp" alt="" width="320" height="320" loading="lazy">
+          <img src="images/cat.webp" alt="" width="320" height="320" loading="lazy"><img src="images/trail.webp" alt="" width="320" height="320" loading="lazy"><img src="images/sea.webp" alt="" width="320" height="320" loading="lazy">
         </div>
-        <p class="saved">{{media_saved}}</p>
+        <p class="saved" data-at="1500"><svg viewBox="0 0 20 20"><path d="M10 3v9M6 8.5l4 4 4-4M4 16.5h12"/></svg>{{media_saved}}</p>
       </div>
     </div>
   </article>
 
-  <article class="case">
+  <article class="case flip">
     <div class="words">
+      <img class="object" src="images/label.webp" alt="" width="480" height="480" loading="lazy">
       <h3>{{alias_title}}</h3>
       <p>{{alias_text}}</p>
-      <div class="copy"><q>{{alias_say}}</q><button type="button" data-copy="{{alias_say}}">{{copy}}</button></div>
+      <div class="copy"><q>{{alias_say}}</q><button type="button" data-copy="{{alias_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
       <p class="systems">{{chips:room_aliases}}</p>
     </div>
-    <div class="shot" role="img" aria-label="{{alias_picture}}">
+    <div class="scene" data-scene role="img" aria-label="{{alias_picture}}">
       <div class="agent" aria-hidden="true">
         <div class="bar">{{agent_name}}</div>
         <p class="say">{{alias_say}}</p>
-        <dl class="alias"><div><dt>{{alias_name_label}}</dt><dd>{{alias_name}}</dd></div><div><dt>{{alias_room_label}}</dt><dd>{{room}}</dd></div></dl>
-        <p class="say">{{yes}}</p>
-        <p class="answer">{{alias_answer}}</p>
+        <div class="confirm" data-at="500"><small>{{alias_question}}</small><b>{{alias_name}} → {{room}}</b></div>
+        <p class="say" data-at="1500">{{alias_yes}}</p>
+        <p class="answer" data-at="2200">{{alias_answer}}</p>
       </div>
     </div>
   </article>
@@ -143,30 +155,31 @@
 
 <section class="band" id="safety">
   <div class="wrap">
-    <h2>{{safety_title}}</h2>
-    <p class="intro">{{safety_intro}}</p>
-    <ol class="gates">
-      <li><h3>{{gate_1_title}}</h3><p>{{gate_1_text}}</p></li>
-      <li><h3>{{gate_2_title}}</h3><p>{{gate_2_text}}</p></li>
-      <li><h3>{{gate_3_title}}</h3><p>{{gate_3_text}}</p></li>
+    <div class="with-object"><div><h2>{{safety_title}}</h2><p class="intro">{{safety_intro}}</p></div><img class="object" src="images/stamp.webp" alt="" width="480" height="480" loading="lazy"></div>
+    <ol class="gates" data-scene>
+      <li><span class="tick" data-at="200"></span><h3>{{gate_1_title}}</h3><p>{{gate_1_text}}</p></li>
+      <li><span class="tick" data-at="800"></span><h3>{{gate_2_title}}</h3><p>{{gate_2_text}}</p></li>
+      <li><span class="tick" data-at="1400"></span><h3>{{gate_3_title}}</h3><p>{{gate_3_text}}</p></li>
     </ol>
     <p class="know"><b>{{know_title}}</b> {{know_text}}</p>
   </div>
 </section>
 
+<section class="wrap start" id="start">
+  <h2>{{start_title}}</h2>
+  <p class="intro">{{start_intro}}</p>
+  <ol>
+    <li><h3>{{start_1}}</h3><p>{{start_1_text}}</p><div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="{{copy_install}}">{{copy}}</button></div></li>
+    <li><h3>{{start_2}}</h3><p>{{start_2_text}}</p><div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}" aria-label="{{copy_request}}">{{copy}}</button></div></li>
+    <li><h3>{{start_3}}</h3><p>{{start_3_text}}</p></li>
+  </ol>
+</section>
+
 <section class="wrap" id="systems">
   <h2>{{systems_title}}</h2>
   <p class="intro">{{systems_intro}}</p>
-  <table>{{features}}</table>
-</section>
-
-<section class="wrap start" id="start">
-  <h2>{{start_title}}</h2>
-  <ol>
-    <li><h3>{{start_1}}</h3><div class="copy dark"><code>npx skills add Cassiiopeia/ProKaTalk</code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk">{{copy}}</button></div></li>
-    <li><h3>{{start_2}}</h3><div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}">{{copy}}</button></div></li>
-    <li><h3>{{start_3}}</h3><p>{{start_3_text}}</p></li>
-  </ol>
+  <table>{{features_main}}</table>
+  <details class="more"><summary>{{features_more_title}}</summary><table>{{features_more}}</table></details>
 </section>
 
 <section class="wrap" id="questions">
@@ -185,33 +198,85 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script>
-const toast = document.getElementById("toast");
-let toastTimer;
+const status = document.getElementById("toast");
 for (const button of document.querySelectorAll("[data-copy]")) {
+  const label = button.textContent;
+  let timer;
   button.addEventListener("click", async () => {
-    let message = {{js:copied}};
-    try { await navigator.clipboard.writeText(button.dataset.copy); } catch { message = {{js:copy_failed}}; }
-    toast.textContent = message;
-    toast.classList.add("on");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("on"), 1800);
+    let isCopied = true;
+    try { await navigator.clipboard.writeText(button.dataset.copy); } catch { isCopied = false; }
+    status.textContent = isCopied ? {{js:copied}} : {{js:copy_failed}};
+    status.classList.toggle("on", !isCopied);
+    button.classList.toggle("done", isCopied);
+    button.textContent = isCopied ? {{js:copied}} : label;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.textContent = label;
+      button.classList.remove("done");
+      status.classList.remove("on");
+      status.textContent = "";
+    }, 3000);
   });
 }
-// The first picture plays once as a conversation. Without scripts, or with reduced motion, it is simply complete.
-const stage = document.getElementById("stage");
+
+// A scene is complete as written. With scripts and motion allowed, it plays once when it comes into view:
+// data-at shows an element at that time (ms), data-until hides it again. The first scene repeats until it is paused.
+const heroScene = document.getElementById("hero-scene");
 const replay = document.getElementById("replay");
-const STEP_TIMES = [300, 1300, 3300, 4500, 6100, 7000];
-let stageTimers = [];
-function play() {
-  stageTimers.forEach(clearTimeout);
-  stage.dataset.playing = "0";
-  stageTimers = STEP_TIMES.map((time, index) => setTimeout(() => {
-    for (const element of stage.querySelectorAll(`[data-step="${index + 1}"]`)) element.classList.add("shown");
-  }, time));
-  for (const element of stage.querySelectorAll(".shown")) element.classList.remove("shown");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const scenes = [...document.querySelectorAll("[data-scene]")];
+const timers = new Map();
+const HERO_REST = 5000;
+function stop(scene) {
+  (timers.get(scene) ?? []).forEach(clearTimeout);
+  scene.classList.remove("waiting", "playing");
+  for (const element of scene.querySelectorAll(".shown")) element.classList.remove("shown");
 }
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) replay.hidden = true;
-else { replay.addEventListener("click", play); play(); }
+function play(scene) {
+  stop(scene);
+  scene.classList.add("playing");
+  const steps = [...scene.querySelectorAll("[data-at]")];
+  const times = steps.flatMap((step) => [
+    setTimeout(() => step.classList.add("shown"), +step.dataset.at),
+    ...(step.dataset.until ? [setTimeout(() => step.classList.remove("shown"), +step.dataset.until)] : []),
+  ]);
+  const end = Math.max(...steps.map((step) => +step.dataset.at)) + 600;
+  timers.set(scene, [...times, setTimeout(() => {
+    stop(scene);
+    if (scene === heroScene) timers.set(scene, [setTimeout(() => play(scene), HERO_REST)]);
+  }, end)]);
+}
+const observer = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    observer.unobserve(target);
+    if (target.matches("[data-scene]")) play(target);
+    else target.classList.remove("waiting");
+  }
+}, { threshold: 0.35 });
+function applyMotion() {
+  replay.hidden = reducedMotion.matches;
+  if (reducedMotion.matches) {
+    observer.disconnect();
+    scenes.forEach(stop);
+    document.querySelectorAll(".object.waiting").forEach((object) => object.classList.remove("waiting"));
+  }
+}
+if (!reducedMotion.matches) {
+  for (const target of [...scenes, ...document.querySelectorAll(".object")]) {
+    target.classList.add("waiting");
+    observer.observe(target);
+  }
+}
+applyMotion();
+reducedMotion.addEventListener("change", applyMotion);
+let isHeroPaused = false;
+replay.addEventListener("click", () => {
+  isHeroPaused = !isHeroPaused;
+  replay.textContent = isHeroPaused ? {{js:replay}} : {{js:pause}};
+  if (isHeroPaused) stop(heroScene);
+  else play(heroScene);
+});
 </script>
 </body>
 </html>

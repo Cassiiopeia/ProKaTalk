@@ -1,6 +1,7 @@
 """Home folder layout: every file this tool keeps outside the repo lives under one root."""
 
 import os
+import tempfile
 from pathlib import Path
 
 HOME_ENVIRONMENT_VARIABLE = "PRO_KATALK_HOME"
@@ -30,3 +31,8 @@ def resolve_work_folder(feature_name: str) -> Path:
 # Run records; never contains chat content
 def resolve_log_folder(feature_name: str) -> Path:
     return resolve_home_folder() / "log" / feature_name
+
+
+# Captures and downloads from chats: in the system temp folder, deleted by `discard` or after an hour
+def resolve_temporary_folder() -> Path:
+    return Path(tempfile.gettempdir()) / "pro-katalk"

@@ -55,3 +55,16 @@ Only column names were looked at for these. Check the real format before buildin
 - A KakaoTalk update can change the schema or the key rule.
 - Windows storage location and format are not verified.
 - Chat content, keys and account ids never go into the repository, issues, logs or command hints.
+
+## Windows: reading through the app
+
+Windows has no database access here. A room is read with what KakaoTalk itself offers, on the one window whose title is exactly the requested one:
+
+| Need | How |
+|---|---|
+| Open a closed room | Main window search; only when it shows exactly one chat, and the window is closed again unless its title matches |
+| Text and history | The app's chat export (Ctrl+S) into a temporary file, parsed and deleted at once. Korean app only |
+| Pictures of the chat | `PrintWindow` of the chat window, scrolled with posted wheel messages |
+| Photos, videos, files | The chat room drawer (Ctrl+J), captured without its room list; download of the item the agent points at |
+
+Limits: positions in the drawer and the main window are pixels at 100% scale times the window's DPI, so an app update can move them. Keys are real key presses, so hands off while a command runs. A room whose name matches several chats in the search cannot be opened. Opening or reading a room marks its messages as read.

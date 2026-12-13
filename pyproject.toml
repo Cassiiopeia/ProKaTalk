@@ -19,6 +19,8 @@ dependencies = [
   "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
   # UI Automation used to drive the Windows app
   "pywinauto>=0.6.8; sys_platform == 'win32'",
+  # Window pictures for reading a room
+  "pillow>=10; sys_platform == 'win32'",
   # Saved login: macOS Keychain and Windows Credential Manager through one API
   "keyring>=25",
   # Excel export

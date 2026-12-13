@@ -42,6 +42,14 @@ def list_chat_windows(desktop) -> list[tuple[int, str]]:
     return windows
 
 
+def find_chat_window(desktop, room_name: str) -> int | None:
+    """The one open window with exactly this title; two of them cannot be told apart."""
+    handles = [handle for handle, name in list_chat_windows(desktop) if name == room_name]
+    if len(handles) > 1:
+        raise ProKaTalkError("chat_name_ambiguous", "Two chat windows have that name; nothing was done", ["Close one"])
+    return handles[0] if handles else None
+
+
 class WindowsOpenedChat:
     def __init__(self, desktop, window_handle: int, room_name: str):
         self._desktop = desktop
@@ -61,7 +69,7 @@ class WindowsOpenedChat:
             and self._desktop.focused_control(self._window_handle) == self._input_handle
         )
 
-    def _focus_input(self) -> None:
+    def focus_input(self) -> None:
         self._desktop.focus_control(self._window_handle, self._input_handle)
         if not _is_true_within(self._is_safe_to_type, FOCUS_WAIT_SECONDS):
             raise _nothing_sent("chat_input_not_focused", "The message box of this chat is not focused")
@@ -72,7 +80,7 @@ class WindowsOpenedChat:
     def send_text(self, text: str) -> None:
         if not self._is_input_empty():
             raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
-        self._focus_input()
+        self.focus_input()
         line_text = text.replace("\r\n", "\n")
         self._desktop.set_control_text(self._input_handle, line_text.replace("\n", "\r\n"))
         entered_text = self._desktop.control_text(self._input_handle).replace("\r\n", "\n").replace("\r", "\n")

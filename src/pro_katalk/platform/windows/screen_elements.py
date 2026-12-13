@@ -8,3 +8,26 @@ MAIN_WINDOW_TITLE = "카카오톡"
 MESSAGE_INPUT_CLASS_NAME = "RICHEDIT50W"
 # An empty message box reports this as its text
 MESSAGE_INPUT_PLACEHOLDERS = ("", "메시지 입력")
+
+# The main window's left bar: the chats tab, where the search box finds rooms (pixels at 100% scale)
+CHAT_TAB_POINT = (33, 118)
+# The chat list and the chat messages are custom-drawn lists with no readable items
+LIST_CONTROL_CLASS_NAME = "EVA_VH_ListControl_Dblclk"
+# Height of one search result, at 100% scale
+SEARCH_RESULT_HEIGHT = 72
+# The chat room drawer (photos, videos, files)
+DRAWER_WINDOW_TITLE = "채팅방 서랍"
+# Left of this is the drawer's list of other rooms, which is never captured
+DRAWER_CONTENT_LEFT = 248
+DRAWER_PHOTOS_TAB_POINT = (320, 196)
+# Items are only clicked between the tabs and the download bar
+DRAWER_ITEMS_TOP = 224
+DRAWER_BOTTOM_BAR_HEIGHT = 60
+# Download button, measured from the drawer's bottom right corner
+DRAWER_DOWNLOAD_OFFSET = (40, 30)
+# Windows save dialog: class and control ids
+SAVE_DIALOG_CLASS_NAME = "#32770"
+SAVE_DIALOG_FILE_NAME_ID = 1001
+SAVE_DIALOG_SAVE_BUTTON_ID = 1
+# Where KakaoTalk puts downloaded files, inside the Documents folder
+RECEIVED_FILES_FOLDER_NAME = "카카오톡 받은 파일"

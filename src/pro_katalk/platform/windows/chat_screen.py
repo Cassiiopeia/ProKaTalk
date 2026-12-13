@@ -9,7 +9,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow, Room
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, list_chat_windows
 
-OPEN_THE_CHAT = "Ask the user to open that chat in its own window (double-click it in the chat list), then run again"
+OPEN_THE_CHAT = "Run: pro-katalk open \"<exact room title>\", then run again"
 
 
 class WindowsChatScreen:

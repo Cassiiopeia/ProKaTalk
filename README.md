@@ -54,6 +54,8 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `send`: Send text and files to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |
+| `history`: Read a room without the database: open it, text with older messages, window captures | planned | works |
+| `media`: Download a room's photos, videos and files | planned | works |
 | `rooms`: Cached room names from the app screen | works | planned |
 | `login`: Log in again when logged out, login saved in the OS keychain | works | planned |
 | Profile picture and other app controls | researching | researching |

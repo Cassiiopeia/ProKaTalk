@@ -1,0 +1,36 @@
+"""Room archive: the port for reading what is in one room through the app's own screens."""
+
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Protocol
+
+MEDIA_TAB_PHOTOS = "photos"
+MEDIA_TAB_FILES = "files"
+
+
+class RoomArchive(Protocol):
+    """Every method takes the room's exact title and acts only on the one window carrying it."""
+
+    def open_room(self, title: str) -> bool:
+        """Open the room's window; False when it was already open."""
+        ...
+
+    def export_history(self, title: str, destination: Path) -> None:
+        """Write the chat history the app has, as the app's own text export."""
+        ...
+
+    def capture_chat(self, title: str, pages: int, folder: Path) -> list[Path]:
+        """Pictures of the chat window, newest screen first, scrolling up for each further page."""
+        ...
+
+    def capture_media(self, title: str, tab: str, page: int, folder: Path) -> Path:
+        """A picture of the room's photo/video or file list."""
+        ...
+
+    def save_media(self, title: str, tab: str, page: int, x: int, y: int) -> list[Path]:
+        """Download the item at that point of the media picture; returns the files the app wrote."""
+        ...
+
+
+class RoomArchiveProvider(Protocol):
+    def connect(self) -> AbstractContextManager[RoomArchive]: ...

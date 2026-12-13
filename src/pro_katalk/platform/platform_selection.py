@@ -10,6 +10,7 @@ from pro_katalk.platform.chat_database_provider import ChatDatabaseProvider
 from pro_katalk.platform.chat_screen import ChatScreenProvider
 from pro_katalk.platform.environment_probe import EnvironmentProbe
 from pro_katalk.platform.login_screen import LoginScreen
+from pro_katalk.platform.room_archive import RoomArchiveProvider
 
 
 def current_platform_name() -> str:
@@ -58,6 +59,10 @@ def select_chat_screen_provider() -> ChatScreenProvider:
     return _create_adapter(
         "chat_screen", {PLATFORM_MACOS: "MacosChatScreenProvider", PLATFORM_WINDOWS: "WindowsChatScreenProvider"}
     )
+
+
+def select_room_archive_provider() -> RoomArchiveProvider:
+    return _create_adapter("room_archive", {PLATFORM_WINDOWS: "WindowsRoomArchiveProvider"})
 
 
 def select_login_screen() -> LoginScreen:

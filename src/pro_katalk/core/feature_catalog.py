@@ -36,6 +36,8 @@ FEATURES: tuple[Feature, ...] = (
     _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "send", STATUS_WORKS, STATUS_WORKS),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),
     _feature("settings", "Change settings by asking, without editing files", "파일을 고치지 않고 설정 바꾸기", "config", STATUS_UNVERIFIED, STATUS_WORKS),
+    _feature("room_reading", "Read a room without the database: open it, text with older messages, window captures", "DB 없이 방 읽기: 방 열기, 과거 메시지까지 텍스트, 화면 캡처", "history", STATUS_PLANNED, STATUS_WORKS),
+    _feature("room_media", "Download a room's photos, videos and files", "방의 사진, 동영상, 파일 내려받기", "media", STATUS_PLANNED, STATUS_WORKS),
     _feature("room_names", "Cached room names from the app screen", "화면에서 읽은 방 이름 캐시", "rooms", STATUS_WORKS, STATUS_PLANNED),
     _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_WORKS, STATUS_PLANNED),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),

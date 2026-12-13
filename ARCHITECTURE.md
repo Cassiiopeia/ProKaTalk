@@ -57,6 +57,8 @@ Decide on `code`, never on the wording of `summary`. Exit codes: 0 success, 1 fa
 
 Everything outside the repo lives under `~/.pro-katalk/` (override with `PRO_KATALK_HOME`), built only through `core/pro_katalk_paths.py`:
 
+Captures and downloads from chats go to the system temp folder (`pro-katalk/`), not under this root; `discard` deletes them.
+
 | Folder | Holds |
 |---|---|
 | `config/` | `config.json`: send settings, aliases, exclude list; written by `config` and `alias`. No secrets. |

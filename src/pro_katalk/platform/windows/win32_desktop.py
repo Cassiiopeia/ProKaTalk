@@ -116,7 +116,9 @@ class Win32Desktop:
         return text.value
 
     def set_control_text(self, control_handle: int, text: str) -> None:
-        ctypes.windll.user32.SendMessageW(control_handle, win32con.WM_SETTEXT, 0, ctypes.c_wchar_p(text))
+        """Replace everything as an edit: KakaoTalk ignores Enter for text set without a change notice (WM_SETTEXT)."""
+        ctypes.windll.user32.SendMessageW(control_handle, win32con.EM_SETSEL, 0, -1)
+        ctypes.windll.user32.SendMessageW(control_handle, win32con.EM_REPLACESEL, True, ctypes.c_wchar_p(text))
 
     def press_enter(self) -> None:
         """A real key event: it goes to whatever has the keyboard, so check focus immediately before."""

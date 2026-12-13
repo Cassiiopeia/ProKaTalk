@@ -52,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
     result = _run_command(available_commands[arguments.command_name], arguments)
     # ensure_ascii=False keeps Korean chat and room names readable for people and agents
+    # A piped Windows console defaults to a legacy code page that cannot hold emoji
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2) + "\n")
     return result.exit_code
 

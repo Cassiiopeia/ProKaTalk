@@ -1,6 +1,9 @@
 """A send reaches the intended room with the user's yes, or nothing happens. Turning the yes off keeps the room check."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 
@@ -78,3 +81,16 @@ def test_committed_config_sample_matches_the_defaults():
 
     sample_path = Path(__file__).resolve().parent.parent / "config.sample.json"
     assert json.loads(sample_path.read_text(encoding="utf-8")) == DEFAULT_CONFIG
+
+
+def test_the_result_is_printed_even_where_the_console_cannot_encode_it(tmp_path):
+    """A crash while printing would look like a failed send, and the agent would send again."""
+    missing_file = str(tmp_path / "party \U0001f389.txt")
+    environment = {**os.environ, "PRO_KATALK_HOME": str(tmp_path), "PYTHONIOENCODING": "cp949"}
+    completed = subprocess.run(
+        [sys.executable, "-m", "pro_katalk.cli.main", "send", "work", "--file", missing_file],
+        capture_output=True,
+        env=environment,
+        check=False,
+    )
+    assert json.loads(completed.stdout.decode("utf-8"))["code"] == "file_not_found"

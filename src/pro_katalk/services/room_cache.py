@@ -6,7 +6,7 @@ from collections import Counter
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
-from pro_katalk.core.room_name_matching import reduce_to_letters
+from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 
 CACHE_FEATURE_NAME = "cache"
@@ -48,7 +48,7 @@ def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
             summary="No room names are cached yet",
             next_steps=["pro-katalk rooms --refresh (reads the whole chat list, takes a few minutes)"],
         )
-    matched_rooms = [room for room in rooms if reduce_to_letters(query or "") in reduce_to_letters(room["name"])]
+    matched_rooms = [room for room in rooms if not query or does_room_name_contain(room["name"], query)]
     name_counts = Counter(room["name"] for room in rooms)
     return CommandResult(
         is_ok=True,

@@ -14,7 +14,7 @@ from pro_katalk.core.chat_models import (
     label_message_type,
 )
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.room_name_matching import reduce_to_letters
+from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
 from pro_katalk.services.chat_preferences import load_chat_preferences
@@ -132,8 +132,7 @@ def _match_chat_names(rows: list[tuple], chat_selector: str) -> list[tuple]:
     """Exact name first, else every name containing the same letters (SQL LIKE cannot fold styled letters)."""
     named_rows = [row for row in rows if row[6]]
     exact_rows = [row for row in named_rows if row[6] == chat_selector]
-    letters = reduce_to_letters(chat_selector)
-    return exact_rows or [row for row in named_rows if letters and letters in reduce_to_letters(row[6])]
+    return exact_rows or [row for row in named_rows if does_room_name_contain(row[6], chat_selector)]
 
 
 def _parse_local_time(text: str) -> int:

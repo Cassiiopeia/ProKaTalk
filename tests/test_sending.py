@@ -11,6 +11,14 @@ from pro_katalk.testing.fake_chat_screen import FakeChatScreen
 ROOM_NAMES = ["trip crew~", "work", "work!"]
 
 
+@pytest.fixture(autouse=True)
+def home_without_confirmation(monkeypatch, tmp_path):
+    """These tests are about picking the room; the user's yes is covered in test_send_guard.py."""
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "config.json").write_text('{"send": {"requires_confirmation": false}}', encoding="utf-8")
+
+
 @pytest.mark.parametrize(
     ("requested_name", "expected_code", "expected_room"),
     [
@@ -20,8 +28,7 @@ ROOM_NAMES = ["trip crew~", "work", "work!"]
         ("trip", "chat_not_found", None),
     ],
 )
-def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, tmp_path, requested_name, expected_code, expected_room):
-    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, requested_name, expected_code, expected_room):
     screen = FakeChatScreen(ROOM_NAMES)
     monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
     main(["send", requested_name, "hello"])
@@ -37,8 +44,7 @@ def test_text_goes_to_one_clear_match_or_nowhere(monkeypatch, capsys, tmp_path, 
         (["ᴅᴇᴍᴏ ʀᴏᴏᴍ", "demo room"], "demo room", "sent"),
     ],
 )
-def test_styled_letters_are_found_through_the_cache(monkeypatch, capsys, tmp_path, room_names, requested_name, expected_code):
-    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+def test_styled_letters_are_found_through_the_cache(monkeypatch, capsys, room_names, requested_name, expected_code):
     screen = FakeChatScreen(room_names)
     monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
     monkeypatch.setattr(room_cache, "select_chat_screen_provider", lambda: screen)

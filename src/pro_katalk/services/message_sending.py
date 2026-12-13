@@ -8,7 +8,9 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_comparison_key, reduce_to_letters
 from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.chat_preferences import SendPreferences, load_send_preferences
 from pro_katalk.services.room_cache import load_cached_room_names
+from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 
 CANDIDATE_LIMIT = 5
 # Shortest search that still narrows the list when the typed name finds nothing
@@ -35,10 +37,15 @@ def _find_matching_names(rows: list[ChatRow], chat_name: str) -> list[str]:
 
 
 def _match_rows(screen: ChatScreen, chat_name: str, rows: list[ChatRow]) -> tuple[list[ChatRow], list[str]]:
-    """Exact names first, else the one name with the same letters. Returns matched rows and ambiguous names."""
+    """Exact names first, else the one name with the same letters. Returns matched rows and ambiguous names.
+
+    Without the full room list only exact names count: a room that is not open could be the one meant.
+    """
     exact_rows = [row for row in rows if row.name == chat_name]
     if exact_rows:
         return exact_rows, [row.name for row in exact_rows]
+    if not screen.can_list_unopened_rooms:
+        return [], []
     names = _find_matching_names(rows, chat_name)
     if len(names) != 1:
         return [], names
@@ -54,11 +61,12 @@ def _closest_names(names: list[str], chat_name: str) -> list[str]:
     return sorted(set(names), key=closeness, reverse=True)[:CANDIDATE_LIMIT]
 
 
-def _pick_chat(screen: ChatScreen, chat_name: str | None) -> ChatRow:
+def _pick_chat(screen: ChatScreen, chat_name: str | None, preferences: SendPreferences) -> ChatRow:
     if chat_name is None:
-        row = screen.find_self_chat_row()
+        row = screen.find_self_chat_row(preferences.self_chat_name)
         if row is None:
-            raise ProKaTalkError("self_chat_not_found", "The self chat is not near the top of the list", ["Pin it, then run again"])
+            next_step = "Pin it, then run again" if screen.can_list_unopened_rooms else screen.missing_room_next_step
+            raise ProKaTalkError("self_chat_not_found", "The self chat was not found; nothing was sent", [next_step])
         return row
     rows = _find_rows(screen, chat_name)
     matched_rows, matched_names = _match_rows(screen, chat_name, rows)
@@ -76,25 +84,36 @@ def _pick_chat(screen: ChatScreen, chat_name: str | None) -> ChatRow:
         "chat_not_found",
         "No chat has this name; nothing was sent",
         ["Ask the user which candidate they mean, then send with that name"]
-        + ([] if cached_names else ["pro-katalk rooms --refresh finds names written in special letters"]),
+        + ([] if cached_names else [screen.missing_room_next_step]),
         data={"candidates": _closest_names(cached_names or [row.name for row in rows], chat_name)},
     )
 
 
-def send_message(chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool) -> CommandResult:
-    """Validate > pick one chat > (dry run stops here) > open it > send files, then text. None = self chat."""
+def send_message(
+    chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
+) -> CommandResult:
+    """Validate > pick one chat > (dry run stops) > the user's yes > open it > send files, then text. None = self chat."""
     if not text and not file_paths:
         raise ProKaTalkError("nothing_to_send", "Give a text, --file, or both", ["pro-katalk send --help"])
     resolved_paths = [str(Path(path).expanduser().resolve()) for path in file_paths]
     missing_paths = [path for path in resolved_paths if not Path(path).is_file()]
     if missing_paths:
         raise ProKaTalkError("file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths})
+    preferences = load_send_preferences()
 
     with select_chat_screen_provider().connect() as screen:
-        row = _pick_chat(screen, chat_name)
+        if resolved_paths and not screen.can_send_files:
+            raise ProKaTalkError(
+                "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent", ["Send text only"]
+            )
+        row = _pick_chat(screen, chat_name, preferences)
         plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text)}
         if is_dry_run:
             return CommandResult(is_ok=True, code="dry_run", summary="The chat was found; nothing was sent", data=plan)
+        if preferences.requires_confirmation:
+            if confirm_token is None:
+                return request_confirmation(row.name, text, resolved_paths)
+            consume_confirmation(confirm_token, row.name, text, resolved_paths)
         with screen.open_chat(row) as chat:
             if resolved_paths:
                 chat.send_files(resolved_paths)

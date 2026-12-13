@@ -31,9 +31,16 @@ class OpenedChat(Protocol):
 
 
 class ChatScreen(Protocol):
+    # False when rooms that are not open stay invisible, so only an exact name may be sent to
+    can_list_unopened_rooms: bool
+    can_send_files: bool
+    missing_room_next_step: str  # what to try when no room has the requested name
+
     def search_chat_rows(self, query: str) -> list[ChatRow]: ...
 
-    def find_self_chat_row(self) -> ChatRow | None: ...
+    def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
+        """The user's own chat; the name is for an OS that cannot recognize it on screen."""
+        ...
 
     def list_all_rooms(self) -> list[Room]:
         """Every room in the list; slow on large accounts, so callers cache it."""

@@ -6,6 +6,10 @@ from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room
 
 
 class FakeChatScreen:
+    can_list_unopened_rooms = True
+    can_send_files = True
+    missing_room_next_step = "pro-katalk rooms --refresh"
+
     def __init__(self, room_names: list[str]):
         self.room_names = room_names
         self.sent: list[tuple[str, str]] = []
@@ -18,7 +22,7 @@ class FakeChatScreen:
     def search_chat_rows(self, query: str) -> list[ChatRow]:
         return [ChatRow(name, name) for name in self.room_names if query in name]
 
-    def find_self_chat_row(self) -> ChatRow | None:
+    def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         return ChatRow("me", "me")
 
     def list_all_rooms(self) -> list[Room]:

@@ -62,6 +62,10 @@ def _room_kind(row, label: str) -> str:
 
 
 class MacosChatScreen:
+    can_list_unopened_rooms = True
+    can_send_files = True
+    missing_room_next_step = "pro-katalk rooms --refresh finds names written in special letters"
+
     def __init__(self, running_application, application, main_window):
         self._running_application = running_application
         self._application = application
@@ -113,7 +117,7 @@ class MacosChatScreen:
         labelled_rows = ((_row_label(row), row) for row in self._list_rows())
         return [ChatRow(_room_name(label), row) for label, row in labelled_rows if label]
 
-    def find_self_chat_row(self) -> ChatRow | None:
+    def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         self.close_search()
         for row in self._list_rows()[:SELF_CHAT_ROW_SCAN_LIMIT]:
             label = _row_label(row)

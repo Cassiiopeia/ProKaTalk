@@ -55,7 +55,9 @@ def select_account_id_recovery_provider() -> AccountIdRecoveryProvider:
 
 
 def select_chat_screen_provider() -> ChatScreenProvider:
-    return _create_adapter("chat_screen", {PLATFORM_MACOS: "MacosChatScreenProvider"})
+    return _create_adapter(
+        "chat_screen", {PLATFORM_MACOS: "MacosChatScreenProvider", PLATFORM_WINDOWS: "WindowsChatScreenProvider"}
+    )
 
 
 def select_login_screen() -> LoginScreen:

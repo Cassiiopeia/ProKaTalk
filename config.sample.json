@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "auto_login": {
+    "is_enabled": false,
+    "maximum_attempts_per_hour": 1
+  },
+  "chat_aliases": {},
+  "excluded_chat_ids": [],
+  "export": {
+    "default_format": "csv"
+  },
+  "send": {
+    "requires_confirmation": true,
+    "self_chat_name": ""
+  }
+}

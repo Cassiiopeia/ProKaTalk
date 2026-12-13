@@ -24,17 +24,29 @@ pro-katalk doctor      # what works here right now
 | Send to the user's own chat | `pro-katalk send --me "<text>"` |
 | Check the room without sending | add `--dry-run` |
 | Send after the user said yes | the same command plus `--confirm <token>` |
+| Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
+| Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias remove "<alias>"` |
 | Find a room, with its kind | `pro-katalk rooms "<part>"`; first time or after changes: `rooms --refresh` (about a minute) |
 | Read and search (needs Full Disk Access) | `pro-katalk chats`, `messages --chat X`, `search "<text>"` |
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
 | Log in again | `pro-katalk login` |
 
-## Every send needs the user's yes
+## Every send needs the user's yes, unless the room is named
 
 `send` does not send at first: it answers `confirmation_required` with `data.chat`, `data.text`, `data.files` and `data.confirm_token`.
 
 1. Show the user the room name and the content exactly as returned, and ask.
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
+
+## Named rooms
+
+A send by a registered alias goes out at once when exactly one room has its title. So:
+
+- Before sending, run `alias list`. If the user's words clearly mean one alias, send by that alias. If they could mean two, or you are guessing, ask.
+- Never turn a room title or a guess into an alias send. No alias means the normal confirmation.
+- Register only when the user says so ("from now on X is this room"). Show the alias and the exact title, and run `alias add` after their yes. Copy the title from `data.candidates` or `data.chat`, emoji and styled letters included. Offer `--always-confirm` for sensitive rooms.
+- Never add, replace or remove an alias, or clear `should_always_confirm`, on your own, for example to get past a confirmation.
+- `alias_exists`: show both titles and use `--replace` only if the user wants the change.
 
 The user can switch this off by editing `send.requires_confirmation` to `false` in `~/.pro-katalk/config/config.json`. Never edit that setting, never point `PRO_KATALK_HOME` elsewhere to avoid it, and do not offer to do it for them. The check of the target window cannot be switched off.
 

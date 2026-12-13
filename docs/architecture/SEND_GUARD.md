@@ -27,6 +27,22 @@ Off switch: `send.requires_confirmation: false` in `~/.pro-katalk/config/config.
 
 The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, written in `skills/pro-katalk/SKILL.md`; the CLI makes sure a preview happened and that what is sent is what was previewed.
 
+## Rooms the user has named
+
+`send.room_aliases` maps what the user calls a room to its exact title. It is separate from `chat_aliases`, which names chat ids for reading.
+
+```json
+"room_aliases": {
+  "team": { "title": "🌸 ᴛᴇᴀᴍ", "should_always_confirm": false }
+}
+```
+
+The second check is skipped only when all of these hold: the send names a registered alias (case and outer spaces aside), exactly one verified room has exactly its title, and `should_always_confirm` is false. Sending by the title itself still asks. A renamed room gives `chat_not_found`; duplicate titles, or another room called like the alias, give `chat_name_ambiguous`. An entry with an unknown key stops every send with `config_invalid`, so a typo cannot switch confirmation off.
+
+`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone.
+
+Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
+
 ## Settings
 
 `config.sample.json` in the repository root shows every setting with its default.

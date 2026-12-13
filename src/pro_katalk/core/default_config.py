@@ -16,5 +16,7 @@ DEFAULT_CONFIG: dict = {
         "requires_confirmation": True,
         # Windows only: the title of your own chat window, for send --me
         "self_chat_name": "",
+        # What the user calls a room -> {"title": exact room title, "should_always_confirm": false}
+        "room_aliases": {},
     },
 }

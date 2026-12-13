@@ -34,6 +34,11 @@ def reduce_to_comparison_key(name: str) -> str:
     return letters if letters else reduce_to_symbols(name)
 
 
+def reduce_to_alias_key(alias: str) -> str:
+    """Aliases are what the user says: only case, width and outer spaces are forgiven, never letters or marks."""
+    return unicodedata.normalize("NFKC", alias).casefold().strip()
+
+
 def is_same_room_name(first_name: str, second_name: str) -> bool:
     """True when both names reduce to the same non-empty comparison key (a room named only in symbols still matches)."""
     first_key, second_key = reduce_to_comparison_key(first_name), reduce_to_comparison_key(second_name)

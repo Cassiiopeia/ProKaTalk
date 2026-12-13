@@ -8,7 +8,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_comparison_key, reduce_to_letters
 from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
-from pro_katalk.services.chat_preferences import SendPreferences, load_send_preferences
+from pro_katalk.services.chat_preferences import RoomAlias, SendPreferences, load_send_preferences
 from pro_katalk.services.room_cache import load_cached_room_names
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 
@@ -89,6 +89,28 @@ def _pick_chat(screen: ChatScreen, chat_name: str | None, preferences: SendPrefe
     )
 
 
+def _pick_aliased_chat(screen: ChatScreen, chat_name: str, alias: RoomAlias) -> ChatRow:
+    """The one room with exactly the alias's title, and no other room that is called like the alias itself."""
+    rival_names = [name for name in _find_matching_names(screen.search_chat_rows(chat_name), chat_name) if name != alias.title]
+    # Searched last: a searching screen can only open rows of its latest search
+    rows = [row for row in _find_rows(screen, alias.title) if row.name == alias.title]
+    if len(rows) > 1 or (rows and rival_names):
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            "More than one room could be meant; nothing was sent",
+            ["Ask the user which one. If another room is called like this alias, rename the alias"],
+            data={"candidates": [row.name for row in rows] + rival_names},
+        )
+    if not rows:
+        raise ProKaTalkError(
+            "chat_not_found",
+            "No room has the title saved for this alias; nothing was sent",
+            [screen.missing_room_next_step, "If the room was renamed: ask the user, then pro-katalk alias add --replace"],
+            data={"alias": chat_name, "title": alias.title},
+        )
+    return rows[0]
+
+
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
 ) -> CommandResult:
@@ -106,11 +128,14 @@ def send_message(
             raise ProKaTalkError(
                 "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent", ["Send text only"]
             )
-        row = _pick_chat(screen, chat_name, preferences)
-        plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text)}
+        alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
+        row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_chat(screen, chat_name, preferences)
+        needs_confirmation = preferences.requires_confirmation and (alias is None or alias.should_always_confirm)
+        plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text), "is_alias": alias is not None}
         if is_dry_run:
+            plan["needs_confirmation"] = needs_confirmation
             return CommandResult(is_ok=True, code="dry_run", summary="The chat was found; nothing was sent", data=plan)
-        if preferences.requires_confirmation:
+        if needs_confirmation:
             if confirm_token is None:
                 return request_confirmation(row.name, text, resolved_paths)
             consume_confirmation(confirm_token, row.name, text, resolved_paths)

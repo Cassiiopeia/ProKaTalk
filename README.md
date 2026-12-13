@@ -52,6 +52,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `export`: Export to CSV and Excel | not yet run | planned |
 | `chats`: Chat aliases, name cache and exclude list in config.json | not yet run | planned |
 | `send`: Send text and files to a verified chat | works | works |
+| `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `rooms`: Cached room names from the app screen | works | planned |
 | `login`: Log in again when logged out, login saved in the OS keychain | works | planned |
 | Profile picture and other app controls | researching | researching |
@@ -93,7 +94,7 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 - **JSON only.** Parse `ok` and `code`, read `summary`, follow `next`, trust `hints` for facts you would otherwise guess.
 - **Read-only database.** Chats are opened read-only. Keys and account ids are never printed or logged.
 - **Everything local.** Settings live in `~/.pro-katalk/` (`config/`, `secrets/`, `work/`, `log/`). Saved logins go to the macOS Keychain or Windows Credential Manager, never into `config.json`.
-- **Sending is checked twice.** The target window is verified before anything is typed, and `send` waits for your yes (`--confirm`). Only you can turn the second check off, in `config.json`; the first cannot be turned off. [How it works](docs/architecture/SEND_GUARD.md).
+- **Sending is checked twice.** The target window is verified before anything is typed, and `send` waits for your yes (`--confirm`). A room you named with `pro-katalk alias add` is sent to without asking when exactly one room matches. Only you can turn the second check off; the first cannot be turned off. [How it works](docs/architecture/SEND_GUARD.md).
 
 ## Project management
 

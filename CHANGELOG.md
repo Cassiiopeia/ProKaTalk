@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.3.0  
-**Last updated:** 2026-12-13T10:07:45Z  
+**Current version:** 0.3.1  
+**Last updated:** 2026-12-13T10:20:36Z  
+
+---
+
+## [0.3.1] - 2026-12-13
+
+**PR:** #24  
+
+**Bug fixes**
+- Windows: messages are now actually sent after confirmation
+- Windows: emoji in a result no longer crashes the command
+- The install commands in the guide are clean again
+
+**Documentation**
+- Sending on Windows is marked as working
 
 ---
 

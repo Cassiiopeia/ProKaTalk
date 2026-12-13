@@ -115,7 +115,11 @@ class MacosOpenedChat:
             self._confirm_file_sheet(sheet)
             has_failed = wait_until(lambda: _count_failed_uploads(self._window) > failed_before, UPLOAD_WATCH_SECONDS)
         if has_failed:
-            raise ProKaTalkError("upload_failed", "KakaoTalk reports a failed upload", ["Check which files arrived in the chat before sending any again"])
+            raise ProKaTalkError(
+                "upload_failed",
+                "KakaoTalk reports a failed upload",
+                ["Check which files arrived in the chat before sending any again"],
+            )
 
     def _confirm_file_sheet(self, sheet) -> None:
         texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]

@@ -25,4 +25,6 @@ def _run(arguments) -> CommandResult:
     return add_room_alias(arguments.alias, arguments.title or "", arguments.always_confirm, arguments.replace, arguments.confirm)
 
 
-COMMAND = CommandSpec(name="alias", summary="Name rooms so sends to them need no confirmation", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(
+    name="alias", summary="Name rooms so sends to them need no confirmation", run=_run, add_arguments=_add_arguments
+)

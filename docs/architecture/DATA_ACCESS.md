@@ -31,7 +31,7 @@ When one is missing, the result carries `permission_request` (app, sentence to a
 | Command | Result |
 |---|---|
 | `chats` | newest rooms first (default 30) |
-| `messages --chat X` | newest messages of one room (default 50), `--since` / `--until` |
+| `read X` (`messages` is the older name) | newest messages of one room (default 50, `0` for all), `--since` / `--until` |
 | `search "text"` | matching messages across rooms (`LIKE`, newest first) |
 | `export --chat X --output f.csv` | every message of one room, streamed row by row |
 
@@ -63,7 +63,7 @@ Windows has no database access here. A room is read with what KakaoTalk itself o
 | Need | How |
 |---|---|
 | Open a closed room | Main window search; only when it shows exactly one chat, and the window is closed again unless its title matches |
-| Text and history | The app's chat export (Ctrl+S) into a temporary file, parsed and deleted at once. Korean app only |
+| Text and history (`read`) | The app's chat export (Ctrl+S) into a temporary file, parsed and deleted at once. Korean app only |
 | Pictures of the chat | `PrintWindow` of the chat window, scrolled with posted wheel messages |
 | Photos, videos, files | The chat room drawer (Ctrl+J), captured without its room list; download of the item the agent points at |
 

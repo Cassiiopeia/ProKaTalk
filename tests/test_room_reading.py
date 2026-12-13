@@ -110,7 +110,7 @@ def test_each_reading_option_reaches_the_app_and_downloads_go_where_asked(folder
 
 @pytest.mark.parametrize("since", ["2026-13-01", "yesterday"])
 def test_an_unreadable_date_is_refused(since):
-    with pytest.raises(ProKaTalkError, match="Cannot read date"):
+    with pytest.raises(ProKaTalkError, match="Cannot read time"):
         room_reading.read_history("Team", 0, since)
 
 

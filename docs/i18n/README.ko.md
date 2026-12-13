@@ -35,7 +35,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 
 | 말 | 에이전트가 실행 |
 |---|---|
-| "점심방에 오늘 무슨 얘기 있었어?" | Windows는 `history`, macOS는 `messages` |
+| "점심방에 오늘 무슨 얘기 있었어?" | `read` |
 | "그 방 사진 보여줘" / "민아가 보낸 파일 받아줘" | `view`, `media` (Windows) |
 | "나 간다고 해" | `send`, 확인 후 전송 |
 | "앞으로 '점심'은 그 방이야" | `alias add` |
@@ -59,14 +59,15 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | `init`: `~/.pro-katalk` 만들고 이 컴퓨터 점검 | 동작 | 동작 |
 | `doctor`: 이 컴퓨터에 없는 것 점검 | 동작 | 동작 |
 | `features`: 있는 기능과 OS별 진행 상태 | 동작 | 동작 |
-| `chats`: 채팅방 목록, 메시지 읽기, 검색, 오픈채팅 | 동작 | 계획 |
+| `read`: 채팅방 메시지 읽기 (과거 메시지 포함) | 동작 | 동작 |
+| `chats`: 채팅방 목록, 검색, 오픈채팅 | 동작 | 계획 |
 | 대화 속 사진과 파일 | 계획 | 계획 |
 | `export`: CSV, 엑셀 내보내기 | 아직 실행 안 해 봄 | 계획 |
 | `chats`: 채팅방 별칭, 이름 캐시, 제외 목록 | 아직 실행 안 해 봄 | 계획 |
 | `send`: 검증한 채팅방에 보내기 (파일은 macOS만) | 동작 | 동작 |
 | `alias`: 방에 별칭을 붙이고 매번 확인 없이 보내기 | 아직 실행 안 해 봄 | 동작 |
 | `config`: 파일을 고치지 않고 설정 바꾸기 | 아직 실행 안 해 봄 | 동작 |
-| `history`: DB 없이 방 읽기: 방 열기, 과거 메시지까지 텍스트, 화면 캡처 | 계획 | 동작 |
+| `view`: 방 열기와 방 화면 캡처 | 계획 | 동작 |
 | `media`: 방의 사진, 동영상, 파일 내려받기 | 계획 | 동작 |
 | `rooms`: 화면에서 읽은 방 이름 캐시 | 동작 | 계획 |
 | `login`: 로그아웃 시 다시 로그인 (OS 키체인에 저장) | 동작 | 계획 |
@@ -91,4 +92,4 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 
 ## 출처와 라이선스
 
-키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)입니다.
+키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)이며, 출처 표기와 kakaocli의 라이선스 원문은 [NOTICE](../../NOTICE)에 있습니다.

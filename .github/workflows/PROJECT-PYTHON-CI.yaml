@@ -21,6 +21,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # The version is pinned in pyproject.toml, so a new ruff release cannot turn CI red by itself
+      - name: Run ruff
+        run: |
+          python -m pip install "$(grep -oE 'ruff==[0-9.]+' pyproject.toml)"
+          ruff check .
+
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}

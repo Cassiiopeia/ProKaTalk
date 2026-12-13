@@ -28,7 +28,7 @@
 | `NTUser` | 보낸 사람·1:1 방 이름 |
 | `NTOpenLink` | 오픈채팅 이름 |
 
-명령: `chats`, `messages --chat X`(`--since`/`--until`), `search`, `export`(CSV·Excel, 대용량도 한 줄씩 처리).
+명령: `chats`, `read X`(`--since`/`--until`, 옛 이름 `messages`), `search`, `export`(CSV·Excel, 대용량도 한 줄씩 처리).
 
 ## DB에 있지만 아직 쓰지 않는 것 (형식 미검증)
 

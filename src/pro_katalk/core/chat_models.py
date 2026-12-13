@@ -1,6 +1,7 @@
 """Chat room and message shapes shared by every layer; no database or OS types in here."""
 
 from dataclasses import asdict, dataclass
+from datetime import datetime
 
 CHAT_KIND_DIRECT = "direct"
 CHAT_KIND_GROUP = "group"
@@ -52,4 +53,6 @@ class ChatMessage:
     sent_at: int  # epoch seconds
 
     def to_json_dict(self) -> dict:
-        return asdict(self)
+        """date, time and sender are the keys every system answers with."""
+        moment = datetime.fromtimestamp(self.sent_at)
+        return {**asdict(self), "date": f"{moment:%Y-%m-%d}", "time": f"{moment:%H:%M}", "sender": self.sender_name}

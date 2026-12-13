@@ -27,7 +27,8 @@ pro-katalk doctor      # what works here right now
 | Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
 | Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias remove "<alias>"` |
 | Find a room, with its kind | `pro-katalk rooms "<part>"`; first time or after changes: `rooms --refresh` (about a minute) |
-| Read and search (needs Full Disk Access) | `pro-katalk chats`, `messages --chat X`, `search "<text>"` |
+| Read and search (needs Full Disk Access) | `pro-katalk chats`, `read "<chat>"`, `search "<text>"` |
+| Read one chat, both systems | `pro-katalk read "<chat>"` (`--limit N`, `0` for all; `--since`, `--until` local time) |
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
 | Log in again | `pro-katalk login` |
 
@@ -75,7 +76,7 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 | Step | Command |
 |---|---|
 | Open a closed room | `open "<room>"` (exact title or alias; the others do it too) |
-| Text, older messages included | `history "<room>"` (`--limit N`, `0` for all; `--since YYYY-MM-DD`) |
+| Text, older messages included | `read "<room>"` (`--limit N`, `0` for all; `--since`, `--until`) |
 | See images and layout | `view "<room>"` (`--pages N` scrolls up), then look at `data.pictures` |
 | List photos and videos, or files | `media "<room>"` (`--files`; `--page 2` for older), then look at `data.picture` |
 | Download one item | `media "<room>" --save X Y`, a point on the item in that picture (same `--files` and `--page`); `--to <folder>` to keep it |
@@ -94,7 +95,8 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 - Sending is text only, into an open chat window, by its exact title. If the room is closed, `open` it first. If `open` says the name is ambiguous, ask the user to double-click the right one.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `rooms`, `messages`, `search`, `export`, login and sending files are not available. Read with `history`, `view` and `media`.
+- `rooms`, `chats`, `search`, `export`, login and sending files are not available. Read with `read`, `view` and `media`.
+- `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
 
 ## Room names (macOS)
@@ -134,7 +136,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `history_export_failed`, `media_not_available`, `media_not_saved` | Retry once with the PC left alone; an old file may have expired. Then report |
 | `history_format_unknown`, `download_asks_for_a_folder` | Tell the user what `next` says |
 | `database_not_found`, `database_key_rejected`, `account_id_not_found`, `account_hash_not_found`, `platform_uuid_not_found`, `sqlcipher_missing`, `excel_support_missing`, `keyring_missing` | Run `doctor`, then tell the user what is missing |
-| `not_implemented_on_windows`, `not_implemented_on_this_platform`, `unsupported_platform` | Say it is not available on this system. On Windows read with `history`, `view`, `media` |
+| `not_implemented_on_windows`, `not_implemented_on_this_platform`, `unsupported_platform` | Say it is not available on this system. On Windows read with `read`, `view`, `media` |
 | `unexpected_error` | Run `doctor`, check the chat before retrying, report |
 
 ## Ask the user for a permission

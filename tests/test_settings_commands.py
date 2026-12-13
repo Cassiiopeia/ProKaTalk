@@ -79,7 +79,10 @@ def test_own_chat_title_and_chat_aliases_are_set_and_removed():
 
 @pytest.mark.parametrize(
     "arguments",
-    [["confirmation", "maybe"], ["confirmation"], ["self-chat"], ["exclude", "twenty"], ["chat-alias", "team"], ["show", "extra"]],
+    [
+        ["confirmation", "maybe"], ["confirmation"], ["self-chat"],
+        ["exclude", "twenty"], ["chat-alias", "team"], ["show", "extra"],
+    ],
 )
 def test_wrong_values_change_nothing(capsys, home, arguments):
     main(["config", *arguments])

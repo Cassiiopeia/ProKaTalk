@@ -25,21 +25,12 @@ KakaoTalk keeps your chats in an encrypted local database and has no official AP
 
 ```bash
 # 1. Agent skill (Claude Code, Codex, Cursor and others)
-
-<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.0.1 (2026-12-10)
 npx skills add Cassiiopeia/ProKaTalk
 
 # 2. The CLI (PyPI release comes later)
-
-<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.0.1 (2026-12-10)
 pipx install git+https://github.com/Cassiiopeia/ProKaTalk
 
 # 3. First-time setup, then see what this computer and this version can do
-
-<!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.0.1 (2026-12-10)
 pro-katalk init
 pro-katalk features
 ```

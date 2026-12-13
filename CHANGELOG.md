@@ -1,7 +1,26 @@
 # Changelog
 
-**Current version:** 0.6.1  
-**Last updated:** 2026-12-13T15:03:07Z  
+**Current version:** 0.6.2  
+**Last updated:** 2026-12-13T15:14:31Z  
+
+---
+
+## [0.6.2] - 2026-12-13
+
+**PR:** #42  
+
+**New Features**
+- `read` reads one chat on macOS and Windows with the same options (`--limit`, `--since`, `--until`) and the same keys. `messages` and `history` still work.
+
+**Bug Fixes**
+- On the KakaoTalk login or lock screen, opening or reading a room now refuses with `app_locked_or_logged_out` before typing anything. It used to type the room name into a login field.
+
+**Documentation**
+- The package description no longer claims search and export on Windows.
+- The kakaocli attribution moved to `NOTICE`; `LICENSE` is plain MIT.
+
+**Chores**
+- The test fakes are no longer part of the package, and CI runs ruff.
 
 ---
 

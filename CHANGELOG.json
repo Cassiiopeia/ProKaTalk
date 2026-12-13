@@ -1,14 +1,52 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-13T15:03:07Z",
-    "currentVersion": "0.6.1",
+    "lastUpdated": "2026-12-13T15:14:31Z",
+    "currentVersion": "0.6.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 10
+    "totalReleases": 11
   },
   "releases": [
+    {
+      "version": "0.6.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-13",
+      "pr_number": 42,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New Features**\n  * `read` reads one chat on macOS and Windows with the same options (`--limit`, `--since`, `--until`) and the same keys. `messages` and `history` still work.\n* **Bug Fixes**\n  * On the KakaoTalk login or lock screen, opening or reading a room now refuses with `app_locked_or_logged_out` before typing anything. It used to type the room name into a login field.\n* **Documentation**\n  * The package description no longer claims search and export on Windows.\n  * The kakaocli attribution moved to `NOTICE`; `LICENSE` is plain MIT.\n* **Chores**\n  * The test fakes are no longer part of the package, and CI runs ruff.",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New Features",
+          "items": [
+            "`read` reads one chat on macOS and Windows with the same options (`--limit`, `--since`, `--until`) and the same keys. `messages` and `history` still work."
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug Fixes",
+          "items": [
+            "On the KakaoTalk login or lock screen, opening or reading a room now refuses with `app_locked_or_logged_out` before typing anything. It used to type the room name into a login field."
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "The package description no longer claims search and export on Windows.",
+            "The kakaocli attribution moved to `NOTICE`; `LICENSE` is plain MIT."
+          ]
+        },
+        "chores": {
+          "title": "Chores",
+          "items": [
+            "The test fakes are no longer part of the package, and CI runs ruff."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.6.1",
       "project_type": "python",

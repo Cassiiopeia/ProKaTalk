@@ -22,4 +22,4 @@ def _run(arguments) -> CommandResult:
     )
 
 
-COMMAND = CommandSpec(name="messages", summary="Read one chat's messages", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(name="messages", summary="Read one chat's messages", run=_run, add_arguments=_add_arguments, feature_key="read_chats")

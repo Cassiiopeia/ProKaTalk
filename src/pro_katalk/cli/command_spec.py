@@ -13,3 +13,4 @@ class CommandSpec:
     summary: str  # one line shown in --help
     run: Callable[[argparse.Namespace], CommandResult]
     add_arguments: Callable[[argparse.ArgumentParser], None] = lambda parser: None
+    feature_key: str = ""  # the catalog feature this belongs to; empty when a feature's own command has this name

@@ -15,4 +15,4 @@ def _run(arguments) -> CommandResult:
     return read_history(arguments.chat, arguments.limit, arguments.since)
 
 
-COMMAND = CommandSpec(name="history", summary="Read a room's text, older messages included (Windows)", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(name="history", summary="Read a room's text, older messages included", run=_run, add_arguments=_add_arguments)

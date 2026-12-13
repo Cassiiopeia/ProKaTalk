@@ -47,6 +47,7 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | `init`: Create ~/.pro-katalk, then check this computer | works | not yet run |
 | `doctor`: Check what is missing on this computer | works | not yet run |
 | `features`: List every feature and how far each OS has got | works | not yet run |
+| `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `chats`: List chats, read messages, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
 | `export`: Export to CSV and Excel | not yet run | planned |

@@ -84,3 +84,25 @@ def test_closed_kakaotalk_is_ready_but_a_missing_prerequisite_is_not(monkeypatch
         assert result.code == expected_code
         assert "Open KakaoTalk" in result.next_steps
         assert "only this system" in result.hints
+
+
+def test_every_command_belongs_to_a_feature():
+    from pro_katalk.core.feature_catalog import find_feature_for_command
+
+    for command in discover_commands().values():
+        assert find_feature_for_command(command.name, command.feature_key), command.name
+
+
+@pytest.mark.parametrize("platform_name, marked, unmarked", [
+    ("windows", {"chats", "messages", "search", "export", "rooms", "login", "recover-account"}, {"history", "media", "open", "view", "send", "doctor"}),
+    ("macos", {"history", "media", "open", "view"}, {"chats", "messages", "search", "send", "rooms", "login", "recover-account"}),
+])
+def test_help_marks_exactly_the_commands_missing_on_the_running_system(monkeypatch, capsys, platform_name, marked, unmarked):
+    monkeypatch.setenv("COLUMNS", "300")  # one line per command
+    monkeypatch.setattr("pro_katalk.cli.main.current_platform_name", lambda: platform_name)
+    main(["--help"])
+    help_lines = capsys.readouterr().out.splitlines()
+    mark = f"(not available on {platform_name} yet)"
+    for command_name in marked | unmarked:
+        line = next(line for line in help_lines if line.strip().startswith(command_name + " ") or line.strip().startswith(command_name + "\t"))
+        assert (mark in line) == (command_name in marked), command_name

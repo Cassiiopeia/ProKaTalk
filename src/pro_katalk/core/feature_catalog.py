@@ -29,6 +29,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("init", "Create ~/.pro-katalk, then check this computer", "`~/.pro-katalk` 만들고 이 컴퓨터 점검", "init", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_UNVERIFIED),
+    _feature("account_recovery", "Find and save the Kakao user id so chats can be read without login", "로그인 없이 읽도록 카카오 사용자 ID 찾아 저장", "recover-account", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_UNVERIFIED, STATUS_PLANNED),
@@ -42,3 +43,16 @@ FEATURES: tuple[Feature, ...] = (
     _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_WORKS, STATUS_PLANNED),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )
+
+
+def find_feature_for_command(command_name: str, feature_key: str = "") -> Feature | None:
+    """The feature a command belongs to: the key it names, else the first feature whose command it is."""
+    for feature in FEATURES:
+        if feature.key == feature_key if feature_key else feature.command == command_name:
+            return feature
+    return None
+
+
+def is_unavailable_on(feature: Feature, platform_name: str) -> bool:
+    """True when nothing for this feature exists on that system yet (code that was never run still counts as there)."""
+    return feature.status_by_platform.get(platform_name) in (STATUS_PLANNED, STATUS_RESEARCHING)

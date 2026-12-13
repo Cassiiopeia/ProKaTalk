@@ -13,4 +13,5 @@ COMMAND = CommandSpec(
     summary="Save or remove the login (set asks in the terminal)",
     run=lambda arguments: save_login() if arguments.action == "set" else clear_login(),
     add_arguments=_add_arguments,
+    feature_key="auto_login",
 )

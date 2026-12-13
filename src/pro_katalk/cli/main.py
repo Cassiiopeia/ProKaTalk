@@ -8,6 +8,8 @@ from importlib.metadata import PackageNotFoundError, version
 from pro_katalk.cli.command_discovery import discover_commands
 from pro_katalk.core.command_result import EXIT_CODE_USAGE_ERROR, CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.feature_catalog import find_feature_for_command, is_unavailable_on
+from pro_katalk.platform.platform_selection import current_platform_name
 
 PACKAGE_NAME = "pro-katalk"
 
@@ -19,12 +21,21 @@ def _installed_version() -> str:
         return "unknown"
 
 
+def _help_summary(command, platform_name: str) -> str:
+    # The mark comes from the feature catalog, so a status change there changes --help without another edit
+    feature = find_feature_for_command(command.name, command.feature_key)
+    if feature and is_unavailable_on(feature, platform_name):
+        return f"{command.summary} (not available on {platform_name} yet)"
+    return command.summary
+
+
 def _build_parser(available_commands) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PACKAGE_NAME, description="Read and drive the KakaoTalk desktop app")
     parser.add_argument("--version", action="version", version=f"{PACKAGE_NAME} {_installed_version()}")
     subparsers = parser.add_subparsers(dest="command_name", required=True)
+    platform_name = current_platform_name()
     for command in available_commands.values():
-        command_parser = subparsers.add_parser(command.name, help=command.summary)
+        command_parser = subparsers.add_parser(command.name, help=_help_summary(command, platform_name))
         command.add_arguments(command_parser)
     return parser
 

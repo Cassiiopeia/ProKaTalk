@@ -15,7 +15,7 @@ Every command prints one JSON object with `ok`, `code`, `summary`, `next` and `h
 
 </div>
 
-> **Status: early development (0.0.x).** On macOS, setup checks, chat reading and sending work; login works; export has not run against real data yet; attachment download is planned. `send` asks for the user's yes before every message. On Windows only sending text into an already open chat works. Sending text on macOS runs in the background; sending files brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
+> **Status: early development.** What works on macOS and on Windows differs; the feature table under "What works" is the current state and `pro-katalk features` prints the same on your computer. `send` asks for the user's yes before every message. Sending text on macOS runs in the background; sending files (macOS only) brings KakaoTalk to the front for a few seconds. Nothing here is affiliated with Kakao Corp.
 
 ## Why
 
@@ -45,14 +45,15 @@ macOS and Windows are both first-class goals. Windows work needs a Windows PC to
 | Feature | macOS | Windows |
 |---|---|---|
 | `init`: Create ~/.pro-katalk, then check this computer | works | not yet run |
-| `doctor`: Check what is missing on this computer | works | not yet run |
+| `doctor`: Check what is missing on this computer | works | works |
 | `features`: List every feature and how far each OS has got | works | not yet run |
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `chats`: List chats, read messages, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
 | `export`: Export to CSV and Excel | not yet run | planned |
 | `chats`: Chat aliases, name cache and exclude list | not yet run | planned |
-| `send`: Send text and files to a verified chat | works | works |
+| `send`: Send text to a verified chat | works | works |
+| `send`: Send photos, videos and files to a verified chat | works | planned |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |
 | `history`: Read a room without the database: open it, text with older messages, window captures | planned | works |
@@ -85,7 +86,7 @@ When something is missing, `next` holds the exact command or setting to fix it, 
 | | kakaocli | ProKaTalk |
 |---|---|---|
 | Language | Swift | Python |
-| Platforms | macOS | macOS and Windows (Windows not verified yet) |
+| Platforms | macOS | macOS and Windows (what works on each: see the feature table) |
 | Output for agents | text and JSON | one JSON envelope with `code`, `next` and `hints` on every command |
 | Adding a feature | edit the command list | add one file |
 | Wrong room name | send fails | close room names are returned, nothing is sent |

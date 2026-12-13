@@ -27,14 +27,15 @@ def _feature(key: str, summary: str, summary_korean: str, command: str, macos_st
 
 FEATURES: tuple[Feature, ...] = (
     _feature("init", "Create ~/.pro-katalk, then check this computer", "`~/.pro-katalk` 만들고 이 컴퓨터 점검", "init", STATUS_WORKS, STATUS_UNVERIFIED),
-    _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_UNVERIFIED),
+    _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_WORKS),
     _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("account_recovery", "Find and save the Kakao user id so chats can be read without login", "로그인 없이 읽도록 카카오 사용자 ID 찾아 저장", "recover-account", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("read_chats", "List chats, read messages, search, open chats", "채팅방 목록, 메시지 읽기, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list", "채팅방 별칭, 이름 캐시, 제외 목록", "chats", STATUS_UNVERIFIED, STATUS_PLANNED),
-    _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 텍스트, 파일 보내기", "send", STATUS_WORKS, STATUS_WORKS),
+    _feature("send", "Send text to a verified chat", "검증한 채팅방에 텍스트 보내기", "send", STATUS_WORKS, STATUS_WORKS),
+    _feature("send_files", "Send photos, videos and files to a verified chat", "검증한 채팅방에 사진, 동영상, 파일 보내기", "send", STATUS_WORKS, STATUS_PLANNED),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),
     _feature("settings", "Change settings by asking, without editing files", "파일을 고치지 않고 설정 바꾸기", "config", STATUS_UNVERIFIED, STATUS_WORKS),
     _feature("room_reading", "Read a room without the database: open it, text with older messages, window captures", "DB 없이 방 읽기: 방 열기, 과거 메시지까지 텍스트, 화면 캡처", "history", STATUS_PLANNED, STATUS_WORKS),

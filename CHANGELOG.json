@@ -1,14 +1,54 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-13T15:14:31Z",
-    "currentVersion": "0.6.2",
+    "lastUpdated": "2026-12-13T15:50:17Z",
+    "currentVersion": "0.7.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 11
+    "totalReleases": 12
   },
   "releases": [
+    {
+      "version": "0.7.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-13",
+      "pr_number": 51,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * The project site shows how ProKaTalk is used, in English and Korean\n  * `--help` marks the commands that do not work on the system you run it on\n\n* **Bug fixes**\n  * `doctor` shows only the hints for the running system, and a closed KakaoTalk no longer makes the computer \"not ready\"\n  * `discard` and `auth` are no longer marked as unavailable\n\n* **Improvements**\n  * Install with `pipx install pro-katalk` now that the package is on PyPI\n\n* **Documentation**\n  * Contributor setup per system, issue forms and a fuller PR template\n  * README and AGENTS.md match Windows support",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "The project site shows how ProKaTalk is used, in English and Korean",
+            "`--help` marks the commands that do not work on the system you run it on"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "`doctor` shows only the hints for the running system, and a closed KakaoTalk no longer makes the computer \"not ready\"",
+            "`discard` and `auth` are no longer marked as unavailable"
+          ]
+        },
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Install with `pipx install pro-katalk` now that the package is on PyPI"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Contributor setup per system, issue forms and a fuller PR template",
+            "README and AGENTS.md match Windows support"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.6.2",
       "project_type": "python",

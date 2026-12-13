@@ -1,7 +1,28 @@
 # Changelog
 
-**Current version:** 0.6.2  
-**Last updated:** 2026-12-13T15:14:31Z  
+**Current version:** 0.7.0  
+**Last updated:** 2026-12-13T15:50:17Z  
+
+---
+
+## [0.7.0] - 2026-12-13
+
+**PR:** #51  
+
+**New features**
+- The project site shows how ProKaTalk is used, in English and Korean
+- `--help` marks the commands that do not work on the system you run it on
+
+**Bug fixes**
+- `doctor` shows only the hints for the running system, and a closed KakaoTalk no longer makes the computer "not ready"
+- `discard` and `auth` are no longer marked as unavailable
+
+**Improvements**
+- Install with `pipx install pro-katalk` now that the package is on PyPI
+
+**Documentation**
+- Contributor setup per system, issue forms and a fuller PR template
+- README and AGENTS.md match Windows support
 
 ---
 

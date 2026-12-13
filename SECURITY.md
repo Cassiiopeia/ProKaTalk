@@ -23,6 +23,7 @@ ProKaTalk reads a local, encrypted chat database and drives the KakaoTalk deskto
 - Anything that sends, uploads or logs chat content, keys, account identifiers or device identifiers
 - Files the tool writes with permissions wider than the owner (cache, aliases, exports, saved account id)
 - Sending to a different chat than the one requested
+- On Windows: typing into the wrong window or field, and captures, exports or downloads left behind
 - Command injection through chat names, message text or file paths
 
 ## What this tool never does

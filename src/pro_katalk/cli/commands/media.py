@@ -22,5 +22,5 @@ def _run(arguments) -> CommandResult:
 
 
 COMMAND = CommandSpec(
-    name="media", summary="List and download a room's photos, videos and files (Windows)", run=_run, add_arguments=_add_arguments
+    name="media", summary="List and download a room's photos, videos and files", run=_run, add_arguments=_add_arguments
 )

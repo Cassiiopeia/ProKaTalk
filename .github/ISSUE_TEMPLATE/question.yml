@@ -1,0 +1,20 @@
+name: ❓ Question
+description: Ask how something works or how to do it
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Remove chat content, room names and ids.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried or read
+  - type: input
+    id: versions
+    attributes:
+      label: System and version
+      placeholder: "macOS 15 or Windows 11, pro-katalk --version"

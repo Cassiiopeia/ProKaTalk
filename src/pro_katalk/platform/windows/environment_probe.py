@@ -27,6 +27,9 @@ def _kakaotalk_data_candidates() -> list[Path]:
 
 class WindowsEnvironmentProbe:
     platform_name = PLATFORM_WINDOWS
+    hints = [
+        "The data folder check lists candidate folders only; where Windows KakaoTalk keeps chats is not verified yet",
+    ]
 
     def run_checks(self) -> list[EnvironmentCheck]:
         return [
@@ -78,4 +81,5 @@ class WindowsEnvironmentProbe:
             is_running,
             "running" if is_running else "not running",
             "" if is_running else "Open KakaoTalk (only needed for sending and screen control)",
+            is_required=False,
         )

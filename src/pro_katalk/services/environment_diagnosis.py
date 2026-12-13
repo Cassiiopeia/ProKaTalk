@@ -5,13 +5,10 @@ import subprocess
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.platform.platform_selection import select_environment_probe
 
-# Facts about what needs what, so an agent does not blame the wrong thing
-DOCTOR_HINTS = [
+# Facts that hold on every system; each system's own facts live in its probe
+SHARED_DOCTOR_HINTS = [
     "ready means this computer's prerequisites are met, not that every feature works here; run pro-katalk features for that",
-    "Reading chats needs the database file and sqlcipher3 only; KakaoTalk may be closed or logged out",
-    "Sending and screen control need KakaoTalk running, logged in, and the Accessibility permission",
-    "The Accessibility permission belongs to the app that runs this command (terminal or agent app), not to pro-katalk",
-    "Windows checks list candidate folders only; where Windows KakaoTalk keeps chats is not verified yet",
+    "Sending and screen control need KakaoTalk running and logged in; a closed KakaoTalk does not make ready into not_ready",
 ]
 
 
@@ -19,18 +16,22 @@ def diagnose_environment(should_open_settings: bool = False) -> CommandResult:
     probe = select_environment_probe()
     checks = probe.run_checks()
     failed_checks = [check for check in checks if not check.is_ok]
+    # A closed KakaoTalk is a state to change when sending, not something this computer lacks
+    missing_checks = [check for check in failed_checks if check.is_required]
     # Only the user can flip a permission switch; this just puts the right screen in front of them
     if should_open_settings:
         for check in failed_checks:
             if check.settings_url:
                 subprocess.run(["open", check.settings_url], check=False)
     return CommandResult(
-        is_ok=not failed_checks,
-        code="ready" if not failed_checks else "not_ready",
+        is_ok=not missing_checks,
+        code="ready" if not missing_checks else "not_ready",
         summary=(
-            "Everything this computer needs is in place"
+            f"{len(missing_checks)} of {len(checks)} checks failed"
+            if missing_checks
+            else "Everything this computer needs is in place"
             if not failed_checks
-            else f"{len(failed_checks)} of {len(checks)} checks failed"
+            else "Everything this computer needs is in place; KakaoTalk is not open, which sending needs"
         ),
         data={
             "platform": probe.platform_name,
@@ -40,5 +41,5 @@ def diagnose_environment(should_open_settings: bool = False) -> CommandResult:
             "permission_requests": [check.permission_request for check in failed_checks if check.permission_request],
         },
         next_steps=[check.next_step for check in failed_checks if check.next_step],
-        hints=DOCTOR_HINTS,
+        hints=[*SHARED_DOCTOR_HINTS, *probe.hints],
     )

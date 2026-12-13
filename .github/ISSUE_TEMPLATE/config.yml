@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discussions
+    url: https://github.com/Cassiiopeia/ProKaTalk/discussions
+    about: Open-ended talk and ideas
+  - name: 🔒 Report a security problem
+    url: https://github.com/Cassiiopeia/ProKaTalk/security/advisories/new
+    about: Privately, never in a public issue

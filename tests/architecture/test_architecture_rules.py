@@ -87,7 +87,10 @@ def test_architecture_rule(rule_file):
 
     # New violations (files not in the freeze list) > fix the code
     new_violations = sorted(violating - allowed)
-    assert not new_violations, f"[{rule['id']}] new violations: {new_violations}"
+    assert not new_violations, (
+        f"[{rule['id']}] new violations: {new_violations}. Change these files; "
+        f"the rule and its reason are in docs/architecture/rules/{rule['id']}.rule"
+    )
     # Fixed entries > remove them from the freeze list (keeps the list from loosening)
     fixed_entries = sorted(allowed - violating)
     assert not fixed_entries, f"[{rule['id']}] fixed, so remove from {rule_file.stem}.allow: {fixed_entries}"

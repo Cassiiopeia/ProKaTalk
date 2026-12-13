@@ -12,5 +12,9 @@ def _run(arguments) -> CommandResult:
 
 
 COMMAND = CommandSpec(
-    name="history", summary="Same as read, answering history_read", run=_run, add_arguments=add_reading_arguments
+    name="history",
+    summary="Same as read, answering history_read",
+    run=_run,
+    add_arguments=add_reading_arguments,
+    feature_key="read_messages",
 )

@@ -79,7 +79,8 @@ def _raised_codes() -> set[str]:
 
 def test_the_skill_explains_every_failure_code():
     skill = (ROOT / "skills" / "pro-katalk" / "SKILL.md").read_text(encoding="utf-8")
-    assert sorted(code for code in _raised_codes() if f"`{code}`" not in skill) == []
+    missing = sorted(code for code in _raised_codes() if f"`{code}`" not in skill)
+    assert missing == [], f"Add these codes to the failure table in skills/pro-katalk/SKILL.md: {missing}"
 
 
 @pytest.mark.parametrize("name", ["README.md", "docs/i18n/README.ko.md"])

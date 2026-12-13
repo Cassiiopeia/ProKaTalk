@@ -1,0 +1,28 @@
+name: 🚀 Feature request
+description: Something ProKaTalk should do, or do better
+labels: ["enhancement", "status: todo"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current problem
+      description: What you want to do and cannot, or what is awkward today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How it could work, for example the command and what it answers. Use made-up names.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Which system is it for?
+      options:
+        - Both
+        - macOS
+        - Windows
+    validations:
+      required: true

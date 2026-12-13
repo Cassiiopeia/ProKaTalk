@@ -7,4 +7,5 @@ COMMAND = CommandSpec(
     name="recover-account",
     summary="Find and save the Kakao user id so chats can be read without login",
     run=lambda arguments: recover_and_save_account_id(),
+    feature_key="account_recovery",
 )

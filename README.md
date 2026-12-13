@@ -59,6 +59,7 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 | `init`: Create ~/.pro-katalk, then check this computer | works | works |
 | `doctor`: Check what is missing on this computer | works | works |
 | `features`: List every feature and how far each OS has got | works | works |
+| `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |

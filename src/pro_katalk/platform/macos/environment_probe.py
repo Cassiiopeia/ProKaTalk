@@ -23,6 +23,11 @@ DATABASE_FILE_NAME_PATTERN = re.compile(r"^[0-9a-f]{78}$")
 
 class MacosEnvironmentProbe:
     platform_name = PLATFORM_MACOS
+    hints = [
+        "Reading chats needs the database file and sqlcipher3 only; KakaoTalk may be closed or logged out",
+        "Sending and screen control also need the Accessibility permission",
+        "The Accessibility permission belongs to the app that runs this command (terminal or agent app), not to pro-katalk",
+    ]
 
     def run_checks(self) -> list[EnvironmentCheck]:
         return [
@@ -104,4 +109,5 @@ class MacosEnvironmentProbe:
             is_running,
             "running" if is_running else "not running",
             "" if is_running else "Open KakaoTalk (only needed for sending and screen control, not for reading)",
+            is_required=False,
         )

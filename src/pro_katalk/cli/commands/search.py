@@ -21,4 +21,4 @@ def _run(arguments) -> CommandResult:
     )
 
 
-COMMAND = CommandSpec(name="search", summary="Search messages", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(name="search", summary="Search messages", run=_run, add_arguments=_add_arguments, feature_key="read_chats")

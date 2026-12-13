@@ -13,4 +13,7 @@ def _run(arguments) -> CommandResult:
     return discard_temporary_files()
 
 
-COMMAND = CommandSpec(name="discard", summary="Delete temporary captures and downloads", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(
+    name="discard", summary="Delete temporary captures and downloads",
+    run=_run, add_arguments=_add_arguments, is_system_independent=True,
+)

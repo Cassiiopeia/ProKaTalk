@@ -59,3 +59,58 @@ def test_readme_feature_table_matches_the_catalog(language):
     table_in_readme = re.search(r"<!-- features:start -->\n(.*?)\n<!-- features:end -->", readme_text, re.DOTALL).group(1)
     expected_table = render_features_markdown(language)
     assert table_in_readme.strip() == expected_table, f"README table is out of date. Replace it with:\n{expected_table}"
+
+
+class FakeProbe:
+    platform_name = "fake"
+    hints = ["only this system"]
+
+    def __init__(self, checks):
+        self.checks = checks
+
+    def run_checks(self):
+        return self.checks
+
+
+def test_closed_kakaotalk_is_ready_but_a_missing_prerequisite_is_not(monkeypatch):
+    from pro_katalk.platform.environment_probe import EnvironmentCheck
+    from pro_katalk.services import environment_diagnosis
+
+    closed_app = EnvironmentCheck("app_running", False, "not running", "Open KakaoTalk", is_required=False)
+    missing_module = EnvironmentCheck("sqlcipher_module", False, "missing", "pip install sqlcipher3")
+    for checks, expected_code in (([closed_app], "ready"), ([closed_app, missing_module], "not_ready")):
+        monkeypatch.setattr(environment_diagnosis, "select_environment_probe", lambda checks=checks: FakeProbe(checks))
+        result = environment_diagnosis.diagnose_environment()
+        assert result.code == expected_code
+        assert "Open KakaoTalk" in result.next_steps
+        assert "only this system" in result.hints
+
+
+def test_every_command_belongs_to_a_feature():
+    from pro_katalk.core.feature_catalog import find_feature_for_command
+
+    for command in discover_commands().values():
+        assert command.is_system_independent or find_feature_for_command(command.name, command.feature_key), command.name
+
+
+@pytest.mark.parametrize("platform_name, marked, unmarked", [
+    (
+        "windows",
+        {"chats", "search", "export", "rooms", "login", "recover-account"},
+        {"read", "history", "messages", "media", "open", "view", "send", "doctor"},
+    ),
+    (
+        "macos",
+        {"media", "open", "view"},
+        {"read", "history", "messages", "chats", "search", "send", "rooms", "login", "recover-account"},
+    ),
+])
+def test_help_marks_exactly_the_commands_missing_on_the_running_system(monkeypatch, capsys, platform_name, marked, unmarked):
+    monkeypatch.setenv("COLUMNS", "300")  # one line per command
+    monkeypatch.setattr("pro_katalk.cli.main.current_platform_name", lambda: platform_name)
+    main(["--help"])
+    help_lines = capsys.readouterr().out.splitlines()
+    mark = f"(not available on {platform_name} yet)"
+    for command_name in marked | unmarked:
+        line = next(line for line in help_lines if line.strip().split(maxsplit=1)[:1] == [command_name])
+        assert (mark in line) == (command_name in marked), command_name

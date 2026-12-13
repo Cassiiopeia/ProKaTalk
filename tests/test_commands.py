@@ -90,7 +90,7 @@ def test_every_command_belongs_to_a_feature():
     from pro_katalk.core.feature_catalog import find_feature_for_command
 
     for command in discover_commands().values():
-        assert find_feature_for_command(command.name, command.feature_key), command.name
+        assert command.is_system_independent or find_feature_for_command(command.name, command.feature_key), command.name
 
 
 @pytest.mark.parametrize("platform_name, marked, unmarked", [

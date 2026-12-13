@@ -22,6 +22,8 @@ def _installed_version() -> str:
 
 
 def _help_summary(command, platform_name: str) -> str:
+    if command.is_system_independent:
+        return command.summary
     # The mark comes from the feature catalog, so a status change there changes --help without another edit
     feature = find_feature_for_command(command.name, command.feature_key)
     if feature and is_unavailable_on(feature, platform_name):

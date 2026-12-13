@@ -37,7 +37,16 @@ jobs:
       - name: Run ruff
         run: |
           python -m pip install "$(grep -oE 'ruff==[0-9.]+' pyproject.toml)"
-          ruff check .
+          ruff check --output-format=github .
+
+      - name: How to fix a lint failure
+        if: failure()
+        run: |
+          {
+            echo "### Lint failed"
+            echo "Run \`ruff check . --fix\` on your computer, repair what is left by hand, commit and push."
+            echo "The version of ruff to use is pinned in \`pyproject.toml\`: \`pip install -e \".[lint]\"\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
@@ -67,3 +76,16 @@ jobs:
 
       - name: Run tests and architecture rules
         run: python -m pytest -q
+
+      - name: How to fix a test failure
+        if: failure()
+        shell: bash
+        run: |
+          echo "::error title=How to fix::Run 'python -m pytest -q' on your computer. See CONTRIBUTING.md, 'Run the checks'."
+          {
+            echo "### Tests failed on ${{ matrix.os }}, Python ${{ matrix.python-version }}"
+            echo "Repeat it with \`python -m pytest -q\`; each failure's message says what to change."
+            echo "- \`test_architecture_rule[<name>]\`: the rule and its reason are in \`docs/architecture/rules/<name>.rule\`"
+            echo "- \`test_readme_feature_table_matches_the_catalog\`: paste the table from the message into the README"
+            echo "- Passes on your computer but not here: compare the system and Python version above"
+          } >> "$GITHUB_STEP_SUMMARY"

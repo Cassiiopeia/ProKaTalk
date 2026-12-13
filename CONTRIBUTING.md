@@ -17,20 +17,49 @@ A CLI (`pro-katalk`) and agent skill that read and drive the KakaoTalk desktop a
 
 ## Set up
 
-You need Python 3.10 or newer and Git. On macOS also `brew install sqlcipher`.
+You need Git and Python 3.10 or newer. Fork the repository on GitHub, then run the block for your system (replace `<you>` with your account).
+
+**macOS**
 
 ```bash
-git clone https://github.com/<you>/ProKaTalk.git
-cd ProKaTalk
-git remote add upstream https://github.com/Cassiiopeia/ProKaTalk.git
-python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+brew install sqlcipher
+git clone https://github.com/<you>/ProKaTalk.git && cd ProKaTalk
+python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[test,lint]"
-python -m pytest                                        # tests and architecture rules
-ruff check .                                            # lint, also run by CI
-pro-katalk doctor
 ```
 
-CI runs the same tests on Linux, macOS and Windows.
+**Linux** (no KakaoTalk here: enough for shared code, tests and docs). On Debian or Ubuntu first run `sudo apt install git python3-venv`.
+
+```bash
+git clone https://github.com/<you>/ProKaTalk.git && cd ProKaTalk
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -e ".[test,lint]"
+```
+
+**Windows** (PowerShell)
+
+```powershell
+git clone https://github.com/<you>/ProKaTalk.git; cd ProKaTalk
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[test,lint]"
+```
+
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first; it lasts for that window only.
+
+## Run the checks
+
+```bash
+python -m pytest     # tests and architecture rules
+ruff check .         # lint; `ruff check . --fix` repairs what it can
+pro-katalk doctor    # read-only check of this computer (macOS and Windows)
+```
+
+CI runs the lint once and the tests on Linux, macOS and Windows, with Python 3.10 and 3.13. When a check fails, the run's summary page says how to repeat it on your computer.
+
+## A first contribution
+
+Pick an issue labelled [good first issue](https://github.com/Cassiiopeia/ProKaTalk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), say in a comment that you are taking it, and ask there when something is unclear.
 
 ## Language
 
@@ -62,10 +91,21 @@ Chat content, account ids, database keys, passwords, screenshots of real chats, 
 
 ## Pull requests
 
+Open the pull request against `develop`. The template asks for the same things:
+
 - [ ] There is an issue, and the PR links to it.
 - [ ] `python -m pytest` and `ruff check .` pass locally.
 - [ ] New features update `core/feature_catalog.py` (the README table follows it) with an honest status per OS.
 - [ ] You did not claim Windows works unless it ran on a real Windows PC.
+
+## How releases work
+
+Contributors do not need to touch versions or changelogs.
+
+1. Merged work collects on `develop`.
+2. A maintainer opens a pull request from `develop` to `main` with release notes. It merges by itself once the release workflow has run.
+3. That workflow raises the version from the commit types (`feat` minor, `feat!` major, anything else patch), updates `CHANGELOG.md` and creates the tag.
+4. The maintainer publishes the GitHub release for the tag, which also starts the PyPI upload ([publish-pypi.yml](.github/workflows/publish-pypi.yml)).
 
 ## AI-assisted contributions
 

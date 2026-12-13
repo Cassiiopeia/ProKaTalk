@@ -58,7 +58,10 @@ def _match_rows(screen: ChatScreen, chat_name: str, rows: list[ChatRow]) -> tupl
 
 def _closest_names(names: list[str], chat_name: str) -> list[str]:
     key = reduce_to_comparison_key(chat_name)
-    closeness = lambda name: SequenceMatcher(None, key, reduce_to_comparison_key(name)).ratio()
+
+    def closeness(name: str) -> float:
+        return SequenceMatcher(None, key, reduce_to_comparison_key(name)).ratio()
+
     return sorted(set(names), key=closeness, reverse=True)[:CANDIDATE_LIMIT]
 
 
@@ -134,13 +137,17 @@ def send_message(
     resolved_paths = [str(Path(path).expanduser().resolve()) for path in file_paths]
     missing_paths = [path for path in resolved_paths if not Path(path).is_file()]
     if missing_paths:
-        raise ProKaTalkError("file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths})
+        raise ProKaTalkError(
+            "file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths}
+        )
     preferences = load_send_preferences()
 
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files:
             raise ProKaTalkError(
-                "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent", ["Send text only"]
+                "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent",
+                    ["Send text only"]
+
             )
         alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
         row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_chat(screen, chat_name, preferences)

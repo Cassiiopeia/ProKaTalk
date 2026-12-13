@@ -9,8 +9,18 @@ ENGLISH = "en"
 KOREAN = "ko"
 
 STATUS_LABELS = {
-    ENGLISH: {STATUS_WORKS: "works", STATUS_UNVERIFIED: "not yet run", STATUS_PLANNED: "planned", STATUS_RESEARCHING: "researching"},
-    KOREAN: {STATUS_WORKS: "동작", STATUS_UNVERIFIED: "아직 실행 안 해 봄", STATUS_PLANNED: "계획", STATUS_RESEARCHING: "조사 중"},
+    ENGLISH: {
+        STATUS_WORKS: "works",
+        STATUS_UNVERIFIED: "not yet run",
+        STATUS_PLANNED: "planned",
+        STATUS_RESEARCHING: "researching",
+    },
+    KOREAN: {
+        STATUS_WORKS: "동작",
+        STATUS_UNVERIFIED: "아직 실행 안 해 봄",
+        STATUS_PLANNED: "계획",
+        STATUS_RESEARCHING: "조사 중",
+    },
 }
 TABLE_HEADERS = {ENGLISH: "| Feature | macOS | Windows |", KOREAN: "| 기능 | macOS | Windows |"}
 

@@ -24,8 +24,9 @@ git clone https://github.com/<you>/ProKaTalk.git
 cd ProKaTalk
 git remote add upstream https://github.com/Cassiiopeia/ProKaTalk.git
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-python -m pip install -e ".[test]"
+python -m pip install -e ".[test,lint]"
 python -m pytest                                        # tests and architecture rules
+ruff check .                                            # lint, also run by CI
 pro-katalk doctor
 ```
 
@@ -51,7 +52,7 @@ Naming and size rules are in [docs/architecture/CONVENTIONS.md](docs/architectur
 
 ## Never commit
 
-Chat content, account ids, database keys, passwords, screenshots of real chats, or a real `~/.pro-katalk` folder. Tests use temporary folders and, once the first reading feature lands, the fakes in `src/pro_katalk/testing/`. They never touch a real account.
+Chat content, account ids, database keys, passwords, screenshots of real chats, or a real `~/.pro-katalk` folder. Tests use temporary folders and the fakes in `src/pro_katalk/testing/`. They never touch a real account.
 
 ## Branches and commits
 
@@ -62,7 +63,7 @@ Chat content, account ids, database keys, passwords, screenshots of real chats, 
 ## Pull requests
 
 - [ ] There is an issue, and the PR links to it.
-- [ ] `python -m pytest` passes locally.
+- [ ] `python -m pytest` and `ruff check .` pass locally.
 - [ ] New features update `core/feature_catalog.py` (the README table follows it) with an honest status per OS.
 - [ ] You did not claim Windows works unless it ran on a real Windows PC.
 

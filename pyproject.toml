@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pro-katalk"
-version = "0.6.1"
-description = "Agent-friendly CLI to read, search, export and drive the KakaoTalk desktop app (macOS and Windows)"
+version = "0.6.2"
+description = "Agent-friendly CLI to read and send in the KakaoTalk desktop app (macOS and Windows)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -37,6 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+lint = ["ruff==0.15.0"]
 
 [project.scripts]
 pro-katalk = "pro_katalk.cli.main:main"
@@ -48,6 +49,24 @@ Issues = "https://github.com/Cassiiopeia/ProKaTalk/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pro_katalk"]
+# The fakes serve this repository's tests only
+exclude = ["src/pro_katalk/testing"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["src/pro_katalk/testing", "tests"]
+
+[tool.ruff]
+line-length = 130
+# Workflow scripts installed by projectops are kept as their template ships them
+extend-exclude = [".github"]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# One feature per line reads as the table it becomes
+"src/pro_katalk/core/feature_catalog.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

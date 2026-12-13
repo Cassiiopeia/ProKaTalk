@@ -33,7 +33,10 @@ def request_confirmation(room_name: str, text: str | None, file_paths: list[str]
             "Show the user the room and the content, and wait for their yes",
             f"Then run the same send command with --confirm {token}",
         ],
-        hints=["Never add --confirm without the user's answer to this exact message, and never turn confirmation off to get a send through"],
+        hints=[
+            "Never add --confirm without the user's answer to this exact message, "
+            "and never turn confirmation off to get a send through"
+        ],
     )
 
 

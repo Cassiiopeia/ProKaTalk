@@ -35,7 +35,7 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 
 | You say | The agent runs |
 |---|---|
-| "What came up in Team Lunch today?" | `history` on Windows, `messages` on macOS |
+| "What came up in Team Lunch today?" | `read` |
 | "Show me the photos from that room" / "Get the file Mina sent" | `view`, `media` (Windows) |
 | "Tell them I'm in" | `send`, after you say yes |
 | "From now on 'lunch' means that room" | `alias add` |
@@ -60,14 +60,15 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 | `doctor`: Check what is missing on this computer | works | works |
 | `features`: List every feature and how far each OS has got | works | works |
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
-| `chats`: List chats, read messages, search, open chats | works | planned |
+| `read`: Read a chat's messages, older ones included | works | works |
+| `chats`: List chats, search, open chats | works | planned |
 | Photos and files in chats | planned | planned |
 | `export`: Export to CSV and Excel | not yet run | planned |
 | `chats`: Chat aliases, name cache and exclude list | not yet run | planned |
 | `send`: Send text (files: macOS only) to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |
-| `history`: Read a room without the database: open it, text with older messages, window captures | planned | works |
+| `view`: Open a room and take pictures of its window | planned | works |
 | `media`: Download a room's photos, videos and files | planned | works |
 | `rooms`: Cached room names from the app screen | works | planned |
 | `login`: Log in again when logged out, login saved in the OS keychain | works | planned |
@@ -92,7 +93,7 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 
 ## Credits and license
 
-Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE).
+Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE).
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.6.1 (2026-12-13)
+## Latest version : v0.6.2 (2026-12-13)

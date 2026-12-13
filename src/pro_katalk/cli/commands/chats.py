@@ -16,7 +16,7 @@ def _run(arguments) -> CommandResult:
         code="chats_listed",
         summary=f"{len(chats)} chat(s), newest first",
         data={"chats": [chat.to_json_dict() for chat in chats]},
-        next_steps=['pro-katalk messages --chat "<chat id or name part>"'],
+        next_steps=['pro-katalk read "<chat id or name part>"'],
     )
 
 

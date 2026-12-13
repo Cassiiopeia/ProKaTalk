@@ -94,8 +94,8 @@ def test_every_command_belongs_to_a_feature():
 
 
 @pytest.mark.parametrize("platform_name, marked, unmarked", [
-    ("windows", {"chats", "messages", "search", "export", "rooms", "login", "recover-account"}, {"history", "media", "open", "view", "send", "doctor"}),
-    ("macos", {"history", "media", "open", "view"}, {"chats", "messages", "search", "send", "rooms", "login", "recover-account"}),
+    ("windows", {"chats", "search", "export", "rooms", "login", "recover-account"}, {"read", "history", "messages", "media", "open", "view", "send", "doctor"}),
+    ("macos", {"media", "open", "view"}, {"read", "history", "messages", "chats", "search", "send", "rooms", "login", "recover-account"}),
 ])
 def test_help_marks_exactly_the_commands_missing_on_the_running_system(monkeypatch, capsys, platform_name, marked, unmarked):
     monkeypatch.setenv("COLUMNS", "300")  # one line per command

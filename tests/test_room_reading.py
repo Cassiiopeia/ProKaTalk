@@ -7,8 +7,10 @@ import pytest
 
 from pro_katalk.cli.main import main
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.windows.room_opening import open_room
 from pro_katalk.services import room_reading
 from pro_katalk.services.room_aliases import add_room_alias
+from pro_katalk.testing.fake_windows_desktop import FakeWindowsDesktop
 
 EXPORT = """Team 님과 카카오톡 대화
 저장한 날짜 : 2026-12-13 20:00:00
@@ -110,10 +112,18 @@ def test_each_reading_option_reaches_the_app_and_downloads_go_where_asked(folder
 
 @pytest.mark.parametrize("since", ["2026-13-01", "yesterday"])
 def test_an_unreadable_date_is_refused(since):
-    with pytest.raises(ProKaTalkError, match="Cannot read date"):
+    with pytest.raises(ProKaTalkError, match="Cannot read time"):
         room_reading.read_history("Team", 0, since)
 
 
 def test_a_registered_alias_reads_its_room(monkeypatch):
     add_room_alias("lunch", "Team", False, False)
     assert room_reading.read_history("lunch", 0, None).data["chat"] == "Team"
+
+
+def test_nothing_is_typed_on_the_login_or_lock_screen():
+    desktop = FakeWindowsDesktop(["카카오톡"])
+    desktop.window_class = lambda window_handle: "EVA_Window"
+    with pytest.raises(ProKaTalkError, match="login or lock screen"):
+        open_room(desktop, "Team")
+    assert not any(desktop.texts.values())

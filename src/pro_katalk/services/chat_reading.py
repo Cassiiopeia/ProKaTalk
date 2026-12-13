@@ -1,7 +1,5 @@
 """Read-only chat queries: list chats, read one chat's messages, search messages across chats."""
 
-from datetime import datetime
-
 from pro_katalk.core.chat_models import (
     CHAT_KIND_DIRECT,
     CHAT_KIND_GROUP,
@@ -14,6 +12,7 @@ from pro_katalk.core.chat_models import (
     label_message_type,
 )
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.local_time import parse_local_time
 from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
@@ -109,7 +108,11 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
         chat_id = int(chat_selector)
     if chat_id is not None:
         if chat_id in preferences.excluded_chat_ids:
-            raise ProKaTalkError("chat_excluded", "This chat is on the exclude list", ["Only if the user asks to read it again: pro-katalk config include <chat_id>"])
+            raise ProKaTalkError(
+                "chat_excluded",
+                "This chat is on the exclude list",
+                ["Only if the user asks to read it again: pro-katalk config include <chat_id>"],
+            )
         return chat_id
     condition, excluded_parameters = exclusion_condition("chatId")
     rows = database.connection.execute(
@@ -135,23 +138,14 @@ def _match_chat_names(rows: list[tuple], chat_selector: str) -> list[tuple]:
     return exact_rows or [row for row in named_rows if does_room_name_contain(row[6], chat_selector)]
 
 
-def _parse_local_time(text: str) -> int:
-    try:
-        return int(datetime.fromisoformat(text).timestamp())
-    except ValueError as error:
-        raise ProKaTalkError(
-            "invalid_time", f"Cannot read time: {text}", ["Use ISO form, e.g. 2026-12-01 or 2026-12-01T09:30"]
-        ) from error
-
-
 def _chat_conditions(chat_selector: str, since: str | None, until: str | None, database: ChatDatabase):
     conditions, parameters = ["m.chatId = ?"], [resolve_chat_id(chat_selector, database)]
     if since:
         conditions.append("m.sentAt >= ?")
-        parameters.append(_parse_local_time(since))
+        parameters.append(int(parse_local_time(since).timestamp()))
     if until:
         conditions.append("m.sentAt < ?")
-        parameters.append(_parse_local_time(until))
+        parameters.append(int(parse_local_time(until).timestamp()))
     return " AND ".join(conditions), parameters
 
 
@@ -164,11 +158,31 @@ def read_messages(
 ) -> list[ChatMessage]:
     database = database or _open_chat_database()
     condition, parameters = _chat_conditions(chat_selector, since, until, database)
+    return _newest_messages(database, condition, parameters, limit)
+
+
+def _newest_messages(database: ChatDatabase, condition: str, parameters: list, limit: int) -> list[ChatMessage]:
+    """limit 0 or less means all of them."""
     rows = database.connection.execute(
-        f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?", (*parameters, limit)
+        f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?",
+        (*parameters, limit if limit > 0 else -1),
     ).fetchall()
     # Newest rows were fetched; return them oldest first so they read like a chat
     return [_to_chat_message(row, database.own_user_id) for row in reversed(rows)]
+
+
+def read_chat(
+    chat_selector: str, limit: int, since: str | None, until: str | None
+) -> tuple[str, list[ChatMessage], int]:
+    """The chat's name, its newest messages oldest first, and how many match in all."""
+    database = _open_chat_database()
+    condition, parameters = _chat_conditions(chat_selector, since, until, database)
+    total = database.connection.execute(f"SELECT count(*) FROM NTChatMessage m WHERE {condition}", parameters).fetchone()[0]
+    row = database.connection.execute(
+        f"SELECT room_name FROM ({CHAT_SUMMARY_SQL}) WHERE chatId = ?", parameters[:1]
+    ).fetchone()
+    name = (row[0] if row else None) or UNNAMED_CHAT_NAME
+    return name, _newest_messages(database, condition, parameters, limit), total
 
 
 def stream_messages(chat_selector: str, since: str | None = None, until: str | None = None):

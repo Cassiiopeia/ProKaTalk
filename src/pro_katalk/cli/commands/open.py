@@ -13,4 +13,7 @@ def _run(arguments) -> CommandResult:
     return open_room(arguments.chat)
 
 
-COMMAND = CommandSpec(name="open", summary="Open a closed room", run=_run, add_arguments=_add_arguments, feature_key="room_reading")
+COMMAND = CommandSpec(
+    name="open", summary="Open a closed room",
+    run=_run, add_arguments=_add_arguments, feature_key="room_reading",
+)

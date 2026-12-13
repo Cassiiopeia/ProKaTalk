@@ -14,4 +14,7 @@ def _run(arguments) -> CommandResult:
     return view_room(arguments.chat, arguments.pages)
 
 
-COMMAND = CommandSpec(name="view", summary="Capture a room's chat window", run=_run, add_arguments=_add_arguments, feature_key="room_reading")
+COMMAND = CommandSpec(
+    name="view", summary="Capture a room's chat window",
+    run=_run, add_arguments=_add_arguments, feature_key="room_reading",
+)

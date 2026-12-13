@@ -7,6 +7,7 @@ from pro_katalk.platform.platform_selection import select_environment_probe
 
 # Facts about what needs what, so an agent does not blame the wrong thing
 DOCTOR_HINTS = [
+    "ready means this computer's prerequisites are met, not that every feature works here; run pro-katalk features for that",
     "Reading chats needs the database file and sqlcipher3 only; KakaoTalk may be closed or logged out",
     "Sending and screen control need KakaoTalk running, logged in, and the Accessibility permission",
     "The Accessibility permission belongs to the app that runs this command (terminal or agent app), not to pro-katalk",

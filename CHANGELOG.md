@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.4.0  
-**Last updated:** 2026-12-13T10:35:45Z  
+**Current version:** 0.5.0  
+**Last updated:** 2026-12-13T10:46:19Z  
+
+---
+
+## [0.5.0] - 2026-12-13
+
+**PR:** #28  
+
+**New features**
+- Change every setting by asking your agent: no more editing config.json
+- Changes that loosen safety are shown first and need a one-time confirmation
 
 ---
 

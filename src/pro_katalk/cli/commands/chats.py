@@ -6,7 +6,7 @@ from pro_katalk.services.chat_reading import DEFAULT_CHAT_LIMIT, list_chats
 
 
 def _add_arguments(parser) -> None:
-    parser.add_argument("--limit", type=int, default=DEFAULT_CHAT_LIMIT, help="how many chats to list")
+    parser.add_argument("--limit", type=int, default=DEFAULT_CHAT_LIMIT, help="how many chats to list (0 or less for all)")
 
 
 def _run(arguments) -> CommandResult:

@@ -86,11 +86,17 @@ def _to_chat_message(row: tuple, own_user_id: int) -> ChatMessage:
     )
 
 
+def _sqlite_limit(limit: int) -> int:
+    """SQLite uses a negative LIMIT for an unbounded query."""
+    return limit if limit > 0 else -1
+
+
 def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = None) -> list[ChatSummary]:
     database = database or _open_chat_database()
     condition, excluded_parameters = exclusion_condition("r.chatId")
     rows = database.connection.execute(
-        f"{CHAT_SUMMARY_SQL} WHERE {condition} ORDER BY r.lastUpdatedAt DESC LIMIT ?", (*excluded_parameters, limit)
+        f"{CHAT_SUMMARY_SQL} WHERE {condition} ORDER BY r.lastUpdatedAt DESC LIMIT ?",
+        (*excluded_parameters, _sqlite_limit(limit)),
     ).fetchall()
     return [_to_chat_summary(row) for row in rows]
 
@@ -165,7 +171,7 @@ def _newest_messages(database: ChatDatabase, condition: str, parameters: list, l
     """limit 0 or less means all of them."""
     rows = database.connection.execute(
         f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?",
-        (*parameters, limit if limit > 0 else -1),
+        (*parameters, _sqlite_limit(limit)),
     ).fetchall()
     # Newest rows were fetched; return them oldest first so they read like a chat
     return [_to_chat_message(row, database.own_user_id) for row in reversed(rows)]
@@ -208,6 +214,6 @@ def search_messages(
         parameters.append(resolve_chat_id(chat_selector, database))
     rows = database.connection.execute(
         f"{MESSAGE_SQL} WHERE {' AND '.join(conditions)} ORDER BY m.sentAt DESC LIMIT ?",
-        (*parameters, limit),
+        (*parameters, _sqlite_limit(limit)),
     ).fetchall()
     return [_to_chat_message(row, database.own_user_id) for row in rows]

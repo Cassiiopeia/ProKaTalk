@@ -25,7 +25,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) f
 - Several agents may share this tree: stage only your own paths, never `git add -A`, `git reset --hard`, whole-tree `git stash` or force push.
 - Shared code never imports `platform/macos` or `platform/windows`; go through the ports and `platform_selection.py`. `tests/architecture/test_architecture_rules.py` fails otherwise.
 - Keep files under 300 lines, names unabbreviated, booleans prefixed `is`, `has`, `can`, `should`.
-- Never test against a real account in a way that sends messages to other people. Use temporary folders and the fakes in `src/pro_katalk/testing/` (`fake_chat_database.py`, `fake_chat_screen.py`, `fake_windows_desktop.py`).
+- Never test against a real account in a way that sends messages to other people. Use temporary folders and the fakes in `src/pro_katalk/testing/`.
 - Keep tests few: add one only for a promise that spans several files or a way to lose data; check the rest by running the command.
 - Run `python -m pytest` before you say it works. Windows behavior cannot be proven from macOS: say so instead of claiming it.
 

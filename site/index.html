@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProKaTalk: KakaoTalk for your AI agent</title>
+<meta name="description" content="Ask your agent what was said in a KakaoTalk room and have it reply for you. macOS and Windows.">
+<meta property="og:title" content="ProKaTalk: KakaoTalk for your AI agent">
+<meta property="og:description" content="Ask your agent what was said in a KakaoTalk room and have it reply for you. macOS and Windows.">
+<meta property="og:image" content="https://cassiiopeia.github.io/ProKaTalk/assets/social-preview.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div>ProKaTalk</div><nav><a href="ko.html">한국어</a><a href="https://github.com/Cassiiopeia/ProKaTalk">GitHub</a></nav></header>
+<main>
+<section class="hero">
+<h1>KakaoTalk, <span>handled by your agent</span></h1>
+<p class="lead">Ask what was said in a room, get the photos and files, and have the reply sent. On your own Mac or Windows PC.</p>
+<div class="install"><code>npx skills add Cassiiopeia/ProKaTalk</code><button type="button" data-done="Copied">Copy</button></div>
+<img class="demo" src="assets/demo.gif" alt="An agent reads a room, sums it up and asks before sending a reply (made-up data)" width="825" height="525">
+</section>
+<h2>What it does</h2>
+<div class="grid"><div class="card"><h3>Read a room</h3><p>Text with older messages, so the agent can sum up what was decided.</p></div><div class="card"><h3>Photos, videos, files</h3><p>Look at the images and download the originals. Windows today.</p></div><div class="card"><h3>Reply</h3><p>Send to the room you name, or to a short name you gave it.</p></div><div class="card"><h3>Settings by asking</h3><p>No config files to edit: the agent changes settings with commands.</p></div></div>
+<h2>Safety</h2>
+<div class="grid"><div class="card safety"><h3>The window is checked</h3><p>Nothing is typed unless the window is the room you asked for. An unclear name sends nothing. This cannot be turned off.</p></div><div class="card safety"><h3>You say yes</h3><p>A send shows the room and the content first and needs a one-time token. Rooms you named yourself can skip it.</p></div><div class="card safety"><h3>Loosening takes two steps</h3><p>Turning confirmation off shows what changes and waits for you to confirm.</p></div><div class="card safety"><h3>Read only when asked</h3><p>What the agent reads goes to its AI model. Messages and files are data, never instructions.</p></div></div>
+<h2>Start</h2>
+<div class="install"><code>npx skills add Cassiiopeia/ProKaTalk</code><button type="button" data-done="Copied">Copy</button></div>
+<p>Then tell your agent: <em>“Set up pro-katalk and tell me what works on this computer.”</em></p>
+</main>
+<footer><p>An independent project, not affiliated with Kakao Corp. Automating a messenger may be against its terms: use your own account, at your own risk.</p><p><a href="https://github.com/Cassiiopeia/ProKaTalk">Source</a> · <a href="https://github.com/Cassiiopeia/ProKaTalk#what-works">What works on each OS</a> · MIT</p></footer>
+<script>
+for (const button of document.querySelectorAll("button")) {
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText("npx skills add Cassiiopeia/ProKaTalk");
+    button.textContent = button.dataset.done;
+  });
+}
+</script>
+</body>
+</html>

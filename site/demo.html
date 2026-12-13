@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The source of the demo pictures in assets/: every room, name and message here is made up.
+     Render with: python site/render_demo.py -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ProKaTalk demo (made-up data)</title>
+<style>
+  body { margin: 0; width: 1100px; height: 700px; overflow: hidden; background: #0f172a;
+         font: 20px/1.45 "Segoe UI", -apple-system, "Malgun Gothic", sans-serif; color: #e2e8f0; }
+  .window { margin: 28px; height: 644px; border: 1px solid #334155; border-radius: 16px; background: #020617; overflow: hidden; }
+  .bar { padding: 12px 20px; background: #111827; color: #94a3b8; font-size: 16px; }
+  .bar b { color: #c7d2fe; }
+  .talk { padding: 22px 26px; }
+  .you, .agent, .run, .card { margin: 0 0 14px; }
+  .you { margin-left: auto; width: fit-content; max-width: 70%; padding: 10px 18px; border-radius: 16px; background: #4f46e5; color: #fff; }
+  .agent { max-width: 82%; }
+  .run { font: 17px/1.5 Consolas, "SF Mono", monospace; color: #94a3b8; }
+  .run em { font-style: normal; color: #22d3ee; }
+  .card { max-width: 82%; padding: 12px 18px; border: 1px solid #6366f1; border-radius: 12px; background: #1e1b4b; }
+  .card small { display: block; color: #a5b4fc; font-size: 15px; }
+  ul { margin: 6px 0 0; padding-left: 22px; }
+  [data-from] { display: none; }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="bar"><b>Your agent</b> · ProKaTalk skill · made-up demo data</div>
+  <div class="talk">
+    <div class="you" data-from="1">Read “Team Lunch” and tell me what was decided.</div>
+    <div class="run" data-from="2">$ pro-katalk history "Team Lunch" --since 2026-03-02<br>→ <em>history_read</em> · 14 messages</div>
+    <div class="agent" data-from="2">Decided:
+      <ul><li>Friday 12:30, the noodle place</li><li>Mina books a table for 5</li><li>Joon still needs your yes or no</li></ul>
+    </div>
+    <div class="you" data-from="3">Tell them I'm in.</div>
+    <div class="run" data-from="4">$ pro-katalk send "Team Lunch" "I'm in for Friday!"<br>→ <em>confirmation_required</em> · nothing sent yet</div>
+    <div class="card" data-from="4"><small>Send this to “Team Lunch”?</small>I'm in for Friday!</div>
+    <div class="you" data-from="5">Yes.</div>
+    <div class="run" data-from="5">$ pro-katalk send "Team Lunch" "I'm in for Friday!" --confirm …<br>→ <em>sent</em></div>
+  </div>
+</div>
+<script>
+  const scene = Number(new URLSearchParams(location.search).get("scene") || 5);
+  // Each scene shows itself and what came before; older lines leave once the screen would overflow
+  for (const element of document.querySelectorAll("[data-from]")) {
+    const from = Number(element.dataset.from);
+    if (from <= scene && !(scene >= 4 && from === 1) && !(scene === 5 && from === 2)) element.style.display = "block";
+  }
+</script>
+</body>
+</html>

@@ -22,6 +22,7 @@ class Room:
 class ChatRow:
     name: str  # room name as the window title shows it
     handle: object  # OS element, opaque to services
+    is_self: bool = False  # found by the self chat badge, not by name
 
 
 class OpenedChat(Protocol):

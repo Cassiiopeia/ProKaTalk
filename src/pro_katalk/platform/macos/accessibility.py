@@ -4,6 +4,10 @@ import time
 
 import ApplicationServices
 
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.permission_request import build_permission_request
+from pro_katalk.platform.macos.kakaotalk_locations import find_host_application_name
+
 WAIT_STEP_SECONDS = 0.2
 
 
@@ -48,3 +52,16 @@ def wait_until(find, timeout_seconds: float):
         if found or time.monotonic() >= deadline:
             return found or None
         time.sleep(WAIT_STEP_SECONDS)
+
+
+def ensure_accessibility_permission() -> None:
+    """Without it the windows read as empty, which would look like being logged out."""
+    if ApplicationServices.AXIsProcessTrusted():
+        return
+    application_name = find_host_application_name()
+    raise ProKaTalkError(
+        "accessibility_not_granted",
+        "This app may not control KakaoTalk; nothing was done",
+        [f"System Settings > Privacy & Security > Accessibility: turn on {application_name}"],
+        {"permission_request": build_permission_request("Accessibility", application_name, is_restart_needed=False)},
+    )

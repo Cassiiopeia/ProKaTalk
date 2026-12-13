@@ -11,6 +11,7 @@ from pro_katalk.core.history_export_parsing import parse_history_export
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
+from pro_katalk.services.screen_lock import hold_screen_lock
 
 DEFAULT_HISTORY_LIMIT = 50
 TEMPORARY_LIFETIME_SECONDS = 3600
@@ -40,7 +41,7 @@ def _prepare_folder() -> Path:
 
 def open_room(room_name: str) -> CommandResult:
     title = _resolve_title(room_name)
-    with select_room_archive_provider().connect() as archive:
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         was_closed = archive.open_room(title)
     return CommandResult(
         is_ok=True,
@@ -60,7 +61,7 @@ def read_history(room_name: str, limit: int, since: str | None) -> CommandResult
             raise ProKaTalkError("invalid_time", f"Cannot read date: {since}", ["Use YYYY-MM-DD"]) from error
     export_path = _prepare_folder() / f"history-{time.time_ns()}.txt"
     try:
-        with select_room_archive_provider().connect() as archive:
+        with hold_screen_lock(), select_room_archive_provider().connect() as archive:
             archive.open_room(title)
             archive.export_history(title, export_path)
         content = export_path.read_text(encoding="utf-8-sig")
@@ -85,7 +86,7 @@ def read_history(room_name: str, limit: int, since: str | None) -> CommandResult
 def view_room(room_name: str, pages: int) -> CommandResult:
     title = _resolve_title(room_name)
     folder = _prepare_folder()
-    with select_room_archive_provider().connect() as archive:
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         paths = archive.capture_chat(title, max(pages, 1), folder)
     return CommandResult(
@@ -101,7 +102,7 @@ def view_room(room_name: str, pages: int) -> CommandResult:
 def list_media(room_name: str, tab: str, page: int) -> CommandResult:
     title = _resolve_title(room_name)
     folder = _prepare_folder()
-    with select_room_archive_provider().connect() as archive:
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         path = archive.capture_media(title, tab, max(page, 1), folder)
     return CommandResult(
@@ -121,7 +122,7 @@ def save_media(room_name: str, tab: str, page: int, x: int, y: int, destination_
     title = _resolve_title(room_name)
     folder = Path(destination_folder).expanduser().resolve() if destination_folder else _prepare_folder()
     folder.mkdir(parents=True, exist_ok=True)
-    with select_room_archive_provider().connect() as archive:
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         downloaded = archive.save_media(title, tab, max(page, 1), x, y)
     saved_paths = []

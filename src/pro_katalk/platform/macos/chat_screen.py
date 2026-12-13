@@ -11,6 +11,7 @@ from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     application_element,
     children_of,
+    ensure_accessibility_permission,
     find_child,
     press,
     read_attribute,
@@ -122,7 +123,7 @@ class MacosChatScreen:
         for row in self._list_rows()[:SELF_CHAT_ROW_SCAN_LIMIT]:
             label = _row_label(row)
             if label and label.startswith(screen_elements.SELF_CHAT_PREFIX):
-                return ChatRow(_room_name(label), row)
+                return ChatRow(_room_name(label), row, is_self=True)
         return None
 
     def list_all_rooms(self) -> list[Room]:
@@ -138,6 +139,7 @@ class MacosChatScreenProvider:
     @contextmanager
     def connect(self):
         _ensure_screen_unlocked()
+        ensure_accessibility_permission()
         running = running_kakaotalk()
         application = application_element(running.processIdentifier())
         main_window = find_main_window(running)

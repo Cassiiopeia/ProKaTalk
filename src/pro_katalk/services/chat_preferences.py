@@ -33,12 +33,22 @@ class SendPreferences:
 
 def load_chat_preferences() -> ChatPreferences:
     config = read_config()
-    try:
-        aliases = {str(alias): int(chat_id) for alias, chat_id in config.get("chat_aliases", {}).items()}
-        excluded = frozenset(int(chat_id) for chat_id in config.get("excluded_chat_ids", []))
-    except (ValueError, TypeError, AttributeError) as error:
-        raise invalid_config() from error
-    return ChatPreferences(aliases, excluded)
+    alias_entries = config.get("chat_aliases", {})
+    excluded_entries = config.get("excluded_chat_ids", [])
+    # A string here would be read letter by letter, leaving the excluded chat readable
+    if not isinstance(alias_entries, dict) or not isinstance(excluded_entries, list):
+        raise invalid_config()
+    aliases = {str(alias): _parse_chat_id(chat_id) for alias, chat_id in alias_entries.items()}
+    return ChatPreferences(aliases, frozenset(_parse_chat_id(chat_id) for chat_id in excluded_entries))
+
+
+def _parse_chat_id(value) -> int:
+    """A whole number, also written as text; anything int() would round or reinterpret is refused."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.isdecimal():
+        return int(value)
+    raise invalid_config()
 
 
 def load_send_preferences() -> SendPreferences:

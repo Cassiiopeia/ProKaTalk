@@ -9,6 +9,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.platform_selection import select_login_screen
+from pro_katalk.services.screen_lock import hold_screen_lock
 
 KEYCHAIN_SERVICE_NAME = "pro-katalk"
 EMAIL_ENTRY = "kakaotalk-email"
@@ -80,6 +81,11 @@ def _record_attempt() -> None:
 
 def log_in() -> CommandResult:
     """Only on a certain login screen > saved login > one attempt, then stop."""
+    with hold_screen_lock():
+        return _log_in_once()
+
+
+def _log_in_once() -> CommandResult:
     screen = select_login_screen()
     if not screen.is_login_screen_shown():
         return CommandResult(is_ok=True, code="login_not_needed", summary="No login screen is shown")

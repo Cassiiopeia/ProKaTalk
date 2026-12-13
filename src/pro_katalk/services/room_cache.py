@@ -8,6 +8,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.screen_lock import hold_screen_lock
 
 CACHE_FEATURE_NAME = "cache"
 CACHE_FILE_NAME = "room_names.json"
@@ -30,7 +31,7 @@ def load_cached_room_names() -> list[str]:
 
 
 def refresh_room_cache() -> list[dict]:
-    with select_chat_screen_provider().connect() as screen:
+    with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         rooms = [{"name": room.name, "kind": room.kind} for room in screen.list_all_rooms()]
     path = _cache_path()
     path.parent.mkdir(parents=True, exist_ok=True)

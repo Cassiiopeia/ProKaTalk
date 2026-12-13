@@ -122,6 +122,19 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `upload_failed`, `send_not_confirmed` | The message may be in the chat as failed. Tell the user; check the chat before sending again, so nothing is sent twice |
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |
 | `chat_input_not_focused`, `chat_not_opened`, `input_not_found`, `file_dialog_missing` | Nothing was sent. Wait a moment and retry once; then report |
+| `partly_sent` | The files in `data.sent_files` went out, the text did not (`data.text_state` `unknown`: check the chat). Never send those files again; send only the text if the user still wants it |
+| `another_command_running` | Another command is using KakaoTalk. Wait for it, then run again; never run two at once |
+| `accessibility_not_granted` | Follow **Ask the user for a permission** |
+| `self_chat_window_open` | Ask the user to close the window with their own name, then run again |
+| `self_chat_not_found`, `search_box_not_found`, `main_window_hidden`, `search_not_available`, `chat_not_readable` | Nothing was done. Do what `next` says, retry once, then report |
+| `text_not_entered`, `unexpected_file_dialog` | Nothing was sent. Retry once, then report |
+| `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
+| `nothing_to_send`, `file_not_found`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
+| `alias_not_found`, `setting_not_found`, `room_cache_empty` | Nothing has that name or nothing is cached yet. Follow `next` |
+| `history_export_failed`, `media_not_available`, `media_not_saved` | Retry once with the PC left alone; an old file may have expired. Then report |
+| `history_format_unknown`, `download_asks_for_a_folder` | Tell the user what `next` says |
+| `database_not_found`, `database_key_rejected`, `account_id_not_found`, `account_hash_not_found`, `platform_uuid_not_found`, `sqlcipher_missing`, `excel_support_missing`, `keyring_missing` | Run `doctor`, then tell the user what is missing |
+| `not_implemented_on_windows`, `not_implemented_on_this_platform`, `unsupported_platform` | Say it is not available on this system. On Windows read with `history`, `view`, `media` |
 | `unexpected_error` | Run `doctor`, check the chat before retrying, report |
 
 ## Ask the user for a permission

@@ -49,7 +49,7 @@ def test_history_is_read_from_the_export_and_the_export_is_deleted(folders):
         ("2026-12-13", "", "", "Park님이 들어왔습니다."),
     ]
     assert room_reading.read_history("Team", 1, "2026-12-10").data["total"] == 2
-    assert not list((folders / "pro-katalk").iterdir())
+    assert not [path for path in (folders / "pro-katalk").iterdir() if path.is_file()]
 
 
 def test_discard_deletes_what_was_captured(folders):

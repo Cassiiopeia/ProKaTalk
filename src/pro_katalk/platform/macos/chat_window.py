@@ -115,7 +115,7 @@ class MacosOpenedChat:
             self._confirm_file_sheet(sheet)
             has_failed = wait_until(lambda: _count_failed_uploads(self._window) > failed_before, UPLOAD_WATCH_SECONDS)
         if has_failed:
-            raise ProKaTalkError("upload_failed", "KakaoTalk reports a failed upload", ["Check the chat window and send again"])
+            raise ProKaTalkError("upload_failed", "KakaoTalk reports a failed upload", ["Check which files arrived in the chat before sending any again"])
 
     def _confirm_file_sheet(self, sheet) -> None:
         texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]
@@ -135,6 +135,13 @@ class MacosOpenedChat:
 @contextmanager
 def open_chat_window(running_application, application, main_window, row: ChatRow):
     already_open = _windows_titled(application, row.name)
+    # A window carries only a name: a friend with the user's name would look like the self chat
+    if already_open and row.is_self:
+        raise ProKaTalkError(
+            "self_chat_window_open",
+            "A window with your name is already open and may be someone else's chat; nothing was sent",
+            ["Close that window, then run again"],
+        )
     if not already_open:
         # Select the row and press Return: works even when the row is scrolled out of view
         table = read_attribute(row.handle, "AXParent")

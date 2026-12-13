@@ -10,6 +10,7 @@ from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import RoomAlias, SendPreferences, load_send_preferences
 from pro_katalk.services.room_cache import load_cached_room_names
+from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 
 CANDIDATE_LIMIT = 5
@@ -111,6 +112,19 @@ def _pick_aliased_chat(screen: ChatScreen, chat_name: str, alias: RoomAlias) -> 
     return rows[0]
 
 
+def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTalkError:
+    """Saying "nothing was sent" here would make the retry send the files a second time."""
+    reason = error.code if isinstance(error, ProKaTalkError) else type(error).__name__
+    # Unconfirmed means Enter was pressed: the text may or may not be in the chat
+    text_state = "unknown" if reason == "send_not_confirmed" else "not_sent"
+    return ProKaTalkError(
+        "partly_sent",
+        f"{len(file_paths)} file(s) were sent; the text was {'not confirmed' if text_state == 'unknown' else 'not sent'}",
+        ["Tell the user, and check the chat", "To send the text, run send again WITHOUT --file, so no file goes twice"],
+        data={"sent_files": file_paths, "text_state": text_state, "reason": reason},
+    )
+
+
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
 ) -> CommandResult:
@@ -123,7 +137,7 @@ def send_message(
         raise ProKaTalkError("file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths})
     preferences = load_send_preferences()
 
-    with select_chat_screen_provider().connect() as screen:
+    with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files:
             raise ProKaTalkError(
                 "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent", ["Send text only"]
@@ -143,7 +157,12 @@ def send_message(
             if resolved_paths:
                 chat.send_files(resolved_paths)
             if text:
-                chat.send_text(text)
+                try:
+                    chat.send_text(text)
+                except Exception as error:
+                    if not resolved_paths:
+                        raise
+                    raise _files_sent_but_not_text(resolved_paths, error) from error
     return CommandResult(
         is_ok=True,
         code="sent",

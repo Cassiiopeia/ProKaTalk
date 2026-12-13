@@ -119,11 +119,11 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     if not matched_rows:
         raise ProKaTalkError("chat_not_found", "No chat name contains that text", ["Run: pro-katalk chats"])
     if len(matched_rows) > 1:
-        candidates = [f"{row[0]}  {row[6]}" for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]
         raise ProKaTalkError(
-            "ambiguous_chat",
+            "chat_name_ambiguous",
             f"{len(matched_rows)} chats match; pass the chat id instead",
-            [f"Candidates (chat id, name): {candidates}"],
+            ["Ask the user which one, then pass its chat id"],
+            data={"candidates": [{"chat_id": row[0], "name": row[6]} for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]},
         )
     return matched_rows[0][0]
 

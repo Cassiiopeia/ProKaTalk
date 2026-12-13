@@ -43,6 +43,12 @@ The second check is skipped only when all of these hold: the send names a regist
 
 Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
 
+## When only part goes out
+
+Files go first, then the text. If the text then fails, the answer is `partly_sent` with `data.sent_files` and `data.text_state` (`not_sent`, or `unknown` when Enter was already pressed), so a retry never attaches the files again.
+
+Only one command drives KakaoTalk at a time; a second one answers `another_command_running` and does nothing.
+
 ## Settings
 
 The user does not edit the file: `pro-katalk config` and `pro-katalk alias` write it. A change that loosens safety (confirmation off, `include`, `reset`, dropping an always-confirm flag) takes the token step; the rest applies at once. `config.sample.json` in the repository root shows every setting with its default.

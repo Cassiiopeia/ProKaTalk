@@ -59,7 +59,7 @@ CI runs the lint once and the tests on Linux, macOS and Windows, with Python 3.1
 
 ## A first contribution
 
-Pick an issue labelled [good first issue](https://github.com/Cassiiopeia/ProKaTalk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), say in a comment that you are taking it, and ask there when something is unclear.
+Pick an issue labelled [good first issue](https://github.com/Cassiiopeia/ProKaTalk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment `/assign` on its own line to claim it, and ask there when something is unclear. A bot assigns the issue to you (`/unassign` gives it back), so two people do not fix the same thing. If no pull request is linked within 7 days, the issue is free again.
 
 ## Language
 

@@ -1,0 +1,57 @@
+# Publishes the npm launcher (npm/) with Trusted Publishing (OIDC): no token is stored anywhere.
+# Runs when a GitHub release is published, or by hand with the tag to publish.
+
+name: publish-npm
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag to publish, e.g. v0.8.0 (empty: the branch this is run from)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Publish
+        run: |
+          # pyproject.toml is the only version source; package.json holds a placeholder
+          VERSION=$(sed -nE 's/^version = "([^"]+)"/\1/p' pyproject.toml)
+          cp LICENSE NOTICE npm/
+          cd npm
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          if ! npm view pro-katalk name >/dev/null 2>&1; then
+            echo "::warning::pro-katalk is not on npm yet. The first publish is done once by the package owner."
+            exit 0
+          fi
+          if npm view "pro-katalk@$VERSION" version >/dev/null 2>&1; then
+            echo "pro-katalk@$VERSION is already published"
+            exit 0
+          fi
+          if ! npm publish --provenance --access public; then
+            echo "::error::npm publish failed. Check npmjs.com > pro-katalk > Settings > Trusted Publisher: GitHub Actions, repository $GITHUB_REPOSITORY, workflow publish-npm.yml, no environment."
+            exit 1
+          fi

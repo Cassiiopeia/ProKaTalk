@@ -1,0 +1,59 @@
+# Installs the npm launcher into an empty folder and runs the checked out code through it.
+
+name: npm-launcher-ci
+
+on:
+  push:
+    branches:
+      - develop
+    paths: &launcher_paths
+      - "npm/**"
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/npm-launcher-ci.yml"
+  pull_request:
+    branches:
+      - develop
+      - main
+    paths: *launcher_paths
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Clean install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install SQLCipher (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sqlcipher
+
+      - name: Pack, install into an empty folder and run
+        shell: bash
+        run: |
+          export PRO_KATALK_NPM_SOURCE="$PWD" PRO_KATALK_HOME="$RUNNER_TEMP/home"
+          tarball="$PWD/npm/$(cd npm && npm pack --silent)"
+          mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean"
+          npm install --no-save "$tarball"
+          # npx runs the .cmd shim on Windows, the same way a user would
+          npx --no-install pro-katalk --version
+          npx --no-install pro-katalk features > features.json
+          node -e "const result = require('./features.json'); if (!result.ok) process.exit(1); console.log(result.summary)"

@@ -8,7 +8,7 @@ from pro_katalk.services.chat_reading import DEFAULT_MESSAGE_LIMIT, search_messa
 def _add_arguments(parser) -> None:
     parser.add_argument("query", help="text to look for")
     parser.add_argument("--chat", help="limit to one chat (id or name part)")
-    parser.add_argument("--limit", type=int, default=DEFAULT_MESSAGE_LIMIT, help="newest N matches")
+    parser.add_argument("--limit", type=int, default=DEFAULT_MESSAGE_LIMIT, help="newest N matches (0 or less for all)")
 
 
 def _run(arguments) -> CommandResult:

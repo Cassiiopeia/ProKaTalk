@@ -45,3 +45,14 @@ def test_every_option_narrows_the_conversation(system, capsys):
     assert _answer(capsys, "read", chat, "--since", later)["data"]["total"] == count - 1
     assert _answer(capsys, "read", chat, "--until", later)["data"]["total"] == 1
     assert _answer(capsys, "read", chat, "--since", "yesterday")["code"] == "invalid_time"
+
+
+@pytest.mark.parametrize(("arguments", "result_key"), [(("chats",), "chats"), (("search", "hello"), "messages")])
+def test_database_commands_treat_nonpositive_limits_as_unlimited(tmp_path, monkeypatch, capsys, arguments, result_key):
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    monkeypatch.setattr(chat_reading, "select_chat_database_provider", FakeChatDatabaseProvider)
+    all_results = _answer(capsys, *arguments)["data"][result_key]
+    assert len(all_results) == 2
+    assert _answer(capsys, *arguments, "--limit", "1")["data"][result_key] == all_results[:1]
+    assert _answer(capsys, *arguments, "--limit", "0")["data"][result_key] == all_results
+    assert _answer(capsys, *arguments, "--limit", "-1")["data"][result_key] == all_results

@@ -23,3 +23,8 @@ build/
 /docs/*
 !/docs/architecture/
 !/docs/i18n/
+
+# Copied in when the npm package is published
+npm/LICENSE
+npm/NOTICE
+npm/*.tgz

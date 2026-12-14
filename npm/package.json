@@ -1,0 +1,39 @@
+{
+  "name": "pro-katalk",
+  "version": "0.0.0",
+  "description": "Agent-friendly CLI to read and send in the KakaoTalk desktop app (macOS and Windows)",
+  "license": "MIT",
+  "bin": {
+    "pro-katalk": "bin/pro-katalk.js"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin",
+    "win32"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cassiiopeia/ProKaTalk.git",
+    "directory": "npm"
+  },
+  "homepage": "https://cassiiopeia.github.io/ProKaTalk/",
+  "bugs": {
+    "url": "https://github.com/Cassiiopeia/ProKaTalk/issues"
+  },
+  "keywords": [
+    "kakaotalk",
+    "cli",
+    "agent",
+    "agent-skills",
+    "automation",
+    "accessibility"
+  ]
+}

@@ -12,7 +12,12 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.kakaotalk_application import find_main_window, running_kakaotalk
+from pro_katalk.platform.macos.kakaotalk_application import (
+    find_main_window,
+    is_other_device_dialog_shown,
+    other_device_login_error,
+    running_kakaotalk,
+)
 from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, type_text
 
 # The server round trip after pressing the button
@@ -41,6 +46,14 @@ class MacosLoginScreen:
         title = (read_attribute(window, "AXTitle") or "").lower()
         has_logo = any(read_attribute(c, "AXIdentifier") == screen_elements.LOGIN_LOGO for c in children_of(window))
         return has_logo or any(text in title for text in screen_elements.LOGIN_WINDOW_TITLES)
+
+    def is_chat_list_shown(self) -> bool:
+        window = self._main_window()
+        return window is not None and find_child(window, "AXButton", screen_elements.CHATS_TAB) is not None
+
+    def raise_if_other_device_dialog_shown(self) -> None:
+        if is_other_device_dialog_shown(running_kakaotalk()):
+            raise other_device_login_error()
 
     def submit_login(self, email: str, password: str) -> bool:
         window = self._main_window()

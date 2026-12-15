@@ -63,8 +63,8 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
 | `attachments`: Photos and files in chats | works | planned |
-| `export`: Export to CSV and Excel | not yet run | planned |
-| `chats`: Chat aliases, name cache and exclude list | not yet run | planned |
+| `export`: Export to CSV and Excel | works | planned |
+| `chats`: Chat aliases, name cache and exclude list | works | planned |
 | `send`: Send text (files: macOS only) to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |

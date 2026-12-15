@@ -19,7 +19,13 @@ from pro_katalk.platform.macos.accessibility import (
     write_attribute,
 )
 from pro_katalk.platform.macos.chat_window import open_chat_window
-from pro_katalk.platform.macos.kakaotalk_application import WINDOW_WAIT_SECONDS, find_main_window, running_kakaotalk
+from pro_katalk.platform.macos.kakaotalk_application import (
+    WINDOW_WAIT_SECONDS,
+    find_main_window,
+    is_other_device_dialog_shown,
+    other_device_login_error,
+    running_kakaotalk,
+)
 
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
@@ -145,6 +151,8 @@ class MacosChatScreenProvider:
         main_window = find_main_window(running)
         chats_tab = main_window and find_child(main_window, "AXButton", screen_elements.CHATS_TAB)
         if chats_tab is None:
+            if is_other_device_dialog_shown(running):
+                raise other_device_login_error()
             raise ProKaTalkError(
                 "chat_list_not_found",
                 "The KakaoTalk chat list is not on screen (logged out or locked)",

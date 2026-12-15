@@ -87,11 +87,19 @@ def log_in() -> CommandResult:
 
 def _log_in_once() -> CommandResult:
     screen = select_login_screen()
+    screen.raise_if_other_device_dialog_shown()
     if not screen.is_login_screen_shown():
-        return CommandResult(is_ok=True, code="login_not_needed", summary="No login screen is shown")
+        if screen.is_chat_list_shown():
+            return CommandResult(is_ok=True, code="login_not_needed", summary="The chat list is shown, so KakaoTalk is logged in")
+        raise ProKaTalkError(
+            "login_state_unknown",
+            "Neither the login screen nor the chat list is shown; nothing was done",
+            ["Wait for KakaoTalk to finish starting, or look at the window, then run again"],
+        )
     email, password = _read_saved_login()
     _record_attempt()
     if not screen.submit_login(email, password):
+        screen.raise_if_other_device_dialog_shown()
         raise ProKaTalkError(
             "login_failed",
             "KakaoTalk did not reach the chat list",

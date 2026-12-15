@@ -21,3 +21,5 @@ UPLOAD_FAILED_TEXTS = ("업로드 실패", "Upload Failed")
 LOGIN_LOGO = "Logo"
 LOGIN_WINDOW_TITLES = ("log in", "로그인")
 LOGIN_BUTTON_TITLES = ("로그인", "Log In", "Login")
+# Dialog "logged in on another device: log it out and log in here?" (Korean text checked; English not seen yet)
+OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인",)

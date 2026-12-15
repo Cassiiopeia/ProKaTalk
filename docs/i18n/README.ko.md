@@ -31,6 +31,8 @@ npx skills add Cassiiopeia/ProKaTalk
 
 Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew install sqlcipher`와 전체 디스크 접근 권한도 필요합니다.
 
+테스트는 CI에서 macOS, Windows, Linux(Python 3.10, 3.13)로 돌립니다. 실제 카카오톡은 사람이 직접 돌려 확인하며, 아래 표에 실제 컴퓨터에서 돌려 본 범위가 나옵니다.
+
 ## 이렇게 말하면 됩니다
 
 | 말 | 에이전트가 실행 |

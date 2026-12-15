@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.9.0  
-**Last updated:** 2026-12-15T12:18:23Z  
+**Current version:** 0.9.1  
+**Last updated:** 2026-12-15T12:30:45Z  
+
+---
+
+## [0.9.1] - 2026-12-15
+
+**PR:** #89  
+
+**Bug fixes**
+- Sending a file works again: the file confirm sheet of the current KakaoTalk has an extra untitled button, which made every `send --file` end in `unexpected_file_dialog`. Checked live in a chat with yourself: a text file, an image and a file with a Korean name with spaces arrived, and so did a long Korean message with emoji and line breaks
+
+**Other**
+- Not part of this release: `send` has no file size check yet (#88)
 
 ---
 

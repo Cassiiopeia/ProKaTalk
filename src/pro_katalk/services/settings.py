@@ -41,6 +41,7 @@ def show_settings() -> CommandResult:
         data={
             "requires_confirmation": send_preferences.requires_confirmation,
             "self_chat_name": send_preferences.self_chat_name,
+            "maximum_file_megabytes": send_preferences.maximum_file_megabytes,
             "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
             "chat_aliases": chat_preferences.chat_id_by_alias,
             "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
@@ -65,6 +66,15 @@ def set_self_chat_name(title: str) -> CommandResult:
     config.setdefault("send", {})["self_chat_name"] = title
     write_config(config)
     return _saved("The title of the user's own chat was saved", {"self_chat_name": title})
+
+
+def set_maximum_file_megabytes(megabytes_text: str) -> CommandResult:
+    if not megabytes_text.isdecimal() or int(megabytes_text) < 1:
+        raise ProKaTalkError("setting_invalid", "The limit is a whole number of megabytes, 1 or more", ["pro-katalk config show"])
+    config = _read_valid_config()
+    config.setdefault("send", {})["maximum_file_megabytes"] = int(megabytes_text)
+    write_config(config)
+    return _saved("The largest file one send may carry was saved", {"maximum_file_megabytes": int(megabytes_text)})
 
 
 def exclude_chat(chat_id_text: str) -> CommandResult:

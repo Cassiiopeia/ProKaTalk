@@ -12,6 +12,7 @@
   "send": {
     "requires_confirmation": true,
     "self_chat_name": "",
+    "maximum_file_megabytes": 300,
     "room_aliases": {}
   }
 }

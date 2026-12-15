@@ -1,14 +1,46 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-15T12:30:45Z",
-    "currentVersion": "0.9.1",
+    "lastUpdated": "2026-12-15T12:47:43Z",
+    "currentVersion": "0.10.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 15
+    "totalReleases": 16
   },
   "releases": [
+    {
+      "version": "0.10.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-15",
+      "pr_number": 94,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Windows file sending can be tried with `pro-katalk config windows-files on` (off by default; not yet run on a real Windows PC, so Windows file sending stays \"unverified\")\n  * `send --file` refuses files above KakaoTalk's limit of 300 MB per file with `file_too_large`; change the limit with `pro-katalk config max-file-size `\n\n* **Bug fixes**\n  * A test that only runs on macOS no longer breaks the Linux and Windows test runs\n\n* **Other**\n  * Tests for the saved-login safety rules (nothing is typed unless the login screen is certain, one attempt per hour)",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Windows file sending can be tried with `pro-katalk config windows-files on` (off by default; not yet run on a real Windows PC, so Windows file sending stays \"unverified\")",
+            "`send --file` refuses files above KakaoTalk's limit of 300 MB per file with `file_too_large`; change the limit with `pro-katalk config max-file-size <megabytes>`"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A test that only runs on macOS no longer breaks the Linux and Windows test runs"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Tests for the saved-login safety rules (nothing is typed unless the login screen is certain, one attempt per hour)"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.9.1",
       "project_type": "python",

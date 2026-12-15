@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.9.1  
-**Last updated:** 2026-12-15T12:30:45Z  
+**Current version:** 0.10.0  
+**Last updated:** 2026-12-15T12:47:43Z  
+
+---
+
+## [0.10.0] - 2026-12-15
+
+**PR:** #94  
+
+**New features**
+- Windows file sending can be tried with `pro-katalk config windows-files on` (off by default; not yet run on a real Windows PC, so Windows file sending stays "unverified")
+- `send --file` refuses files above KakaoTalk's limit of 300 MB per file with `file_too_large`; change the limit with `pro-katalk config max-file-size <megabytes>`
+
+**Bug fixes**
+- A test that only runs on macOS no longer breaks the Linux and Windows test runs
+
+**Other**
+- Tests for the saved-login safety rules (nothing is typed unless the login screen is certain, one attempt per hour)
 
 ---
 

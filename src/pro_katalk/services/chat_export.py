@@ -81,6 +81,12 @@ def export_chat(chat_selector: str, output: str, since: str | None, until: str |
         raise ProKaTalkError("unsupported_format", "The output must end in .csv or .xlsx", ["pro-katalk export --help"])
     if path.exists() and not is_overwrite:
         raise ProKaTalkError("output_exists", "The output file already exists", ["Pick another name or add --force"])
+    if not path.parent.is_dir():
+        raise ProKaTalkError(
+            "output_folder_missing",
+            f"The output folder does not exist: {path.parent}",
+            ["Create the folder or pick another path"],
+        )
     from pro_katalk.core.local_time import parse_time_range
 
     parse_time_range(since, until)

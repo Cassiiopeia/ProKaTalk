@@ -31,6 +31,8 @@ Then ask your agent: *"Set up pro-katalk and tell me what works on this computer
 
 Python 3.10 or newer. Reading the database on macOS also needs `brew install sqlcipher` and Full Disk Access.
 
+The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real KakaoTalk is only driven by hand: the table below says what has run on a real computer.
+
 ## What you can ask
 
 | You say | The agent runs |

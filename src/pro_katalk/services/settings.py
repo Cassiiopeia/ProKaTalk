@@ -91,8 +91,11 @@ def include_chat(chat_id_text: str, confirm_token: str | None) -> CommandResult:
 
 
 def set_chat_alias(name: str, chat_id_text: str) -> CommandResult:
+    cleaned = name.strip()
+    if not cleaned or (cleaned.isascii() and cleaned.isdigit()):
+        raise ProKaTalkError("setting_invalid", "A chat alias cannot be empty or all digits", ["pro-katalk config show"])
     config = _read_valid_config()
-    config.setdefault("chat_aliases", {})[name] = _parse_chat_id(chat_id_text)
+    config.setdefault("chat_aliases", {})[cleaned] = _parse_chat_id(chat_id_text)
     write_config(config)
     return _saved("The chat alias was saved", {"chat_aliases": config["chat_aliases"]})
 

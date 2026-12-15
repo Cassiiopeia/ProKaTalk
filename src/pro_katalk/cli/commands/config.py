@@ -10,6 +10,7 @@ ACTION_VALUES = {
     "show": [],
     "confirmation": ["on|off"],
     "self-chat": ["title"],
+    "max-file-size": ["megabytes"],
     "exclude": ["chat_id"],
     "include": ["chat_id"],
     "chat-alias": ["name", "chat_id"],
@@ -35,6 +36,8 @@ def _run(arguments) -> CommandResult:
         return settings.set_send_confirmation(values[0] == "on", arguments.confirm)
     if action == "self-chat":
         return settings.set_self_chat_name(values[0])
+    if action == "max-file-size":
+        return settings.set_maximum_file_megabytes(values[0])
     if action == "exclude":
         return settings.exclude_chat(values[0])
     if action == "include":

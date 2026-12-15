@@ -94,3 +94,16 @@ def test_turning_on_what_is_on_and_including_what_is_not_excluded():
     assert settings.set_send_confirmation(True, None).code == "setting_saved"
     with pytest.raises(ProKaTalkError, match="not excluded"):
         settings.include_chat("5", None)
+
+
+def test_a_file_over_the_limit_is_refused_before_any_chat_is_opened(home, tmp_path):
+    from pro_katalk.services import message_sending
+
+    big_file = tmp_path / "big.bin"
+    big_file.write_bytes(b"0" * (2 * 1024 * 1024))
+    settings.set_maximum_file_megabytes("1")
+    with pytest.raises(ProKaTalkError) as refused:
+        message_sending.send_message(None, "", [str(big_file)], True)
+    assert refused.value.code == "file_too_large"
+    settings.set_maximum_file_megabytes("3")
+    message_sending._refuse_files_over_limit([str(big_file)], load_send_preferences().maximum_file_megabytes)

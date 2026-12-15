@@ -12,6 +12,8 @@ class ChatPreferences:
     excluded_chat_ids: frozenset[int] = frozenset()
 
 
+# KakaoTalk help for PC: "개당 최대 300MB" per file (https://cs.kakao.com/helps_html/1073209399?locale=ko)
+DEFAULT_MAXIMUM_FILE_MEGABYTES = 300
 ROOM_ALIAS_KEYS = {"title", "should_always_confirm"}
 
 
@@ -25,6 +27,7 @@ class RoomAlias:
 class SendPreferences:
     requires_confirmation: bool = True
     self_chat_name: str = ""
+    maximum_file_megabytes: int = DEFAULT_MAXIMUM_FILE_MEGABYTES
     room_aliases: dict[str, RoomAlias] = field(default_factory=dict)  # keyed by reduce_to_alias_key
 
     def find_room_alias(self, name: str) -> RoomAlias | None:
@@ -58,9 +61,13 @@ def load_send_preferences() -> SendPreferences:
         raise invalid_config()
     requires_confirmation = send_settings.get("requires_confirmation", True)
     self_chat_name = send_settings.get("self_chat_name", "")
-    if not isinstance(requires_confirmation, bool) or not isinstance(self_chat_name, str):
+    maximum_file_megabytes = send_settings.get("maximum_file_megabytes", DEFAULT_MAXIMUM_FILE_MEGABYTES)
+    is_megabytes_valid = isinstance(maximum_file_megabytes, int) and not isinstance(maximum_file_megabytes, bool)
+    if not isinstance(requires_confirmation, bool) or not isinstance(self_chat_name, str) or not is_megabytes_valid:
         raise invalid_config()
-    return SendPreferences(requires_confirmation, self_chat_name, _parse_room_aliases(send_settings.get("room_aliases", {})))
+    return SendPreferences(
+        requires_confirmation, self_chat_name, maximum_file_megabytes, _parse_room_aliases(send_settings.get("room_aliases", {}))
+    )
 
 
 def _parse_room_aliases(entries) -> dict[str, RoomAlias]:

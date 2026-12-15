@@ -128,6 +128,21 @@ def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTa
     )
 
 
+BYTES_PER_MEGABYTE = 1024 * 1024
+
+
+def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> None:
+    """Files above the limit (config max-file-size) are refused before any chat is opened"""
+    too_large = [path for path in file_paths if Path(path).stat().st_size > maximum_megabytes * BYTES_PER_MEGABYTE]
+    if too_large:
+        raise ProKaTalkError(
+            "file_too_large",
+            f"A file is larger than {maximum_megabytes} MB; nothing was sent",
+            ["Send a smaller file, or raise the limit with: pro-katalk config max-file-size <megabytes>"],
+            data={"too_large": too_large, "maximum_megabytes": maximum_megabytes},
+        )
+
+
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
 ) -> CommandResult:
@@ -141,6 +156,7 @@ def send_message(
             "file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths}
         )
     preferences = load_send_preferences()
+    _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
 
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files:

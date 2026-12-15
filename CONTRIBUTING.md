@@ -1,6 +1,8 @@
 # Contributing to ProKaTalk
 
-Thanks for helping out. This guide covers what you need to get a change from idea to merged PR. A Korean version is welcome in `docs/i18n/`.
+[한국어](docs/i18n/CONTRIBUTING.ko.md) | **English**
+
+Thanks for helping out. This guide covers what you need to get a change from idea to merged PR. A Korean version is in [docs/i18n/CONTRIBUTING.ko.md](docs/i18n/CONTRIBUTING.ko.md).
 
 This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). By taking part you agree to it.
 

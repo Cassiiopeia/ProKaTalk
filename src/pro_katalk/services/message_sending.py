@@ -159,11 +159,11 @@ def send_message(
     _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
 
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
-        if resolved_paths and not screen.can_send_files:
+        if resolved_paths and not screen.can_send_files and not preferences.should_try_windows_file_sending:
             raise ProKaTalkError(
-                "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent",
-                    ["Send text only"]
-
+                "files_not_supported_on_windows",
+                "Sending files on Windows is off (not yet run on a real PC); nothing was sent",
+                ["Send text only, or turn it on: pro-katalk config windows-files on"],
             )
         alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
         row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_chat(screen, chat_name, preferences)

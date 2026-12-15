@@ -42,6 +42,7 @@ def show_settings() -> CommandResult:
             "requires_confirmation": send_preferences.requires_confirmation,
             "self_chat_name": send_preferences.self_chat_name,
             "maximum_file_megabytes": send_preferences.maximum_file_megabytes,
+            "should_try_windows_file_sending": send_preferences.should_try_windows_file_sending,
             "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
             "chat_aliases": chat_preferences.chat_id_by_alias,
             "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
@@ -75,6 +76,14 @@ def set_maximum_file_megabytes(megabytes_text: str) -> CommandResult:
     config.setdefault("send", {})["maximum_file_megabytes"] = int(megabytes_text)
     write_config(config)
     return _saved("The largest file one send may carry was saved", {"maximum_file_megabytes": int(megabytes_text)})
+
+
+def set_windows_file_sending(is_on: bool) -> CommandResult:
+    config = _read_valid_config()
+    config.setdefault("send", {})["should_try_windows_file_sending"] = is_on
+    write_config(config)
+    state_text = "on (not yet run on a real PC)" if is_on else "off"
+    return _saved(f"File sending on Windows was turned {state_text}", {"should_try_windows_file_sending": is_on})
 
 
 def exclude_chat(chat_id_text: str) -> CommandResult:

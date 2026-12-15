@@ -2,10 +2,12 @@
 
 import ctypes
 import os
+import struct
 import time
 from ctypes import wintypes
 
 import win32api
+import win32clipboard
 import win32con
 import win32gui
 import win32process
@@ -125,3 +127,30 @@ class Win32Desktop:
         win32api.keybd_event(win32con.VK_RETURN, 0, 0, 0)
         time.sleep(KEY_PRESS_SETTLE_SECONDS)
         win32api.keybd_event(win32con.VK_RETURN, 0, win32con.KEYEVENTF_KEYUP, 0)
+
+    def put_files_on_clipboard(self, file_paths: list[str]) -> None:
+        """The files as Explorer copies them (CF_HDROP): the app treats a paste as a file drop"""
+        # DROPFILES header: file list offset 20, point 0/0, not in client area, wide characters; names end with a double NUL
+        header = struct.pack("<IiiII", 20, 0, 0, 0, 1)
+        names = "".join(path + "\0" for path in file_paths) + "\0"
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardData(win32con.CF_HDROP, header + names.encode("utf-16-le"))
+        finally:
+            win32clipboard.CloseClipboard()
+
+    def press_paste(self) -> None:
+        self._press_key_combination(win32con.VK_CONTROL, ord("V"))
+
+    def press_escape(self) -> None:
+        self._press_key_combination(None, win32con.VK_ESCAPE)
+
+    def _press_key_combination(self, modifier_key: int | None, key: int) -> None:
+        if modifier_key is not None:
+            win32api.keybd_event(modifier_key, 0, 0, 0)
+        win32api.keybd_event(key, 0, 0, 0)
+        time.sleep(KEY_PRESS_SETTLE_SECONDS)
+        win32api.keybd_event(key, 0, win32con.KEYEVENTF_KEYUP, 0)
+        if modifier_key is not None:
+            win32api.keybd_event(modifier_key, 0, win32con.KEYEVENTF_KEYUP, 0)

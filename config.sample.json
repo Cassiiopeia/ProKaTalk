@@ -13,6 +13,7 @@
     "requires_confirmation": true,
     "self_chat_name": "",
     "maximum_file_megabytes": 300,
+    "should_try_windows_file_sending": false,
     "room_aliases": {}
   }
 }

@@ -18,6 +18,8 @@ DEFAULT_CONFIG: dict = {
         "self_chat_name": "",
         # Largest file one send may carry, in MB (KakaoTalk help for PC: 300 MB per file); change with: config max-file-size
         "maximum_file_megabytes": 300,
+        # Windows only: try file sending although it has not run on a real PC yet (config windows-files on|off)
+        "should_try_windows_file_sending": False,
         # What the user calls a room -> {"title": exact room title, "should_always_confirm": false}
         "room_aliases": {},
     },

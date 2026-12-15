@@ -7,6 +7,9 @@ from pro_katalk.platform.windows import screen_elements
 
 FOCUS_WAIT_SECONDS = 3.0
 SEND_WAIT_SECONDS = 5.0
+FILE_DIALOG_WAIT_SECONDS = 5.0
+# A large file keeps uploading after the dialog closes; only the dialog is waited for
+FILE_DIALOG_CLOSE_WAIT_SECONDS = 15.0
 POLL_SECONDS = 0.1
 
 
@@ -96,6 +99,29 @@ class WindowsOpenedChat:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])
 
     def send_files(self, file_paths: list[str]) -> None:
-        raise ProKaTalkError(
-            "files_not_supported_on_windows", "Sending files is not built for Windows yet; nothing was sent", ["Send text only"]
-        )
+        """Opt-in and not yet run on a real PC: files on the clipboard > paste > the app's own send dialog > confirm it."""
+        if not self._is_input_empty():
+            raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+        self.focus_input()
+        self._desktop.put_files_on_clipboard(file_paths)
+        if not self._is_safe_to_type():
+            raise _nothing_sent("chat_input_not_focused", "The message box of this chat lost the keyboard")
+        self._desktop.press_paste()
+        if not _is_true_within(lambda: self._find_file_dialog() is not None, FILE_DIALOG_WAIT_SECONDS):
+            # Escape clears a pasted attachment so it cannot go out with the next text
+            if self._is_safe_to_type():
+                self._desktop.press_escape()
+            raise _nothing_sent("file_dialog_not_found", "KakaoTalk showed no send dialog for the pasted files")
+        dialog_handle = self._find_file_dialog()
+        if self._desktop.foreground_window() != dialog_handle:
+            self._desktop.press_escape()
+            raise _nothing_sent("unexpected_file_dialog", "The file dialog is not in front")
+        self._desktop.press_enter()
+        if not _is_true_within(lambda: self._find_file_dialog() is None, FILE_DIALOG_CLOSE_WAIT_SECONDS):
+            raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
+
+    def _find_file_dialog(self) -> int | None:
+        for handle in self._desktop.list_kakaotalk_windows():
+            if self._desktop.window_title(handle) in screen_elements.FILE_SEND_DIALOG_TITLES:
+                return handle
+        return None

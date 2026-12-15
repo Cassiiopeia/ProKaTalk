@@ -58,6 +58,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | See the settings | `config show` |
 | Sends without asking / asking again | `config confirmation off` / `on` |
 | Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
+| Windows file sending (off by default, not yet run on a real PC) | `config windows-files on` / `off` |
 | Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |
 | A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` |
 | A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |
@@ -133,7 +134,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `accessibility_not_granted` | Follow **Ask the user for a permission** |
 | `self_chat_window_open` | Ask the user to close the window with their own name, then run again |
 | `self_chat_not_found`, `search_box_not_found`, `main_window_hidden`, `search_not_available`, `chat_not_readable` | Nothing was done. Do what `next` says, retry once, then report |
-| `text_not_entered`, `unexpected_file_dialog` | Nothing was sent. Retry once, then report |
+| `text_not_entered`, `unexpected_file_dialog`, `file_dialog_not_found` | Nothing was sent. Retry once, then report |
 | `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
 | `nothing_to_send`, `file_not_found`, `file_too_large`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `output_folder_missing`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required`, `usage_error` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
 | `alias_not_found`, `setting_not_found`, `room_cache_empty` | Nothing has that name or nothing is cached yet. Follow `next` |

@@ -12,7 +12,7 @@ from pro_katalk.core.chat_models import (
     label_message_type,
 )
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.local_time import parse_local_time
+from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
@@ -146,12 +146,13 @@ def _match_chat_names(rows: list[tuple], chat_selector: str) -> list[tuple]:
 
 def _chat_conditions(chat_selector: str, since: str | None, until: str | None, database: ChatDatabase):
     conditions, parameters = ["m.chatId = ?"], [resolve_chat_id(chat_selector, database)]
-    if since:
+    since_time, until_time = parse_time_range(since, until)
+    if since_time is not None:
         conditions.append("m.sentAt >= ?")
-        parameters.append(int(parse_local_time(since).timestamp()))
-    if until:
+        parameters.append(int(since_time.timestamp()))
+    if until_time is not None:
         conditions.append("m.sentAt < ?")
-        parameters.append(int(parse_local_time(until).timestamp()))
+        parameters.append(int(until_time.timestamp()))
     return " AND ".join(conditions), parameters
 
 

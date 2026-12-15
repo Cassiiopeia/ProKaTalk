@@ -8,7 +8,7 @@ from pathlib import Path
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.history_export_parsing import ExportedMessage, parse_history_export
-from pro_katalk.core.local_time import parse_local_time
+from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -60,8 +60,7 @@ def _is_between(message: ExportedMessage, since: datetime | None, until: datetim
 
 def read_history(room_name: str, limit: int, since: str | None, until: str | None = None) -> CommandResult:
     title = _resolve_title(room_name)
-    since_time = parse_local_time(since) if since else None
-    until_time = parse_local_time(until) if until else None
+    since_time, until_time = parse_time_range(since, until)
     export_path = _prepare_folder() / f"history-{time.time_ns()}.txt"
     try:
         with hold_screen_lock(), select_room_archive_provider().connect() as archive:

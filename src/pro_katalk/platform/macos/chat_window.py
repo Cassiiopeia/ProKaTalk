@@ -125,7 +125,8 @@ class MacosOpenedChat:
         texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]
         buttons = children_of(sheet, "AXButton")
         cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
-        send_buttons = [b for b in buttons if b not in cancel_buttons]
+        # Untitled buttons (an extra control in newer KakaoTalk sheets) are not send buttons
+        send_buttons = [b for b in buttons if b not in cancel_buttons and read_attribute(b, "AXTitle")]
         is_file_sheet = any(text in screen_elements.FILE_SHEET_TITLES for text in texts)
         if not is_file_sheet or len(cancel_buttons) != 1 or len(send_buttons) != 1:
             for button in cancel_buttons:

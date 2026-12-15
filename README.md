@@ -62,7 +62,7 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
-| Photos and files in chats | planned | planned |
+| `attachments`: Photos and files in chats | works | planned |
 | `export`: Export to CSV and Excel | works | planned |
 | `chats`: Chat aliases, name cache and exclude list | works | planned |
 | `send`: Send text (files: macOS only) to a verified chat | works | works |

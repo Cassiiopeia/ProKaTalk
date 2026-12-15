@@ -32,7 +32,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("account_recovery", "Find and save the Kakao user id so chats can be read without login", "로그인 없이 읽도록 카카오 사용자 ID 찾아 저장", "recover-account", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("read_messages", "Read a chat's messages, older ones included", "채팅방 메시지 읽기 (과거 메시지 포함)", "read", STATUS_WORKS, STATUS_WORKS),
     _feature("read_chats", "List chats, search, open chats", "채팅방 목록, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),
-    _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "", STATUS_PLANNED, STATUS_PLANNED),
+    _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "attachments", STATUS_WORKS, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list", "채팅방 별칭, 이름 캐시, 제외 목록", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("send", "Send text (files: macOS only) to a verified chat", "검증한 채팅방에 보내기 (파일은 macOS만)", "send", STATUS_WORKS, STATUS_WORKS),

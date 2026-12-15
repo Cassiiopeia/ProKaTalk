@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
-from pro_katalk.platform.macos import chat_window
-from pro_katalk.platform.macos.chat_window import MacosOpenedChat
+import sys
+
+import pytest
+
+# The macOS screen code imports the Accessibility bindings, which exist on macOS only
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="needs the macOS Accessibility bindings")
 
 
 def test_untitled_button_is_not_counted_as_a_send_button(monkeypatch):
+    from pro_katalk.platform.macos import chat_window
+    from pro_katalk.platform.macos.chat_window import MacosOpenedChat
+
     # Sheet observed on a real Mac: cancel, "1개 전송", an untitled button, the "파일 전송" label
     sheet_children = {
         "cancel": ("AXButton", "취소"),

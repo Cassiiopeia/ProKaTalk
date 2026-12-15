@@ -114,3 +114,17 @@ def test_help_marks_exactly_the_commands_missing_on_the_running_system(monkeypat
     for command_name in marked | unmarked:
         line = next(line for line in help_lines if line.strip().split(maxsplit=1)[:1] == [command_name])
         assert (mark in line) == (command_name in marked), command_name
+
+
+def test_subcommand_usage_error_prints_json_envelope_and_exits_two(capsys):
+    import json
+
+    exit_code = main(["read"])
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert payload["ok"] is False
+    assert payload["code"] == "usage_error"
+    assert "required" in payload["summary"]
+    assert payload["next"] and "pro-katalk read" in payload["next"][0]

@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from importlib.metadata import PackageNotFoundError, version
+from typing import NoReturn
 
 from pro_katalk.cli.command_discovery import discover_commands
 from pro_katalk.core.command_result import EXIT_CODE_USAGE_ERROR, CommandResult
@@ -31,10 +32,22 @@ def _help_summary(command, platform_name: str) -> str:
     return command.summary
 
 
+class _UsageError(Exception):
+    def __init__(self, message: str, usage: str) -> None:
+        super().__init__(message)
+        self.message = message
+        self.usage = usage
+
+
+class _JsonArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        raise _UsageError(message, self.format_usage().strip())
+
+
 def _build_parser(available_commands) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=PACKAGE_NAME, description="Read and drive the KakaoTalk desktop app")
+    parser = _JsonArgumentParser(prog=PACKAGE_NAME, description="Read and drive the KakaoTalk desktop app")
     parser.add_argument("--version", action="version", version=f"{PACKAGE_NAME} {_installed_version()}")
-    subparsers = parser.add_subparsers(dest="command_name", required=True)
+    subparsers = parser.add_subparsers(dest="command_name", required=True, parser_class=_JsonArgumentParser)
     platform_name = current_platform_name()
     for command in available_commands.values():
         command_parser = subparsers.add_parser(command.name, help=_help_summary(command, platform_name))
@@ -56,18 +69,26 @@ def _run_command(command, arguments: argparse.Namespace) -> CommandResult:
         ).to_command_result()
 
 
+def _write_result(result: CommandResult) -> None:
+    # ensure_ascii=False keeps Korean chat and room names readable for people and agents
+    # A piped Windows console defaults to a legacy code page that cannot hold emoji
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.write(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2) + "\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     available_commands = discover_commands()
     parser = _build_parser(available_commands)
     try:
         arguments = parser.parse_args(argv)
+    except _UsageError as usage_error:
+        result = ProKaTalkError("usage_error", usage_error.message, [usage_error.usage]).to_command_result()
+        _write_result(result)
+        return EXIT_CODE_USAGE_ERROR
     except SystemExit as usage_exit:
         return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
     result = _run_command(available_commands[arguments.command_name], arguments)
-    # ensure_ascii=False keeps Korean chat and room names readable for people and agents
-    # A piped Windows console defaults to a legacy code page that cannot hold emoji
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stdout.write(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2) + "\n")
+    _write_result(result)
     return result.exit_code
 
 

@@ -31,14 +31,16 @@ SELECT r.chatId, r.linkId, r.directChatMemberUserId, r.activeMembersCount, r.cou
                 nullif(u.displayName, ''), nullif(u.nickName, '')) AS room_name
 FROM NTChatRoom r
 LEFT JOIN NTOpenLink l ON l.linkId = r.linkId AND r.linkId != 0
-LEFT JOIN NTUser u ON u.userId = r.directChatMemberUserId AND r.directChatMemberUserId != 0
+LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = r.directChatMemberUserId)
+    AND r.directChatMemberUserId != 0
 """
+# One NTUser row per userId (a user can have several rows: a join on userId alone repeats every message)
 # Sender name: friend nickname > display name > nickname
 MESSAGE_SQL = """
 SELECT m.chatId, m.logId, m.authorId, m.type, m.message, m.sentAt,
        coalesce(nullif(u.friendNickName, ''), nullif(u.displayName, ''), nullif(u.nickName, '')) AS sender_name
 FROM NTChatMessage m
-LEFT JOIN NTUser u ON u.userId = m.authorId
+LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = m.authorId)
 """
 
 

@@ -81,6 +81,9 @@ def export_chat(chat_selector: str, output: str, since: str | None, until: str |
         raise ProKaTalkError("unsupported_format", "The output must end in .csv or .xlsx", ["pro-katalk export --help"])
     if path.exists() and not is_overwrite:
         raise ProKaTalkError("output_exists", "The output file already exists", ["Pick another name or add --force"])
+    from pro_katalk.core.local_time import parse_time_range
+
+    parse_time_range(since, until)
     messages = stream_messages(chat_selector, since, until)
     count = _write_then_replace(path, writer, messages)
     return CommandResult(

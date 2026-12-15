@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.pro_katalk_paths import resolve_config_folder
@@ -39,3 +41,29 @@ def write_config(config: dict) -> None:
     temporary_path = folder / f"{CONFIG_FILE_NAME}.new"
     temporary_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(temporary_path, folder / CONFIG_FILE_NAME)
+
+
+def back_up_config() -> Path | None:
+    """Keep the original bytes, even if the current settings cannot be parsed."""
+    config_path = resolve_config_folder() / CONFIG_FILE_NAME
+    try:
+        source = config_path.open("rb")
+    except FileNotFoundError:
+        return None
+    with source:
+        number = 1
+        while True:
+            suffix = ".previous" if number == 1 else f".previous-{number}"
+            backup_path = config_path.with_name(config_path.name + suffix)
+            try:
+                descriptor = os.open(backup_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                number += 1
+                continue
+            try:
+                with os.fdopen(descriptor, "wb") as backup:
+                    shutil.copyfileobj(source, backup)
+            except BaseException:
+                backup_path.unlink()
+                raise
+            return backup_path

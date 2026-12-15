@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 DATE_LINE = re.compile(r"^-{5,} (\d{4})년 (\d{1,2})월 (\d{1,2})일.*-{5,}$")
 MESSAGE_LINE = re.compile(r"^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] ?(.*)$")
-NOTICE_LINE = re.compile(r"(님이 들어왔습니다|님이 나갔습니다|초대했습니다|내보냈습니다)\.$")
+NOTICE_LINE = re.compile(r"^.+님이 (?:들어왔습니다|나갔습니다|.+님을 (?:초대했습니다|내보냈습니다))\.$")
 
 
 @dataclass

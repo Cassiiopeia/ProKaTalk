@@ -132,7 +132,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `self_chat_not_found`, `search_box_not_found`, `main_window_hidden`, `search_not_available`, `chat_not_readable` | Nothing was done. Do what `next` says, retry once, then report |
 | `text_not_entered`, `unexpected_file_dialog` | Nothing was sent. Retry once, then report |
 | `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
-| `nothing_to_send`, `file_not_found`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
+| `nothing_to_send`, `file_not_found`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `output_folder_missing`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
 | `alias_not_found`, `setting_not_found`, `room_cache_empty` | Nothing has that name or nothing is cached yet. Follow `next` |
 | `history_export_failed`, `media_not_available`, `media_not_saved` | Retry once with the PC left alone; an old file may have expired. Then report |
 | `history_format_unknown`, `download_asks_for_a_folder` | Tell the user what `next` says |

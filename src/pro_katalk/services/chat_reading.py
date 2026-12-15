@@ -27,7 +27,8 @@ AMBIGUOUS_CHAT_CANDIDATE_LIMIT = 10
 # Member names shown for a group without a title
 UNTITLED_GROUP_NAME_LIMIT = 4
 
-# Room name: own title > open chat link name > the other person's name (direct chats); untitled groups get their member names later
+# Room name: own title > open chat link name > the other person's name (direct chats)
+# Untitled groups are named after their members in _member_names_label
 CHAT_SUMMARY_SQL = """
 SELECT r.chatId, r.linkId, r.directChatMemberUserId, r.activeMembersCount, r.countOfNewMessage,
        r.lastUpdatedAt,

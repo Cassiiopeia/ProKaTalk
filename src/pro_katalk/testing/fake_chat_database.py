@@ -6,7 +6,9 @@ from pro_katalk.platform.chat_database_provider import ChatDatabase
 
 OWN_USER_ID = 1
 SCHEMA = """
-CREATE TABLE NTChatRoom (chatId, linkId, directChatMemberUserId, activeMembersCount, countOfNewMessage, lastUpdatedAt, chatName, displayMemberIds);
+CREATE TABLE NTChatRoom (
+    chatId, linkId, directChatMemberUserId, activeMembersCount, countOfNewMessage, lastUpdatedAt, chatName, displayMemberIds
+);
 CREATE TABLE NTOpenLink (linkId, linkName);
 CREATE TABLE NTUser (userId, friendNickName, displayName, nickName);
 CREATE TABLE NTChatMessage (chatId, logId, authorId, type, message, sentAt);

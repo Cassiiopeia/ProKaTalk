@@ -1,5 +1,7 @@
 """Read-only chat queries: list chats, read one chat's messages, search messages across chats."""
 
+import plistlib
+
 from pro_katalk.core.chat_models import (
     CHAT_KIND_DIRECT,
     CHAT_KIND_GROUP,
@@ -22,13 +24,17 @@ DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
 SEARCH_LIKE_ESCAPE_CHARACTER = "\\"
 AMBIGUOUS_CHAT_CANDIDATE_LIMIT = 10
+# Member names shown for a group without a title
+UNTITLED_GROUP_NAME_LIMIT = 4
 
 # Room name: own title > open chat link name > the other person's name (direct chats)
+# Untitled groups are named after their members in _member_names_label
 CHAT_SUMMARY_SQL = """
 SELECT r.chatId, r.linkId, r.directChatMemberUserId, r.activeMembersCount, r.countOfNewMessage,
        r.lastUpdatedAt,
        coalesce(nullif(r.chatName, ''), nullif(l.linkName, ''), nullif(u.friendNickName, ''),
-                nullif(u.displayName, ''), nullif(u.nickName, '')) AS room_name
+                nullif(u.displayName, ''), nullif(u.nickName, '')) AS room_name,
+       r.displayMemberIds
 FROM NTChatRoom r
 LEFT JOIN NTOpenLink l ON l.linkId = r.linkId AND r.linkId != 0
 LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = r.directChatMemberUserId)
@@ -62,11 +68,40 @@ def exclusion_condition(column_name: str) -> tuple[str, list[int]]:
     return f"{column_name} NOT IN ({', '.join('?' * len(excluded_chat_ids))})", excluded_chat_ids
 
 
-def _to_chat_summary(row: tuple) -> ChatSummary:
-    chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at, room_name = row
+def _member_names_label(database: ChatDatabase, member_ids_plist: bytes | None) -> str | None:
+    """Names of the shown members of an untitled group, as the app lists them (own name left out)"""
+    if not member_ids_plist:
+        return None
+    try:
+        member_ids = [member_id for member_id in plistlib.loads(member_ids_plist) if isinstance(member_id, int)]
+    except (plistlib.InvalidFileException, ValueError, TypeError):
+        return None
+    names = []
+    for member_id in member_ids:
+        if member_id == database.own_user_id:
+            continue
+        found = database.connection.execute(
+            "SELECT coalesce(nullif(friendNickName, ''), nullif(displayName, ''), nullif(nickName, '')) "
+            "FROM NTUser WHERE userId = ?",
+            (member_id,),
+        ).fetchone()
+        if found and found[0]:
+            names.append(found[0])
+    if not names:
+        return None
+    shown_names = names[:UNTITLED_GROUP_NAME_LIMIT]
+    hidden_count = len(names) - len(shown_names)
+    return ", ".join(shown_names) + (f" +{hidden_count}" if hidden_count else "")
+
+
+def _to_chat_summary(row: tuple, database: ChatDatabase) -> ChatSummary:
+    chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at, room_name, member_ids = row
+    kind = _classify_chat_kind(link_id or 0, direct_member_user_id or 0)
+    if not room_name and kind == CHAT_KIND_GROUP:
+        room_name = _member_names_label(database, member_ids)
     return ChatSummary(
         chat_id=chat_id,
-        kind=_classify_chat_kind(link_id or 0, direct_member_user_id or 0),
+        kind=kind,
         name=room_name or UNNAMED_CHAT_NAME,
         member_count=member_count or 0,
         unread_count=unread_count or 0,
@@ -100,7 +135,7 @@ def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = 
         f"{CHAT_SUMMARY_SQL} WHERE {condition} ORDER BY r.lastUpdatedAt DESC LIMIT ?",
         (*excluded_parameters, _sqlite_limit(limit)),
     ).fetchall()
-    return [_to_chat_summary(row) for row in rows]
+    return [_to_chat_summary(row, database) for row in rows]
 
 
 def _escape_like_pattern(text: str) -> str:
@@ -187,10 +222,8 @@ def read_chat(
     database = _open_chat_database()
     condition, parameters = _chat_conditions(chat_selector, since, until, database)
     total = database.connection.execute(f"SELECT count(*) FROM NTChatMessage m WHERE {condition}", parameters).fetchone()[0]
-    row = database.connection.execute(
-        f"SELECT room_name FROM ({CHAT_SUMMARY_SQL}) WHERE chatId = ?", parameters[:1]
-    ).fetchone()
-    name = (row[0] if row else None) or UNNAMED_CHAT_NAME
+    row = database.connection.execute(f"{CHAT_SUMMARY_SQL} WHERE r.chatId = ?", parameters[:1]).fetchone()
+    name = _to_chat_summary(row, database).name if row else UNNAMED_CHAT_NAME
     return name, _newest_messages(database, condition, parameters, limit), total
 
 

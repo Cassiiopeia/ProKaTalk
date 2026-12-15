@@ -25,7 +25,7 @@ Then ask your agent: *"Set up pro-katalk and tell me what works on this computer
 | I want to... | Run this |
 |---|---|
 | Give my agent the skill (Claude Code, Codex, Cursor and others) | `npx skills add Cassiiopeia/ProKaTalk` |
-| Install only the command line tool | `pipx install pro-katalk` (or `pip install pro-katalk`) |
+| Install only the command line tool | `npm install -g pro-katalk`, or `pipx install pro-katalk` (or `pip install pro-katalk`) |
 | Check this computer (read-only) | `pro-katalk doctor` |
 | See what works on each system | `pro-katalk features` |
 

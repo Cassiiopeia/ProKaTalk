@@ -1,16 +1,29 @@
-"""attachments: list a chat's photos and files with size and expiry. Reads the local database; downloads nothing."""
+"""attachments: list a chat's photos and files with size and expiry, or download one. Reads the local database; no app login."""
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.services.attachment_download import download_attachment
 from pro_katalk.services.attachment_listing import DEFAULT_ATTACHMENT_LIMIT, list_attachments
 
 
 def _add_arguments(parser) -> None:
     parser.add_argument("chat", help="chat id, alias or name part")
+    parser.add_argument("--save", type=int, metavar="LOG_ID", help="download this message's photo or file (log_id from the list)")
+    parser.add_argument("--item", type=int, default=1, help="which photo of a multi-photo message, counting from 1")
+    parser.add_argument("--to", help="folder for the download (needed with --save; it is created, nothing is overwritten)")
     parser.add_argument("--limit", type=int, default=DEFAULT_ATTACHMENT_LIMIT, help="newest N attachments; 0 for all")
 
 
 def _run(arguments) -> CommandResult:
+    if arguments.save is not None:
+        if not arguments.to:
+            raise ProKaTalkError(
+                "destination_missing",
+                "Say where to save with --to <folder>",
+                ["pro-katalk attachments <chat> --save <log_id> --to <folder>"],
+            )
+        return download_attachment(arguments.chat, arguments.save, arguments.item, arguments.to)
     entries = list_attachments(arguments.chat, arguments.limit)
     expired_count = sum(1 for entry in entries if entry["is_expired"])
     return CommandResult(
@@ -18,7 +31,7 @@ def _run(arguments) -> CommandResult:
         code="attachments_listed",
         summary=f"{len(entries)} attachment(s), newest first; {expired_count} expired",
         data={"attachments": entries},
-        hints=["A link expires about 14 days after sending (is_expired); downloading is not built on macOS yet"],
+        hints=["A link expires about 14 days after sending (is_expired); download one with --save <log_id> --to <folder>"],
     )
 
 

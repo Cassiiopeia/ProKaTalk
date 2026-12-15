@@ -13,7 +13,7 @@ def _database_with_a_user_of_two_rows() -> ChatDatabase:
         """
         INSERT INTO NTUser VALUES (7, 'Sam', 'Sam', 'Sam'), (7, 'Sam', 'Sam', 'Sam');
         INSERT INTO NTChatRoom VALUES (30, 0, 7, 2, 0, 300, '', NULL);
-        INSERT INTO NTChatMessage VALUES (30, 5, 7, 1, 'once', 300);
+        INSERT INTO NTChatMessage VALUES (30, 5, 7, 1, 'once', 300, NULL);
         """
     )
     return database

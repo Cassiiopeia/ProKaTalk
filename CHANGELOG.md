@@ -1,7 +1,31 @@
 # Changelog
 
-**Current version:** 0.7.0  
-**Last updated:** 2026-12-13T15:50:17Z  
+**Current version:** 0.8.0  
+**Last updated:** 2026-12-15T10:53:23Z  
+
+---
+
+## [0.8.0] - 2026-12-15
+
+**PR:** #76  
+
+**New features**
+- Install the command line tool from npm with `npm install -g pro-katalk`
+- Contributors can claim an issue by commenting `/assign`
+
+**Bug fixes**
+- A mistyped command now prints a JSON usage error and exits with code 2
+- `--since` and `--until` accept the same date forms on every Python version and are checked early
+- `config chat-alias` rejects an empty or all-digit alias name
+- Windows history parsing no longer drops lines after a line that looks like an invite notice
+- `chats` and `search` honor a zero or negative limit
+
+**Documentation**
+- Korean CONTRIBUTING guide and an npm line in the install tables
+
+**Other**
+- The source package carries only what it needs
+- The issue helper comment follows the language of the issue
 
 ---
 

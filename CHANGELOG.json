@@ -1,14 +1,57 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-13T15:50:17Z",
-    "currentVersion": "0.7.0",
+    "lastUpdated": "2026-12-15T10:53:23Z",
+    "currentVersion": "0.8.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 12
+    "totalReleases": 13
   },
   "releases": [
+    {
+      "version": "0.8.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-15",
+      "pr_number": 76,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Install the command line tool from npm with `npm install -g pro-katalk`\n  * Contributors can claim an issue by commenting `/assign`\n\n* **Bug fixes**\n  * A mistyped command now prints a JSON usage error and exits with code 2\n  * `--since` and `--until` accept the same date forms on every Python version and are checked early\n  * `config chat-alias` rejects an empty or all-digit alias name\n  * Windows history parsing no longer drops lines after a line that looks like an invite notice\n  * `chats` and `search` honor a zero or negative limit\n\n* **Documentation**\n  * Korean CONTRIBUTING guide and an npm line in the install tables\n\n* **Other**\n  * The source package carries only what it needs\n  * The issue helper comment follows the language of the issue\n\nThanks to Bernardo Araújo Iannini and Ibhan Mukherjee for the fixes in this release.",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Install the command line tool from npm with `npm install -g pro-katalk`",
+            "Contributors can claim an issue by commenting `/assign`"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A mistyped command now prints a JSON usage error and exits with code 2",
+            "`--since` and `--until` accept the same date forms on every Python version and are checked early",
+            "`config chat-alias` rejects an empty or all-digit alias name",
+            "Windows history parsing no longer drops lines after a line that looks like an invite notice",
+            "`chats` and `search` honor a zero or negative limit"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Korean CONTRIBUTING guide and an npm line in the install tables"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "The source package carries only what it needs",
+            "The issue helper comment follows the language of the issue"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.7.0",
       "project_type": "python",

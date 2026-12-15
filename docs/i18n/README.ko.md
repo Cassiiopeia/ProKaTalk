@@ -25,7 +25,7 @@ npx skills add Cassiiopeia/ProKaTalk
 | 하고 싶은 것 | 실행 |
 |---|---|
 | 에이전트에 스킬 넣기 (Claude Code, Codex, Cursor 등) | `npx skills add Cassiiopeia/ProKaTalk` |
-| 명령줄 도구만 설치 | `pipx install pro-katalk` (또는 `pip install pro-katalk`) |
+| 명령줄 도구만 설치 | `npm install -g pro-katalk`, 또는 `pipx install pro-katalk` (또는 `pip install pro-katalk`) |
 | 이 컴퓨터 점검 (읽기 전용) | `pro-katalk doctor` |
 | OS별로 되는 기능 보기 | `pro-katalk features` |
 

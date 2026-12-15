@@ -31,6 +31,8 @@ Then ask your agent: *"Set up pro-katalk and tell me what works on this computer
 
 Python 3.10 or newer. Reading the database on macOS also needs `brew install sqlcipher` and Full Disk Access.
 
+The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real KakaoTalk is only driven by hand: the table below says what has run on a real computer.
+
 ## What you can ask
 
 | You say | The agent runs |
@@ -62,9 +64,9 @@ Python 3.10 or newer. Reading the database on macOS also needs `brew install sql
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
-| Photos and files in chats | planned | planned |
-| `export`: Export to CSV and Excel | not yet run | planned |
-| `chats`: Chat aliases, name cache and exclude list | not yet run | planned |
+| `attachments`: Photos and files in chats | works | planned |
+| `export`: Export to CSV and Excel | works | planned |
+| `chats`: Chat aliases, name cache and exclude list | works | planned |
 | `send`: Send text (files: macOS only) to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |
@@ -96,4 +98,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE).
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.8.0 (2026-12-15)
+## Latest version : v0.9.0 (2026-12-15)

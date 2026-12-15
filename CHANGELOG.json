@@ -1,14 +1,55 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-15T10:53:23Z",
-    "currentVersion": "0.8.0",
+    "lastUpdated": "2026-12-15T12:18:23Z",
+    "currentVersion": "0.9.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 13
+    "totalReleases": 14
   },
   "releases": [
+    {
+      "version": "0.9.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-15",
+      "pr_number": 87,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * `pro-katalk attachments ` lists a chat's photos and files with size and expiry on macOS (downloading on macOS is not built yet)\n  * Untitled group chats are named after their members: 141 of 874 had no name, now 34\n\n* **Bug fixes**\n  * Export, read and search no longer repeat messages when a user has several rows in the local user table: one chat with 22,026 messages exported 80,396 rows. Please re-export anything made with 0.8.0\n  * Export to a missing folder answers `output_folder_missing` instead of `unexpected_error` (thanks @iannini25)\n  * When KakaoTalk asks to log the other device out, commands answer `other_device_login_dialog` and press nothing; `login_not_needed` is answered only when the chat list is really shown\n\n* **Documentation**\n  * `export` and the chat alias and exclude list are marked as working on macOS after a real run\n  * README first-contact fixes from the open-source check\n\n* **Other**\n  * Check of the send path: compared with v0.8.0, the only change near sending is inside `MacosChatScreenProvider.connect()`, in the branch that runs when the chat list is not on screen (a more specific error code). Typing, the target check and the file sheet are unchanged. The file-send fix (#34) follows in its own release after a real check in a chat with yourself.",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "`pro-katalk attachments <chat>` lists a chat's photos and files with size and expiry on macOS (downloading on macOS is not built yet)",
+            "Untitled group chats are named after their members: 141 of 874 had no name, now 34"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Export, read and search no longer repeat messages when a user has several rows in the local user table: one chat with 22,026 messages exported 80,396 rows. Please re-export anything made with 0.8.0",
+            "Export to a missing folder answers `output_folder_missing` instead of `unexpected_error` (thanks @iannini25)",
+            "When KakaoTalk asks to log the other device out, commands answer `other_device_login_dialog` and press nothing; `login_not_needed` is answered only when the chat list is really shown"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "`export` and the chat alias and exclude list are marked as working on macOS after a real run",
+            "README first-contact fixes from the open-source check"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Check of the send path: compared with v0.8.0, the only change near sending is inside `MacosChatScreenProvider.connect()`, in the branch that runs when the chat list is not on screen (a more specific error code). Typing, the target check and the file sheet are unchanged. The file-send fix (#34) follows in its own release after a real check in a chat with yourself."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.8.0",
       "project_type": "python",

@@ -8,6 +8,14 @@ class LoginScreen(Protocol):
         """True only when the login screen is certain: logging in elsewhere signs other devices out."""
         ...
 
+    def is_chat_list_shown(self) -> bool:
+        """True when the chat list is on screen, so the app is logged in."""
+        ...
+
+    def raise_if_other_device_dialog_shown(self) -> None:
+        """Raises other_device_login_dialog when the app asks to log the other device out."""
+        ...
+
     def submit_login(self, email: str, password: str) -> bool:
         """One attempt; True when the chat list appeared."""
         ...

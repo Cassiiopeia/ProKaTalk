@@ -6,10 +6,11 @@ import AppKit
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.macos import screen_elements
-from pro_katalk.platform.macos.accessibility import application_element, read_attribute, wait_until
+from pro_katalk.platform.macos.accessibility import application_element, children_of, read_attribute, wait_until
 from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
 
 WINDOW_WAIT_SECONDS = 5.0
+DIALOG_SEARCH_DEPTH = 4
 
 
 def running_kakaotalk():
@@ -17,6 +18,28 @@ def running_kakaotalk():
     if not applications:
         raise ProKaTalkError("app_not_running", "KakaoTalk is not running", ["Open KakaoTalk, log in, then run again"])
     return applications[0]
+
+
+def is_other_device_dialog_shown(running_application) -> bool:
+    """Any KakaoTalk window or sheet that carries the other-device login question (read only, nothing is pressed)"""
+    application = application_element(running_application.processIdentifier())
+
+    def has_question(element, depth: int) -> bool:
+        text = read_attribute(element, "AXValue") or read_attribute(element, "AXTitle") or ""
+        if isinstance(text, str) and any(known in text for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
+            return True
+        return depth > 0 and any(has_question(child, depth - 1) for child in children_of(element))
+
+    return any(has_question(window, DIALOG_SEARCH_DEPTH) for window in read_attribute(application, "AXWindows") or [])
+
+
+def other_device_login_error() -> ProKaTalkError:
+    """Confirming the question logs the other device out, so only the user decides"""
+    return ProKaTalkError(
+        "other_device_login_dialog",
+        "KakaoTalk asks whether to log out the other device and log in here; nothing was done",
+        ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+    )
 
 
 def find_main_window(running_application):

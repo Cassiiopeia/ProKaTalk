@@ -111,6 +111,8 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
 | `app_locked_or_logged_out` | Ask the user to log in to KakaoTalk or unlock it, then run again. Nothing was typed |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
+| `other_device_login_dialog` | KakaoTalk asks to log the other device out. Confirming signs that device out: ask the user, never press it yourself |
+| `login_state_unknown` | Neither login screen nor chat list is shown. Wait, then run again once |
 | `login_failed`, `login_form_not_found`, `login_button_disabled` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
 | `login_attempted_recently` | Stop. One attempt per hour protects the account |
 | `kakaotalk_folder_blocked` | Full Disk Access is off: follow **Ask the user for a permission**. Sending still works meanwhile |

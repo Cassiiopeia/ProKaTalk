@@ -1,7 +1,22 @@
 # Changelog
 
-**Current version:** 0.10.0  
-**Last updated:** 2026-12-15T12:47:43Z  
+**Current version:** 0.11.0  
+**Last updated:** 2026-12-15T13:01:09Z  
+
+---
+
+## [0.11.0] - 2026-12-15
+
+**PR:** #97  
+
+**New features**
+- Download one photo or file of a chat on macOS: `attachments <chat> --save <log_id> --to <folder>` (KakaoTalk hosts only, never overwrites, same size limit as sending)
+
+**Bug fixes**
+- The other-device login dialog is also recognised in English and Japanese
+
+**Other**
+- Windows attachment download stays planned; the send path was not touched in this release
 
 ---
 

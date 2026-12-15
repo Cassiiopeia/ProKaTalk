@@ -1,14 +1,45 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-15T12:47:43Z",
-    "currentVersion": "0.10.0",
+    "lastUpdated": "2026-12-15T13:01:09Z",
+    "currentVersion": "0.11.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 16
+    "totalReleases": 17
   },
   "releases": [
+    {
+      "version": "0.11.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-15",
+      "pr_number": 97,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Download one photo or file of a chat on macOS: `attachments  --save  --to ` (KakaoTalk hosts only, never overwrites, same size limit as sending)\n\n* **Bug fixes**\n  * The other-device login dialog is also recognised in English and Japanese\n\n* **Other**\n  * Windows attachment download stays planned; the send path was not touched in this release",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Download one photo or file of a chat on macOS: `attachments <chat> --save <log_id> --to <folder>` (KakaoTalk hosts only, never overwrites, same size limit as sending)"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "The other-device login dialog is also recognised in English and Japanese"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Windows attachment download stays planned; the send path was not touched in this release"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.10.0",
       "project_type": "python",

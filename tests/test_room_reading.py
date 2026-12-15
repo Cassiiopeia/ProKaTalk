@@ -127,3 +127,21 @@ def test_nothing_is_typed_on_the_login_or_lock_screen():
     with pytest.raises(ProKaTalkError, match="login or lock screen"):
         open_room(desktop, "Team")
     assert not any(desktop.texts.values())
+
+
+def test_line_ending_like_invite_notice_stays_in_message():
+    from pro_katalk.core.history_export_parsing import parse_history_export
+
+    content = (
+        "--------------- 2026년 1월 2일 금요일 ---------------\n"
+        "[Alice] [오후 3:00] Notice for the team\n"
+        "Yesterday I sent Bob님을 초대했습니다.\n"
+        "Please say hello\n"
+        "[Bob] [오후 3:01] hi\n"
+    )
+    messages = parse_history_export(content)
+    assert len(messages) == 2
+    assert messages[0].sender == "Alice"
+    assert messages[0].text == "Notice for the team\nYesterday I sent Bob님을 초대했습니다.\nPlease say hello"
+    assert messages[1].sender == "Bob"
+    assert messages[1].text == "hi"

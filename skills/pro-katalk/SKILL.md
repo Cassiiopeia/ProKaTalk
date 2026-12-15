@@ -136,7 +136,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `self_chat_not_found`, `search_box_not_found`, `main_window_hidden`, `search_not_available`, `chat_not_readable` | Nothing was done. Do what `next` says, retry once, then report |
 | `text_not_entered`, `unexpected_file_dialog`, `file_dialog_not_found` | Nothing was sent. Retry once, then report |
 | `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
-| `nothing_to_send`, `file_not_found`, `file_too_large`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `output_folder_missing`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required`, `usage_error` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
+| `nothing_to_send`, `file_not_found`, `file_too_large`, `attachment_expired` (link older than about 14 days, cannot be downloaded any more), `attachment_host_refused`, `attachment_not_found`, `attachment_item_missing`, `attachment_incomplete`, `attachment_download_failed` (run it again), `destination_missing`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `output_folder_missing`, `media_point_outside`, `setting_invalid`, `login_incomplete`, `terminal_required`, `usage_error` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
 | `alias_not_found`, `setting_not_found`, `room_cache_empty` | Nothing has that name or nothing is cached yet. Follow `next` |
 | `history_export_failed`, `media_not_available`, `media_not_saved` | Retry once with the PC left alone; an old file may have expired. Then report |
 | `history_format_unknown`, `download_asks_for_a_folder` | Tell the user what `next` says |
@@ -159,4 +159,5 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Send only when the user asked, to the room they named.
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
-- Not available yet: downloading attachments from chats; on Windows everything except text into an open chat.
+- Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
+- Not available yet: attachment download on Windows; on Windows everything except text into an open chat.

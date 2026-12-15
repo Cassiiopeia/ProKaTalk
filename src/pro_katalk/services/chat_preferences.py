@@ -46,11 +46,16 @@ def load_chat_preferences() -> ChatPreferences:
     return ChatPreferences(aliases, frozenset(_parse_chat_id(chat_id) for chat_id in excluded_entries))
 
 
+def is_chat_id_text(text: str) -> bool:
+    """Whole-number text only: no sign, spaces, underscores or look-alike digits such as '²'"""
+    return text.isdecimal()
+
+
 def _parse_chat_id(value) -> int:
     """A whole number, also written as text; anything int() would round or reinterpret is refused."""
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    if isinstance(value, str) and value.isdecimal():
+    if isinstance(value, str) and is_chat_id_text(value):
         return int(value)
     raise invalid_config()
 

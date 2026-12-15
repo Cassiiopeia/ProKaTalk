@@ -14,11 +14,18 @@ class FakeWindowsDesktop:
         self.foreground = 0
         self.focused = 0
         self.can_take_foreground = True
+        # Files: what is on the clipboard, whether a paste opens the send dialog (a window titled like the app's), what was sent
+        self.clipboard_files: list[str] = []
+        self.opens_file_dialog_on_paste = True
+        self.file_dialog_handle = 0
+        self.sent_files: list[tuple[str, list[str]]] = []
 
     def list_kakaotalk_windows(self) -> list[int]:
         return list(self.titles)
 
     def list_child_controls(self, window_handle: int, class_name: str) -> list[int]:
+        if window_handle == self.file_dialog_handle:
+            return []
         return [window_handle + INPUT_HANDLE_OFFSET]
 
     def window_class(self, window_handle: int) -> str:
@@ -43,6 +50,29 @@ class FakeWindowsDesktop:
     def set_control_text(self, control_handle: int, text: str) -> None:
         self.texts[control_handle] = text
 
+    def put_files_on_clipboard(self, file_paths: list[str]) -> None:
+        self.clipboard_files = list(file_paths)
+
+    def press_paste(self) -> None:
+        if self.opens_file_dialog_on_paste and self.clipboard_files:
+            self.file_dialog_handle = max(self.titles) + 1
+            self.titles[self.file_dialog_handle] = screen_elements.FILE_SEND_DIALOG_TITLES[0]
+            self.chat_of_dialog = self.foreground
+            self.foreground = self.file_dialog_handle
+
+    def press_escape(self) -> None:
+        self._close_file_dialog()
+
+    def _close_file_dialog(self) -> None:
+        if self.file_dialog_handle:
+            self.foreground = self.chat_of_dialog
+            del self.titles[self.file_dialog_handle]
+            self.file_dialog_handle = 0
+
     def press_enter(self) -> None:
+        if self.file_dialog_handle and self.foreground == self.file_dialog_handle:
+            self.sent_files.append((self.titles[self.chat_of_dialog], list(self.clipboard_files)))
+            self._close_file_dialog()
+            return
         self.sent.append((self.titles[self.foreground], self.texts[self.focused]))
         self.texts[self.focused] = ""

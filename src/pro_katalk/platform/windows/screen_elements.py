@@ -15,6 +15,8 @@ CHAT_TAB_POINT = (33, 118)
 LIST_CONTROL_CLASS_NAME = "EVA_VH_ListControl_Dblclk"
 # Height of one search result, at 100% scale
 SEARCH_RESULT_HEIGHT = 72
+# File send confirm window after a file is pasted into the message box (title NOT seen on a real PC yet)
+FILE_SEND_DIALOG_TITLES = ("파일 전송", "Send File")
 # The chat room drawer (photos, videos, files)
 DRAWER_WINDOW_TITLE = "채팅방 서랍"
 # Left of this is the drawer's list of other rooms, which is never captured

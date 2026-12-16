@@ -5,7 +5,7 @@ import copy
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
+from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
 from pro_katalk.services.safety_loosening import check_loosening
 
@@ -22,10 +22,9 @@ def _saved(summary: str, data: dict) -> CommandResult:
 
 
 def _parse_chat_id(text: str) -> int:
-    try:
-        return int(text)
-    except ValueError as error:
-        raise ProKaTalkError("setting_invalid", "A chat id is a number", ["pro-katalk chats"]) from error
+    if not is_chat_id_text(text):
+        raise ProKaTalkError("setting_invalid", "A chat id is a whole number", ["pro-katalk chats"])
+    return int(text)
 
 
 def show_settings() -> CommandResult:

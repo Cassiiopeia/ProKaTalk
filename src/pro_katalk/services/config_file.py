@@ -56,7 +56,9 @@ def back_up_config() -> Path | None:
             suffix = ".previous" if number == 1 else f".previous-{number}"
             backup_path = config_path.with_name(config_path.name + suffix)
             try:
-                descriptor = os.open(backup_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                # Windows: 텍스트 모드면 줄바꿈이 바뀌므로 바이너리로 연다
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+                descriptor = os.open(backup_path, flags, 0o600)
             except FileExistsError:
                 number += 1
                 continue

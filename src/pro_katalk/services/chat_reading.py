@@ -18,7 +18,7 @@ from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
-from pro_katalk.services.chat_preferences import load_chat_preferences
+from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
@@ -147,7 +147,7 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     """Alias or chat id used as is; otherwise a name part that must match exactly one chat."""
     preferences = load_chat_preferences()
     chat_id = preferences.chat_id_by_alias.get(chat_selector)
-    if chat_id is None and chat_selector.isdigit():
+    if chat_id is None and is_chat_id_text(chat_selector):
         chat_id = int(chat_selector)
     if chat_id is not None:
         if chat_id in preferences.excluded_chat_ids:

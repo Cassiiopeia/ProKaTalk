@@ -1,6 +1,7 @@
 """Settings are changed by command: loosening safety takes a second step, tightening does not."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -62,6 +63,24 @@ def test_a_broken_file_is_only_replaced_by_a_confirmed_reset(home):
     assert settings.reset_settings(token).is_ok
     assert (path.parent / "config.json.previous").read_text(encoding="utf-8") == "{broken"
     assert json.loads(path.read_text(encoding="utf-8"))["send"]["requires_confirmation"] is True
+
+
+def test_repeated_resets_keep_previous_settings_and_report_only_real_backups():
+    def reset():
+        preview = settings.reset_settings(None)
+        assert "copy_kept_at" not in preview.data["change"]
+        outcome = settings.reset_settings(preview.data["confirm_token"])
+        assert outcome.is_ok
+        return outcome.data
+
+    assert "copy_kept_at" not in reset()
+    settings.exclude_chat("42")
+    first_backup = Path(reset()["copy_kept_at"])
+    second_backup = Path(reset()["copy_kept_at"])
+
+    assert first_backup != second_backup
+    assert json.loads(first_backup.read_text(encoding="utf-8"))["excluded_chat_ids"] == [42]
+    assert json.loads(second_backup.read_text(encoding="utf-8"))["excluded_chat_ids"] == []
 
 
 def test_own_chat_title_and_chat_aliases_are_set_and_removed():

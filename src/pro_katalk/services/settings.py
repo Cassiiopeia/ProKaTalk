@@ -1,17 +1,13 @@
 """The user's settings, changed by command: show and change config.json without touching other settings."""
 
 import copy
-import os
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.pro_katalk_paths import resolve_config_folder
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
-from pro_katalk.services.config_file import CONFIG_FILE_NAME, read_config, write_config
+from pro_katalk.services.config_file import back_up_config, read_config, write_config
 from pro_katalk.services.safety_loosening import check_loosening
-
-BACKUP_SUFFIX = ".previous"
 
 
 def _read_valid_config() -> dict:
@@ -128,18 +124,15 @@ def remove_chat_alias(name: str) -> CommandResult:
 
 
 def reset_settings(confirm_token: str | None) -> CommandResult:
-    """Works on a broken file too, so it never reads the settings it replaces."""
-    path = resolve_config_folder() / CONFIG_FILE_NAME
-    previous_path = path.with_name(path.name + BACKUP_SUFFIX)
+    """Works on a broken file too, without parsing the settings it replaces."""
     change = {
         "setting": "all",
         "to": "defaults: excluded chats become readable, aliases and the own chat title are forgotten",
-        "copy_kept_at": str(previous_path),
     }
     refusal = check_loosening(change, confirm_token)
     if refusal is not None:
         return refusal
-    if path.exists():
-        os.replace(path, previous_path)
+    backup_path = back_up_config()
     write_config(copy.deepcopy(DEFAULT_CONFIG))
-    return _saved("The settings are back to their defaults", {"copy_kept_at": str(previous_path)})
+    details = {"copy_kept_at": str(backup_path)} if backup_path is not None else {}
+    return _saved("The settings are back to their defaults", details)

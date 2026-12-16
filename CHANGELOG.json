@@ -1,14 +1,42 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-15T13:01:09Z",
-    "currentVersion": "0.11.0",
+    "lastUpdated": "2026-12-16T13:20:05Z",
+    "currentVersion": "0.11.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 17
+    "totalReleases": 18
   },
   "releases": [
+    {
+      "version": "0.11.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-16",
+      "pr_number": 102,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Resetting settings again no longer overwrites earlier backups (thanks @ziyad455)\n  * Excel export no longer stops on control characters and reports cut cells\n  * Chat ids typed on the command line follow one strict rule\n  * The settings backup keeps the original bytes on Windows\n\n* **Documentation**\n  * Completed the steps for adding a command",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Resetting settings again no longer overwrites earlier backups (thanks @ziyad455)",
+            "Excel export no longer stops on control characters and reports cut cells",
+            "Chat ids typed on the command line follow one strict rule",
+            "The settings backup keeps the original bytes on Windows"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Completed the steps for adding a command"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.11.0",
       "project_type": "python",

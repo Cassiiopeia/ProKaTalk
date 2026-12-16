@@ -1,7 +1,22 @@
 # Changelog
 
-**Current version:** 0.11.0  
-**Last updated:** 2026-12-15T13:01:09Z  
+**Current version:** 0.11.1  
+**Last updated:** 2026-12-16T13:20:05Z  
+
+---
+
+## [0.11.1] - 2026-12-16
+
+**PR:** #102  
+
+**Bug fixes**
+- Resetting settings again no longer overwrites earlier backups (thanks @ziyad455)
+- Excel export no longer stops on control characters and reports cut cells
+- Chat ids typed on the command line follow one strict rule
+- The settings backup keeps the original bytes on Windows
+
+**Documentation**
+- Completed the steps for adding a command
 
 ---
 

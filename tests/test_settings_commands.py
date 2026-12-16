@@ -7,6 +7,7 @@ import pytest
 
 from pro_katalk.cli.main import main
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.pro_katalk_paths import resolve_config_folder
 from pro_katalk.services import settings
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.room_aliases import add_room_alias, remove_room_alias
@@ -75,7 +76,9 @@ def test_repeated_resets_keep_previous_settings_and_report_only_real_backups():
 
     assert "copy_kept_at" not in reset()
     settings.exclude_chat("42")
+    original_bytes = (resolve_config_folder() / "config.json").read_bytes()
     first_backup = Path(reset()["copy_kept_at"])
+    assert first_backup.read_bytes() == original_bytes
     second_backup = Path(reset()["copy_kept_at"])
 
     assert first_backup != second_backup

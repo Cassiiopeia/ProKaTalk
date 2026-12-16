@@ -98,4 +98,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE).
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.11.0 (2026-12-15)
+## Latest version : v0.11.1 (2026-12-16)

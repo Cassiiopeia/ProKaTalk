@@ -34,7 +34,7 @@ src/pro_katalk/
   cli/         main.py, command discovery, commands/ (one file per command)
   services/    one use case per file: reading, sending, room cache, export, login, diagnosis
   platform/    ports (chat_screen, chat_database_provider, login_screen, environment_probe,
-               account_id_recovery_provider) and platform_selection.py
+               account_id_recovery_provider, room_archive) and platform_selection.py
     macos/     screen_elements.py (every screen identifier), accessibility.py, kakaotalk_application.py, adapters
     windows/   screen_elements.py, win32_desktop.py (every win32 call), chat_window.py, adapters
   testing/     fake chat screen and database, so tests need no real KakaoTalk
@@ -70,7 +70,9 @@ Captures and downloads from chats go to the system temp folder (`pro-katalk/`), 
 
 1. Create `src/pro_katalk/cli/commands/<name>.py` exposing `COMMAND = CommandSpec(name=..., summary=..., run=...)`.
 2. Put the logic in `services/`, return a `CommandResult`.
-3. Done. `command_discovery.py` finds it.
+3. Declare the feature: set `feature_key` or add an entry in `core/feature_catalog.py`. A command that never touches KakaoTalk sets `is_system_independent=True` instead.
+4. Add every new failure code to the failure table in `skills/pro-katalk/SKILL.md`.
+5. Done. `command_discovery.py` finds it.
 
 ## How to add or extend an OS
 

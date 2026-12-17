@@ -1,0 +1,172 @@
+const demo = document.querySelector(".demo");
+const receipt = demo.querySelector(".receipt");
+const keys = demo.querySelectorAll(".keys button");
+const slips = demo.querySelectorAll("article");
+const inbox = demo.querySelector(".inbox");
+const messages = {{js:flood}};
+const bubbles = [...inbox.children];
+const skipPrint = demo.querySelector(".skip-print");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let animations = [];
+let selectedKey = keys[0];
+
+function finishPrint() {
+  animations.forEach(animation => animation.cancel());
+  animations = [];
+  inbox.querySelectorAll(".extra").forEach(node => node.remove());
+  if (document.activeElement === skipPrint) selectedKey.focus({preventScroll:true});
+  skipPrint.hidden = true;
+}
+
+function printSlip(isReplay) {
+  finishPrint();
+  if (reduced.matches || !demo.animate) return;
+
+  // 모든 부품이 같은 시계를 써야 급지와 인쇄가 어긋나지 않는다.
+  const rate = isReplay ? .49 : 1;
+  function play(element, frames, start, duration, easing = "linear") {
+    const animation = element.animate(frames, {
+      delay:start * rate, duration:duration * rate, fill:"both", easing
+    });
+    animations.push(animation);
+    return animation;
+  }
+
+  const extraCount = isReplay ? 8 : 18;
+  for (let index = 0; index < extraCount; index++) {
+    const bubble = bubbles[index % bubbles.length].cloneNode(true);
+    bubble.className = "extra";
+    bubble.textContent = messages[index];
+    bubble.style.cssText = "left:" + (index * 31 % 74) + "%;top:" + (index * 47 % 92 - 12) + "%";
+    inbox.append(bubble);
+  }
+  const width = inbox.offsetWidth;
+  const height = inbox.offsetHeight;
+  [...inbox.children].forEach((bubble, index) => {
+    const x = width / 2 - bubble.offsetLeft - bubble.offsetWidth / 2;
+    const y = height - bubble.offsetTop + bubble.offsetHeight * .45;
+    const turn = (index * 23 % 31) - 15;
+    const start = index * 24;
+    const pull = 820 + (index % 6) * 55;
+    const duration = pull + 385 - start;
+    const rest = "rotate(" + turn + "deg)";
+    play(bubble, [
+      {transform:"translateY(-58%) scale(.35)", opacity:0},
+      {transform:"scale(1.06) " + rest, opacity:1, offset:145/duration},
+      {transform:rest, opacity:1, offset:(pull-start)/duration, easing:"cubic-bezier(.6,0,.95,.55)"},
+      {transform:"translate(" + x + "px," + y + "px) scale(.22)", opacity:1}
+    ], start, duration);
+    if (index < bubbles.length) {
+      play(bubble, [{opacity:0,transform:"translateY(12px)"}, {opacity:1,transform:"rotate(var(--turn))"}],
+           2230 + index*54, 310, "cubic-bezier(.2,.9,.3,1.2)").effect.updateTiming({fill:"forwards"});
+    }
+  });
+
+  // 숫자 레이어를 교차해 매 프레임 텍스트를 다시 그리지 않는다.
+  [8,42,97,168,246,300].forEach((count,index) => {
+    const badge = document.createElement("b");
+    badge.className = "extra count";
+    badge.textContent = count;
+    inbox.append(badge);
+    play(badge, [
+      {opacity:0,transform:"translateY(6px)"},
+      {opacity:1,transform:"none",offset:.13},
+      {opacity:1,transform:"none",offset:.87},
+      {opacity:0,transform:index === 5 ? "translateY(65px) scale(.3)" : "translateY(-6px)"}
+    ], 80+index*116, index === 5 ? 660 : 126);
+  });
+
+  // 부하가 걸릴 때 본체가 내려앉고, 인쇄 모터가 돌 때마다 가볍게 반동한다.
+  play(demo.querySelector(".machine"), [
+    {transform:"none"}, {transform:"translateY(6px) scale(1.014,.96)", offset:.33},
+    {transform:"translateY(-3px) rotate(-.8deg)"}, {transform:"rotate(.6deg)"},
+    {transform:"rotate(-.35deg)"}, {transform:"none"}
+  ], 860, 660);
+  play(demo.querySelector(".plate i"), [
+    {opacity:1},{opacity:.18},{opacity:1},{opacity:.18},{opacity:1}
+  ], 750, 1560);
+  const pulses = [0,1,2,3].flatMap(() => ["none","translateY(1.6px)","translateY(-1px)"]);
+  play(demo.querySelector(".slot"), {transform:[...pulses,"none"]}, 1390, 1070);
+
+  // 종이만 한 줄씩 내리고 글자는 제자리에 고정해 읽는 순서대로 드러낸다.
+  const stops = [[0,-104],[.22,-55],[.27,-55],[.41,-42],[.46,-42],
+                 [.59,-30],[.64,-30],[.77,-18],[.82,-18],[.95,1],[1,0]];
+  const feed = direction => stops.map(([offset, distance]) => ({
+    offset, transform:"translateY(" + direction*distance + "%)", easing:"cubic-bezier(.2,.7,.3,1)"
+  }));
+  play(receipt, feed(1), 1330, 1240);
+  play(receipt.querySelector(".print"), feed(-1), 1330, 1240);
+  skipPrint.hidden = false;
+  play(skipPrint, [{opacity:1},{opacity:1,offset:.91},{opacity:0}], 0, 2780).onfinish = finishPrint;
+}
+
+keys.forEach((key,index) => key.addEventListener("click", () => {
+  selectedKey = key;
+  keys.forEach(button => button.setAttribute("aria-pressed", button === key));
+  slips.forEach((slip,number) => slip.hidden = number !== index);
+  printSlip(true);
+}));
+skipPrint.addEventListener("click",finishPrint);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") finishPrint();
+});
+reduced.addEventListener("change", finishPrint);
+printSlip(false);
+
+const findButton = document.querySelector("[data-find]");
+const album = document.querySelector(".photos");
+const result = document.querySelector(".found");
+function showAlbum(isFound) {
+  album.classList.toggle("searching", !isFound);
+  result.textContent = isFound ? {{js:photo_found}} : "";
+  findButton.lastElementChild.textContent = isFound ? {{js:reset_photos}} : {{js:find}};
+}
+findButton.hidden = false;
+showAlbum(false);
+findButton.addEventListener("click", () => showAlbum(album.classList.contains("searching")));
+
+// 종이 한 장이 본문 바깥 여백을 따라 이동한다. 스크롤은 브라우저에 맡긴다.
+const courier = document.querySelector(".courier");
+const draft = document.querySelector(".draft");
+let isPending = false;
+function carrySlip() {
+  isPending = false;
+  if (reduced.matches) {
+    courier.style.opacity = 0;
+    return;
+  }
+  const origin = receipt.parentElement.getBoundingClientRect();
+  const photos = album.getBoundingClientRect();
+  const end = draft.getBoundingClientRect();
+  const width = courier.offsetWidth;
+  const height = courier.offsetHeight;
+  const lane = innerWidth - width / 2 - 1;
+  const from = origin.bottom - origin.width * .08;
+  const middle = photos.top + photos.height / 2;
+  const to = end.top + 16;
+  const y = innerHeight * .51;
+  const progress = y < middle ? (y-from)/(middle-from) : 1+(y-middle)/(to-middle);
+  const fraction = progress % 1;
+  const isSmall = innerWidth < 1000;
+  const edge = progress < .5 ? origin.right - origin.width*.14 :
+    progress < 1.5 ? photos.left + photos.width*.69 : end.right;
+  const arc = Math.min(1,Math.sin(fraction*Math.PI)*1.85);
+  const outside = isSmall ? lane : innerWidth * .89;
+  const x = Math.min(lane,edge - width + (outside-edge+width)*arc);
+  // 각 장면의 중심에서는 종이가 화면 속으로 사라진다.
+  const clearance = Math.min(Math.abs(y-from),Math.abs(y-middle),Math.abs(y-to));
+  const opacity = Math.min(1,scrollY / 90,progress*10,(2-progress)*10,clearance/78);
+  const offset = Math.sin(progress * Math.PI * 2) * (isSmall ? 26 : 76);
+  courier.style.opacity = Math.max(0,opacity);
+  courier.style.transform = "translate3d(" + (x-width/2) + "px," + (y-height/2+offset) +
+    "px,0) rotate(" + (Math.sin(progress*6)*23) + "deg) scale(" + (.7+arc*.3) + ")";
+}
+function queueFrame() {
+  if (isPending) return;
+  isPending = true;
+  requestAnimationFrame(carrySlip);
+}
+addEventListener("scroll",queueFrame,{passive:true});
+addEventListener("resize",queueFrame);
+reduced.addEventListener("change",queueFrame);
+queueFrame();

@@ -43,7 +43,7 @@
   "answer_2": "By default an approval covers one message and expires after ten minutes. Sending to an alias or turning off confirmation can skip this step.",
   "question_3": "Can I keep using my computer meanwhile?",
   "answer_3": "On a Mac, text is sent in the background. On Windows, KakaoTalk comes to the front for a moment. Leave the mouse and keyboard alone until it’s done.",
-  "disclaimer": "KakaoTalk is a trademark of Kakao Corp. ProKaTalk is an independent open source project, and Kakao's terms of service apply to your account.",
+  "disclaimer": "KakaoTalk is a trademark of Kakao Corp. ProKaTalk is an independent open source project.",
   "source": "Source code",
   "issues": "Report a problem",
   "releases": "Releases",
@@ -68,5 +68,28 @@
   "reply_ask": "Tell them I’m in",
   "check": "Review reply",
   "sent": "Sent",
-  "again": "Try again"
+  "again": "Try again",
+  "skip_print": "Skip",
+  "find": "Find the receipt",
+  "reset_photos": "Show all photos",
+  "flood": [
+    "Weekend plans",
+    "What time?",
+    "Sat works",
+    "By the lake",
+    "Can I be late?",
+    "I’ll book",
+    "Two for me",
+    "Noodles?",
+    "By tonight!",
+    "Parking",
+    "Lunch works",
+    "RSVP please",
+    "How many?",
+    "Menu",
+    "All set",
+    "A walk after?",
+    "I vote yes",
+    "Love it there"
+  ]
 }

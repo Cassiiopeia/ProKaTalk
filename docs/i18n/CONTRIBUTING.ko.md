@@ -57,7 +57,7 @@ ruff check .         # 린트. `ruff check . --fix`로 고칠 수 있는 것은 
 pro-katalk doctor    # 이 컴퓨터를 읽기 전용으로 점검 (macOS, Windows)
 ```
 
-CI는 린트를 한 번, 테스트를 Linux, macOS, Windows에서 Python 3.10과 3.13으로 돌립니다. 검사가 실패하면 실행 요약 페이지에 내 컴퓨터에서 다시 돌려 보는 방법이 나옵니다.
+CI는 Linux에서 lint와 테스트를 한 번 실행합니다.
 
 ## 첫 기여
 
@@ -69,21 +69,13 @@ CI는 린트를 한 번, 테스트를 Linux, macOS, Windows에서 Python 3.10과
 
 ## 테스트는 일부러 적게 둡니다
 
-테스트는 여러 파일에 걸친 약속(예: README 표가 `core/feature_catalog.py`와 일치하는지)이나 데이터를 잃을 수 있는 경우에만 추가하세요. 나머지는 명령을 직접 실행해서 확인합니다. `docs/architecture/rules/`의 아키텍처 규칙도 `pytest` 안에서 돌아갑니다.
+되돌릴 수 없는 것만 지킵니다: 메시지는 맞는 방으로만, 두 번 보내지 않고, 시키지 않으면 보내지 않고, 비밀번호는 출력하지 않습니다. 테스트 파일은 추가하지 마세요. 변경은 실제로 실행해서 확인하고 PR에 본 것을 적습니다.
 
-## 테스트로 강제되는 규칙
-
-`docs/architecture/rules/`의 아키텍처 규칙은 `pytest` 안에서 돌아갑니다.
-
-- 공통 코드(`core/`, `services/`, `cli/`)는 `platform/macos`나 `platform/windows`를 절대 import하지 않습니다. 포트와 `platform_selection.py`를 거치세요.
-- `core/`는 다른 계층을 import하지 않고, `services/`는 `cli/`를 import하지 않습니다.
-- `~/.pro-katalk` 아래 경로는 `core/pro_katalk_paths.py`에서만 만듭니다.
-
-이름과 크기 규칙은 [docs/architecture/CONVENTIONS.md](../architecture/CONVENTIONS.md)에 있습니다. 약어를 쓰지 않고, 불리언은 `is`, `has`, `can`, `should`로 시작하며, 파일은 300줄 미만으로 유지합니다.
+공용 코드(`core/`, `services/`, `cli/`)는 `platform/macos`, `platform/windows`를 가져오지 않습니다. 이름 규칙은 [docs/architecture/CONVENTIONS.md](../architecture/CONVENTIONS.md)에 있습니다.
 
 ## 절대 커밋하지 말 것
 
-대화 내용, 계정 id, 데이터베이스 키, 비밀번호, 실제 대화 스크린샷, 실제 `~/.pro-katalk` 폴더. 테스트는 임시 폴더와 `src/pro_katalk/testing/`의 가짜 객체를 씁니다. 실제 계정은 절대 건드리지 않습니다.
+대화 내용, 계정 id, 데이터베이스 키, 비밀번호, 실제 대화 스크린샷, 실제 `~/.pro-katalk` 폴더. 테스트는 실제 계정을 절대 건드리지 않습니다.
 
 ## 브랜치와 커밋
 

@@ -24,7 +24,7 @@ cli  ->  services  ->  core  <-  platform
 | Domain | `src/pro_katalk/core/` | Result envelope, errors, paths. Imports nothing from the other layers. |
 | Infrastructure | `src/pro_katalk/platform/` | One folder per OS plus the ports (`environment_probe.py`). Only `platform_selection.py` imports the OS folders. |
 
-`tests/architecture/test_architecture_rules.py` enforces this and a 300-line file limit (rules in `docs/architecture/rules/`).
+Keep the dependency direction; it is checked in review.
 
 ## Folder layout
 
@@ -37,7 +37,6 @@ src/pro_katalk/
                account_id_recovery_provider, room_archive) and platform_selection.py
     macos/     screen_elements.py (every screen identifier), accessibility.py, kakaotalk_application.py, adapters
     windows/   screen_elements.py, win32_desktop.py (every win32 call), chat_window.py, adapters
-  testing/     fake chat screen and database, so tests need no real KakaoTalk
 skills/pro-katalk/SKILL.md      agent skill, installed with `npx skills add`
 ```
 
@@ -78,7 +77,7 @@ Captures and downloads from chats go to the system temp folder (`pro-katalk/`), 
 
 1. Implement the ports you need in `platform/<os>/`.
 2. Add the class name for that OS in `platform/platform_selection.py`; an OS left out answers `not_implemented_on_this_platform`.
-3. Add a fake under `testing/` and a test under `tests/` so CI can check it without a real KakaoTalk.
+3. Prove it by running it on a real computer; do not add a test file.
 
 ## What is verified and what is not
 

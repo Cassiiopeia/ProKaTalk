@@ -67,7 +67,9 @@ class Win32Desktop:
         controls: list[int] = []
 
         def visit(control_handle: int, _) -> bool:
-            if win32gui.GetClassName(control_handle) == class_name and (not visible_only or win32gui.IsWindowVisible(control_handle)):
+            if win32gui.GetClassName(control_handle) == class_name and (
+                not visible_only or win32gui.IsWindowVisible(control_handle)
+            ):
                 controls.append(control_handle)
             return True
 

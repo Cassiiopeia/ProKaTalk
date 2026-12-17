@@ -23,10 +23,10 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) f
 
 - Work on `develop`; `main` is released through release PRs only. Commit through the `pro-commit` skill of [projectops](https://github.com/Cassiiopeia/projectops).
 - Several agents may share this tree: stage only your own paths, never `git add -A`, `git reset --hard`, whole-tree `git stash` or force push.
-- Shared code never imports `platform/macos` or `platform/windows`; go through the ports and `platform_selection.py`. `tests/architecture/test_architecture_rules.py` fails otherwise.
-- Keep files under 300 lines, names unabbreviated, booleans prefixed `is`, `has`, `can`, `should`.
-- Never test against a real account in a way that sends messages to other people. Use temporary folders and the fakes in `src/pro_katalk/testing/`.
+- Shared code never imports `platform/macos` or `platform/windows`; go through the ports and `platform_selection.py`.
+- Keep names unabbreviated, booleans prefixed `is`, `has`, `can`, `should`.
+- Never test against a real account in a way that sends messages to other people. Use temporary folders and your own self chat.
 - Keep tests few: add one only for a promise that spans several files or a way to lose data; check the rest by running the command.
-- Run `python -m pytest` before you say it works. Windows behavior cannot be proven from macOS: say so instead of claiming it.
+- No new test files: prove a change by running it for real. `python -m pytest` only guards the send promises. Windows behavior cannot be proven from macOS: say so instead of claiming it.
 
-Coding rules (naming, comments, layers, size) are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md); the architecture rules run inside `pytest`.
+Coding rules (naming, comments, layers, size) are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md).

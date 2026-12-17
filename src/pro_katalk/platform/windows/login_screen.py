@@ -44,7 +44,11 @@ class WindowsLoginScreen:
             # The password field is hidden until it is clicked, so hidden fields count
             fields = self._desktop.list_child_controls(handle, screen_elements.LOGIN_EDIT_CLASS_NAME, visible_only=False)
             fields.sort(key=lambda field: self._desktop.is_password_control(field))
-            if len(fields) == 2 and not self._desktop.is_password_control(fields[0]) and self._desktop.is_password_control(fields[1]):
+            if (
+                len(fields) == 2
+                and not self._desktop.is_password_control(fields[0])
+                and self._desktop.is_password_control(fields[1])
+            ):
                 return handle, fields[0], fields[1]
         return None
 
@@ -68,7 +72,9 @@ class WindowsLoginScreen:
         self._desktop.focus_control(window, field)
         is_ready = lambda: self._desktop.foreground_window() == window and self._desktop.focused_control(window) == field  # noqa: E731
         if not _is_true_within(is_ready, FOCUS_WAIT_SECONDS):
-            raise ProKaTalkError("login_field_not_focused", "The login field did not get the keyboard; nothing was typed", ["Log in by hand"])
+            raise ProKaTalkError(
+                "login_field_not_focused", "The login field did not get the keyboard; nothing was typed", ["Log in by hand"]
+            )
 
     def _fill(self, window: int, field: int, text: str, is_secret: bool = False) -> None:
         if is_secret:
@@ -76,15 +82,21 @@ class WindowsLoginScreen:
         self._focus(window, field)
         self._desktop.set_control_text(field, text)
         # A password field never gives its text away, so only its length can be compared
-        entered = self._desktop.control_text_length(field) == len(text) if is_secret else self._desktop.control_text(field) == text
+        entered = (
+            self._desktop.control_text_length(field) == len(text) if is_secret else self._desktop.control_text(field) == text
+        )
         if not entered:
             self._desktop.set_control_text(field, "")
-            raise ProKaTalkError("login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"])
+            raise ProKaTalkError(
+                "login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"]
+            )
 
     def submit_login(self, email: str, password: str) -> bool:
         form = self._login_form()
         if form is None:
-            raise ProKaTalkError("login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"])
+            raise ProKaTalkError(
+                "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
+            )
         window, email_field, password_field = form
         try:
             self._fill(window, email_field, email)

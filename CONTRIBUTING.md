@@ -52,12 +52,12 @@ If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope Pro
 ## Run the checks
 
 ```bash
-python -m pytest     # tests and architecture rules
+python -m pytest     # the send promises
 ruff check .         # lint; `ruff check . --fix` repairs what it can
 pro-katalk doctor    # read-only check of this computer (macOS and Windows)
 ```
 
-CI runs the lint once and the tests on Linux, macOS and Windows, with Python 3.10 and 3.13. When a check fails, the run's summary page says how to repeat it on your computer.
+CI runs the lint and the tests once, on Linux. When a check fails, the run's summary page says how to repeat it on your computer.
 
 ## A first contribution
 
@@ -69,21 +69,13 @@ The project language is English (`version.yml` `language: en`): issues, PRs, com
 
 ## Tests are kept few on purpose
 
-Add a test only for a promise that spans several files (for example the README tables matching `core/feature_catalog.py`) or a way to lose data. Check everything else by running the command. The architecture rules in `docs/architecture/rules/` run inside `pytest` too.
+The only tests guard what cannot be undone: a message goes to the right room, nothing is sent twice or without being asked, and no password is printed. Do not add test files; prove a change by running it for real and say what you saw in the pull request.
 
-## Rules that are enforced by tests
-
-The architecture rules in `docs/architecture/rules/` run inside `pytest`:
-
-- Shared code (`core/`, `services/`, `cli/`) never imports `platform/macos` or `platform/windows`; go through a port and `platform_selection.py`.
-- `core/` imports no other layer, and `services/` never imports `cli/`.
-- Paths under `~/.pro-katalk` are built only by `core/pro_katalk_paths.py`.
-
-Naming and size rules are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md): no abbreviations, booleans start with `is`, `has`, `can` or `should`, files stay under 300 lines.
+Shared code (`core/`, `services/`, `cli/`) never imports `platform/macos` or `platform/windows`. Naming rules are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md).
 
 ## Never commit
 
-Chat content, account ids, database keys, passwords, screenshots of real chats, or a real `~/.pro-katalk` folder. Tests use temporary folders and the fakes in `src/pro_katalk/testing/`. They never touch a real account.
+Chat content, account ids, database keys, passwords, screenshots of real chats, or a real `~/.pro-katalk` folder. Tests never touch a real account.
 
 ## Branches and commits
 

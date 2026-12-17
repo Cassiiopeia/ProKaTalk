@@ -166,3 +166,5 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
 - Not on Windows yet: `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account`. Photos and files from a room: `media`.
+
+<!-- tmp update test -->

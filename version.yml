@@ -41,7 +41,7 @@
 # - The version is always synced automatically to the highest one
 # ===================================================================
 
-version: "0.15.1"
+version: "0.15.2"
 version_code: 27 # app build number
 project_types: ["python"]   # array of types, first entry is primary, safe to edit by hand
 project_paths:                # project folder per type (relative to the repo root)

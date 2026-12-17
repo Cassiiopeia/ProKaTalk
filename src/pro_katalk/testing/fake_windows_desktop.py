@@ -14,10 +14,9 @@ class FakeWindowsDesktop:
         self.foreground = 0
         self.focused = 0
         self.can_take_foreground = True
-        # Files: what is on the clipboard, whether a paste opens the send dialog (a window titled like the app's), what was sent
-        self.clipboard_files: list[str] = []
-        self.pasted_files: list[str] = []
-        self.opens_file_dialog_on_paste = True
+        # Files: what was dropped, whether a drop opens the send dialog (a window of the chat class without a title), what was sent
+        self.dropped_files: list[str] = []
+        self.opens_file_dialog_on_drop = True
         self.file_dialog_handle = 0
         self.sent_files: list[tuple[str, list[str]]] = []
 
@@ -51,27 +50,18 @@ class FakeWindowsDesktop:
     def set_control_text(self, control_handle: int, text: str) -> None:
         self.texts[control_handle] = text
 
-    def put_files_on_clipboard(self, file_paths: list[str]) -> None:
-        self.clipboard_files = list(file_paths)
-
-    def save_clipboard(self) -> list:
-        return list(self.clipboard_files)
-
-    def restore_clipboard(self, contents: list) -> None:
-        self.clipboard_files = list(contents)
-
     def close_window(self, window_handle: int) -> None:
         if window_handle == self.file_dialog_handle:
             self._close_file_dialog()
         else:
             del self.titles[window_handle]
 
-    def press_paste(self) -> None:
-        self.pasted_files = list(self.clipboard_files)
-        if self.opens_file_dialog_on_paste and self.clipboard_files:
+    def drop_files(self, window_handle: int, file_paths: list[str]) -> None:
+        self.dropped_files = list(file_paths)
+        if self.opens_file_dialog_on_drop and file_paths:
             self.file_dialog_handle = max(self.titles) + 1
-            self.titles[self.file_dialog_handle] = screen_elements.FILE_SEND_DIALOG_TITLES[0]
-            self.chat_of_dialog = self.foreground
+            self.titles[self.file_dialog_handle] = ""
+            self.chat_of_dialog = window_handle
             self.foreground = self.file_dialog_handle
 
     def press_escape(self) -> None:
@@ -89,7 +79,7 @@ class FakeWindowsDesktop:
 
     def press_enter(self) -> None:
         if self.file_dialog_handle and self.foreground == self.file_dialog_handle:
-            self.sent_files.append((self.titles[self.chat_of_dialog], list(self.pasted_files)))
+            self.sent_files.append((self.titles[self.chat_of_dialog], list(self.dropped_files)))
             self._close_file_dialog()
             return
         self.sent.append((self.titles[self.foreground], self.texts[self.focused]))

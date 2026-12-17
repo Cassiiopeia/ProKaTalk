@@ -99,38 +99,30 @@ class WindowsOpenedChat:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])
 
     def send_files(self, file_paths: list[str]) -> None:
-        """Opt-in, failed on the one real PC tried: files on the clipboard > paste > the app's send dialog > confirm it."""
+        """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it."""
         if not self._is_input_empty():
             raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
         self.focus_input()
-        # The user's own clipboard comes back (success and failure)
-        saved_clipboard = self._desktop.save_clipboard()
-        try:
-            self._paste_and_confirm(file_paths)
-        finally:
-            self._desktop.restore_clipboard(saved_clipboard)
-
-    def _paste_and_confirm(self, file_paths: list[str]) -> None:
-        self._desktop.put_files_on_clipboard(file_paths)
         if not self._is_safe_to_type():
             raise _nothing_sent("chat_input_not_focused", "The message box of this chat lost the keyboard")
         windows_before = set(self._desktop.list_kakaotalk_windows())
-        self._desktop.press_paste()
-        if not _is_true_within(lambda: self._find_file_dialog() is not None, FILE_DIALOG_WAIT_SECONDS):
-            failure = _nothing_sent("file_dialog_not_found", "KakaoTalk showed no send dialog for the pasted files")
-            failure.data = self._describe_after_paste(windows_before)
-            self._clear_after_failed_paste()
+        self._desktop.drop_files(self._window_handle, file_paths)
+        if not _is_true_within(lambda: self._find_file_dialog(windows_before) is not None, FILE_DIALOG_WAIT_SECONDS):
+            failure = _nothing_sent("file_dialog_not_found", "KakaoTalk showed no send dialog for the files")
+            failure.data = self._describe_after_drop(windows_before)
+            self._clear_after_failed_drop(windows_before)
             raise failure
-        dialog_handle = self._find_file_dialog()
-        if self._desktop.foreground_window() != dialog_handle:
+        dialog_handle = self._find_file_dialog(windows_before)
+        # A photo's dialog takes longer to come forward than a plain file's
+        if not _is_true_within(lambda: self._desktop.foreground_window() == dialog_handle, FOCUS_WAIT_SECONDS):
             self._desktop.close_window(dialog_handle)
             raise _nothing_sent("unexpected_file_dialog", "The file dialog is not in front")
         self._desktop.press_enter()
-        if not _is_true_within(lambda: self._find_file_dialog() is None, FILE_DIALOG_CLOSE_WAIT_SECONDS):
+        if not _is_true_within(lambda: self._find_file_dialog(windows_before) is None, FILE_DIALOG_CLOSE_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
 
-    def _describe_after_paste(self, windows_before: set[int]) -> dict:
-        """What the paste changed, to name the unknown dialog. Chat windows are left out."""
+    def _describe_after_drop(self, windows_before: set[int]) -> dict:
+        """What the drop changed, to name an unknown dialog. Chat windows are left out."""
         chat_handles = {handle for handle, _ in list_chat_windows(self._desktop)}
         new_handles = set(self._desktop.list_kakaotalk_windows()) - windows_before - chat_handles
         return {
@@ -141,16 +133,20 @@ class WindowsOpenedChat:
             "is_message_box_empty": self._is_input_empty(),
         }
 
-    def _clear_after_failed_paste(self) -> None:
-        """A late dialog or a pasted attachment must not go out later. No Escape: it closes the chat window."""
-        late_dialog_handle = self._find_file_dialog()
+    def _clear_after_failed_drop(self, windows_before: set[int]) -> None:
+        """A late dialog must not send later. No Escape: it closes the chat window."""
+        late_dialog_handle = self._find_file_dialog(windows_before)
         if late_dialog_handle is not None:
             self._desktop.close_window(late_dialog_handle)
-        if not self._is_input_empty():
-            self._desktop.set_control_text(self._input_handle, "")
 
-    def _find_file_dialog(self) -> int | None:
+    def _find_file_dialog(self, windows_before: set[int]) -> int | None:
+        """A window that came up after the drop, has the chat window class, has no message box and is not a chat."""
         for handle in self._desktop.list_kakaotalk_windows():
-            if self._desktop.window_title(handle) in screen_elements.FILE_SEND_DIALOG_TITLES:
+            if (
+                handle not in windows_before
+                and self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+                and not self._desktop.window_title(handle)
+                and not find_message_inputs(self._desktop, handle)
+            ):
                 return handle
         return None

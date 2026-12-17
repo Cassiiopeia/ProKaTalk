@@ -2,6 +2,7 @@
 
 import ctypes
 import os
+import struct
 import time
 from ctypes import wintypes
 
@@ -10,12 +11,12 @@ import win32con
 import win32gui
 import win32process
 
-from pro_katalk.platform.windows import win32_clipboard
 from pro_katalk.platform.windows.screen_elements import KAKAOTALK_PROCESS_NAME
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 IMAGE_PATH_CHARACTERS = 1024
 KEY_PRESS_SETTLE_SECONDS = 0.05
+GMEM_MOVEABLE_ZEROED = 0x42
 
 
 class _GuiThreadInfo(ctypes.Structure):
@@ -130,17 +131,20 @@ class Win32Desktop:
     def close_window(self, window_handle: int) -> None:
         win32gui.PostMessage(window_handle, win32con.WM_CLOSE, 0, 0)
 
-    def put_files_on_clipboard(self, file_paths: list[str]) -> None:
-        win32_clipboard.put_files(file_paths)
-
-    def save_clipboard(self) -> list:
-        return win32_clipboard.save_contents()
-
-    def restore_clipboard(self, contents: list) -> None:
-        win32_clipboard.restore_contents(contents)
-
-    def press_paste(self) -> None:
-        self._press_key_combination(win32con.VK_CONTROL, ord("V"))
+    def drop_files(self, window_handle: int, file_paths: list[str]) -> None:
+        """The files as dropped on the window: the app answers with its own send dialog. Ctrl+V of files does nothing in it."""
+        # DROPFILES header: file list offset 20, point 0/0, not in client area, wide characters; names end with a double NUL
+        header = struct.pack("<IiiII", 20, 0, 0, 0, 1)
+        names = "".join(path + "\0" for path in file_paths) + "\0"
+        data = header + names.encode("utf-16-le")
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GlobalAlloc.restype = ctypes.c_void_p
+        kernel32.GlobalLock.restype = ctypes.c_void_p
+        memory = kernel32.GlobalAlloc(GMEM_MOVEABLE_ZEROED, len(data))
+        ctypes.memmove(kernel32.GlobalLock(ctypes.c_void_p(memory)), data, len(data))
+        kernel32.GlobalUnlock(ctypes.c_void_p(memory))
+        # The app owns the memory from here and frees it (DragFinish)
+        win32gui.PostMessage(window_handle, win32con.WM_DROPFILES, memory, 0)
 
     def press_escape(self) -> None:
         self._press_key_combination(None, win32con.VK_ESCAPE)

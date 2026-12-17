@@ -1,7 +1,25 @@
 # Changelog
 
-**Current version:** 0.11.1  
-**Last updated:** 2026-12-16T13:20:05Z  
+**Current version:** 0.11.2  
+**Last updated:** 2026-12-17T03:49:28Z  
+
+---
+
+## [0.11.2] - 2026-12-17
+
+**PR:** #110  
+
+**Bug fixes**
+- Windows: a failed file send no longer closes the chat window
+- Windows: the clipboard is put back after a file send
+- Windows: clearer next step when the own chat window is closed
+
+**Improvements**
+- Windows: doctor shows whether KakaoTalk is signed in
+- Windows: a failed file send reports what changed
+
+**Documentation**
+- README says what is not available on Windows
 
 ---
 

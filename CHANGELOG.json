@@ -1,14 +1,48 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-16T13:20:05Z",
-    "currentVersion": "0.11.1",
+    "lastUpdated": "2026-12-17T03:49:28Z",
+    "currentVersion": "0.11.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 18
+    "totalReleases": 19
   },
   "releases": [
+    {
+      "version": "0.11.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-17",
+      "pr_number": 110,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Windows: a failed file send no longer closes the chat window\n  * Windows: the clipboard is put back after a file send\n  * Windows: clearer next step when the own chat window is closed\n\n* **Improvements**\n  * Windows: doctor shows whether KakaoTalk is signed in\n  * Windows: a failed file send reports what changed\n\n* **Documentation**\n  * README says what is not available on Windows",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Windows: a failed file send no longer closes the chat window",
+            "Windows: the clipboard is put back after a file send",
+            "Windows: clearer next step when the own chat window is closed"
+          ]
+        },
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Windows: doctor shows whether KakaoTalk is signed in",
+            "Windows: a failed file send reports what changed"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "README says what is not available on Windows"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.11.1",
       "project_type": "python",

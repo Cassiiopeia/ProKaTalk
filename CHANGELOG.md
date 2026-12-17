@@ -1,7 +1,26 @@
 # Changelog
 
-**Current version:** 0.11.2  
-**Last updated:** 2026-12-17T03:49:28Z  
+**Current version:** 0.11.4  
+**Last updated:** 2026-12-17T12:38:13Z  
+
+---
+
+## [0.11.4] - 2026-12-17
+
+**PR:** #117  
+
+**Documentation**
+- The README and the project page now open with what ProKaTalk does for you.
+- Windows: how to switch on sending photos and files.
+
+---
+
+## [0.11.3] - 2026-12-17
+
+**PR:** #114  
+
+**Bug Fixes**
+- Windows: sending photos and files works again. The clipboard is no longer used for it.
 
 ---
 

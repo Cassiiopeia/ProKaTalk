@@ -85,8 +85,6 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 - **Windows**는 카카오톡 자체의 화면, 대화 내보내기, 채팅방 서랍을 씁니다. 복호화는 하지 않습니다. 명령이 도는 동안에는 PC를 건드리지 마세요. 한국어 앱, 화면 배율 100%에서 확인했습니다.
 - **설정**은 말로 바꿉니다. `pro-katalk config`와 `alias`가 저장하므로 파일을 직접 고칠 일이 없습니다.
 
-카카오와 관련 없는 비공식 프로젝트입니다. 메신저 자동화는 서비스 약관에 어긋날 수 있으니, 본인 계정으로 본인 책임 아래 사용하세요.
-
 ## 기여
 
 새 명령과 새 플랫폼은 파일을 추가해서 만듭니다. [ARCHITECTURE.md](../../ARCHITECTURE.md)와 [CONTRIBUTING.md](../../CONTRIBUTING.md)부터 읽으세요. 에이전트는 [AGENTS.md](../../AGENTS.md)를 읽습니다.
@@ -95,4 +93,4 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 
 ## 출처와 라이선스
 
-키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)이며, 출처 표기와 kakaocli의 라이선스 원문은 [NOTICE](../../NOTICE)에 있습니다.
+키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)이며, 출처 표기와 kakaocli의 라이선스 원문은 [NOTICE](../../NOTICE)에 있습니다. 카카오톡은 주식회사 카카오의 상표이며, ProKaTalk는 독립 프로젝트입니다. 계정에는 카카오 이용약관이 적용됩니다.

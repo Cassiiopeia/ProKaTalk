@@ -41,6 +41,7 @@
   </div>
   {{part:printer}}
 </section>
+<div class="courier" aria-hidden="true"><i></i></div>
 <section id="use">
   <div class="wrap">
     <div class="scene">
@@ -51,9 +52,17 @@
         <img src="images/sea.webp" alt="">
         <img src="images/desk.webp" alt="">
         <img src="images/noodles.webp" alt="">
+        <img src="images/trail.webp" alt="">
+        <img src="images/me.webp" alt="">
+        <img src="images/seoyun.webp" alt="">
+        <img src="images/mina.webp" alt="">
+        <img src="images/joon.webp" alt="">
         <img src="images/receipt.webp" alt="">
       </div>
-      <div class="found">{{photo_found}}</div>
+      <div class="finder">
+        <button type="button" class="pill" data-find hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>{{find}}</span></button>
+        <div class="found" role="status">{{photo_found}}</div>
+      </div>
     </div>
     <div class="scene" id="safety">
       <h2>{{safety_title}}</h2>
@@ -80,8 +89,8 @@
 <section class="wrap" id="systems">
   <h2>{{systems_title}}</h2>
   <p class="intro">{{systems_intro}}</p>
-  <table>{{features_main}}</table>
-  <details class="more"><summary>{{features_more_title}}</summary><table>{{features_more}}</table></details>
+  <div class="roll"><table>{{features_main}}</table>
+  <details class="more"><summary>{{features_more_title}}</summary><table>{{features_more}}</table></details></div>
 </section>
 
 <section class="wrap" id="questions">
@@ -99,26 +108,7 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script>
-const receipt = document.querySelector(".receipt");
-const keys = document.querySelectorAll(".keys button");
-const slips = [...receipt.querySelectorAll("article")];
-// 실제 계정에 접근하지 않고 미리 작성한 예시만 전환한다.
-keys.forEach((key, index) => {
-  key.addEventListener("click", () => {
-    keys.forEach(button => button.setAttribute("aria-pressed", button === key));
-    slips.forEach((slip, number) => slip.hidden = number !== index);
-    // 연속해서 눌러도 이전 출력 동작이 겹치지 않게 한다.
-    receipt.getAnimations().forEach(animation => animation.cancel());
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      receipt.animate([
-        {transform: "translateY(-98%)"},
-        {transform: "translateY(-49%)", offset: .42},
-        {transform: "translateY(-47%)", offset: .55},
-        {transform: "translateY(0)"}
-      ], {duration: 660, easing: "cubic-bezier(.23,.75,.32,1)"});
-    }
-  });
-});
+{{part:motion}}
 const confirmButton = document.querySelector("[data-confirm]");
 confirmButton.hidden = false;
 confirmButton.addEventListener("click", () => {

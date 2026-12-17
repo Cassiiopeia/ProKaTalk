@@ -3,6 +3,7 @@
     <span>{{chat_1}}</span><span>{{chat_2}}</span><span>{{chat_3}}</span>
     <span>{{chat_4}}</span><span>{{chat_5}}</span>
   </div>
+  <button type="button" class="skip-print" hidden>{{skip_print}} »</button>
   <div class="machine">
     <div class="plate" aria-hidden="true"><i></i>ProKaTalk <b></b></div>
     <div class="keys" role="group" aria-label="{{try}}">
@@ -20,6 +21,7 @@
   </div>
   <div class="output">
     <div class="receipt" aria-live="polite" aria-atomic="true">
+      <div class="window"><div class="print">
       <small>{{room}} <span>{{sample}}</span></small>
       <article>
         <h2>{{ask}}</h2>
@@ -35,6 +37,7 @@
         <a href="#safety">{{check}} ↓</a>
       </article>
       <div class="barcode" aria-hidden="true"></div>
+      </div></div>
     </div>
   </div>
 </div>

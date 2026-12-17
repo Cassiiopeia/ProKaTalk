@@ -68,5 +68,28 @@
   "reply_ask": "Tell them I’m in",
   "check": "Review reply",
   "sent": "Sent",
-  "again": "Try again"
+  "again": "Try again",
+  "skip_print": "Skip",
+  "find": "Find the receipt",
+  "reset_photos": "Show all photos",
+  "flood": [
+    "Weekend plans",
+    "What time?",
+    "Sat works",
+    "By the lake",
+    "Can I be late?",
+    "I’ll book",
+    "Two for me",
+    "Noodles?",
+    "By tonight!",
+    "Parking",
+    "Lunch works",
+    "RSVP please",
+    "How many?",
+    "Menu",
+    "All set",
+    "A walk after?",
+    "I vote yes",
+    "Love it there"
+  ]
 }

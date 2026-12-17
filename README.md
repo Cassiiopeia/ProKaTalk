@@ -83,10 +83,8 @@ Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `
 
 - **macOS** reads the local database read-only and drives the app through Accessibility.
 - **Windows** uses KakaoTalk's own screens, chat export and chat room drawer. It does not decrypt anything. Keep your hands off the PC while a command runs; tested with the Korean app at 100% display scale.
-- **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account` and `login` are not built. Sending files is off by default and did not work on the one real PC tried (2026-12-16); text sending does.
+- **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account` and `login` are not built. Sending files is switched on with `pro-katalk config windows-files on`.
 - **Settings** are changed by asking: `pro-katalk config` and `alias` write them. Nobody edits a file.
-
-This is an independent project, not affiliated with Kakao Corp. Automating a messenger may be against its terms of service: use it with your own account, at your own risk.
 
 ## Contributing
 
@@ -96,7 +94,7 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 
 ## Credits and license
 
-Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE).
+Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE). KakaoTalk is a trademark of Kakao Corp.; this is an independent project, and Kakao's terms of service apply to your account.
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
 ## Latest version : v0.11.3 (2026-12-17)

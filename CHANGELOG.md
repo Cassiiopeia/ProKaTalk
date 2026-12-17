@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.14.0  
-**Last updated:** 2026-12-17T13:03:33Z  
+**Current version:** 0.15.0  
+**Last updated:** 2026-12-17T15:00:11Z  
+
+---
+
+## [0.15.0] - 2026-12-17
+
+**PR:** #129  
+
+**New features**
+- Windows: photos and videos of a day or time range on one numbered sheet: `media <room> --date <day>`
+- Windows: save by number or all at once: `--save 3,5`, `--save-all`
+- `read <room> --photos` lists photo messages without opening the drawer
+
+**Improvements**
+- Stops when the mouse or keyboard is used and brings the previous window back
 
 ---
 

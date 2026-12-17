@@ -93,4 +93,4 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 
 ## 출처와 라이선스
 
-키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)이며, 출처 표기와 kakaocli의 라이선스 원문은 [NOTICE](../../NOTICE)에 있습니다. 카카오톡은 주식회사 카카오의 상표이며, ProKaTalk는 독립 프로젝트입니다. 계정에는 카카오 이용약관이 적용됩니다.
+키 유도와 앱 자동화 방식은 Silver Flight Group의 [kakaocli](https://github.com/silver-flight-group/kakaocli)(MIT)를 바탕으로 합니다. ProKaTalk는 [MIT](../../LICENSE)이며, 출처 표기와 kakaocli의 라이선스 원문은 [NOTICE](../../NOTICE)에 있습니다. 카카오톡은 주식회사 카카오의 상표이며, ProKaTalk는 독립 프로젝트입니다.

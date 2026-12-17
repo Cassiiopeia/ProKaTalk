@@ -97,11 +97,12 @@ class _Drawer:
         self.notches = 0
         self.stops = 0
         self.is_stopped = False
-        # Taken after the drawer shortcut; clicks and wheel sent to the window do not count as input
-        self.input_tick = desktop.last_input_tick()
+        # Taken after the drawer shortcut, whose key presses are cleared here
+        self.cursor = desktop.cursor_position()
+        desktop.has_new_key_press()
 
     def check_person(self) -> None:
-        if self.desktop.last_input_tick() != self.input_tick:
+        if self.desktop.cursor_position() != self.cursor or self.desktop.has_new_key_press():
             raise _StoppedByUser
 
     def capture(self) -> Image.Image:

@@ -73,6 +73,23 @@ class Win32Desktop:
         win32gui.EnumChildWindows(window_handle, visit, None)
         return controls
 
+    def is_password_control(self, control_handle: int) -> bool:
+        return bool(win32gui.GetWindowLong(control_handle, win32con.GWL_STYLE) & win32con.ES_PASSWORD)
+
+    def window_texts(self, window_handle: int) -> list[str]:
+        """The window's own title and the text of every child control that has one."""
+        texts = [win32gui.GetWindowText(window_handle)]
+
+        def visit(control_handle: int, _) -> bool:
+            texts.append(win32gui.GetWindowText(control_handle))
+            return True
+
+        try:
+            win32gui.EnumChildWindows(window_handle, visit, None)
+        except win32gui.error:
+            pass  # a window without children reports an error instead of an empty list
+        return [text for text in texts if text]
+
     def window_class(self, window_handle: int) -> str:
         return win32gui.GetClassName(window_handle)
 

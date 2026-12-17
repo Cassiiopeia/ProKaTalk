@@ -33,3 +33,9 @@ SAVE_DIALOG_FILE_NAME_ID = 1001
 SAVE_DIALOG_SAVE_BUTTON_ID = 1
 # Where KakaoTalk puts downloaded files, inside the Documents folder
 RECEIVED_FILES_FOLDER_NAME = "카카오톡 받은 파일"
+
+# Login screen: its window has the main title but another class than the chat list; the form is two Edit controls
+# (login id, then password). A lock screen has no login id field, so two fields are what makes the login screen certain.
+LOGIN_EDIT_CLASS_NAME = "Edit"
+# Texts of the dialog "logged in on another device: log it out and log in here?" (seen in Korean only)
+OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인", "logged in on another device", "他のPCでログイン中")

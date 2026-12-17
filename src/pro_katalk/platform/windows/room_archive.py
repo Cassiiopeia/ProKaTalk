@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS, MediaRange
 from pro_katalk.platform.windows import room_drawer, room_opening, screen_elements
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, find_chat_window
 
@@ -109,6 +110,16 @@ class WindowsRoomArchive:
         finally:
             self._desktop.close_window(drawer)
         return path
+
+    def capture_media_range(self, title: str, newer_count: int, labels: list[str], destination: Path) -> MediaRange:
+        # Imported here: the sheet needs Pillow, which only Windows installs with the package
+        from pro_katalk.platform.windows import room_media_range
+
+        drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
+        try:
+            return room_media_range.build_media_range(self._desktop, drawer, newer_count, labels, destination)
+        finally:
+            self._desktop.close_window(drawer)
 
     def save_media(self, title: str, tab: str, page: int, x: int, y: int) -> list[Path]:
         drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, tab, page)

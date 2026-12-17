@@ -27,6 +27,11 @@ def count_photos(text: str) -> int:
     return int(match.group(1) or 1) if match else 0
 
 
+def count_drawer_items(text: str) -> int:
+    """Items the message adds to the drawer's photo tab, which also holds videos"""
+    return 1 if text.strip() == "동영상" else count_photos(text)
+
+
 def parse_history_export(content: str) -> list[ExportedMessage]:
     """Oldest first. Lines before the first date or message are the file's header."""
     messages: list[ExportedMessage] = []

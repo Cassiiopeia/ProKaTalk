@@ -1,11 +1,18 @@
 """Room archive: the port for reading what is in one room through the app's own screens."""
 
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 MEDIA_TAB_PHOTOS = "photos"
 MEDIA_TAB_FILES = "files"
+
+
+@dataclass(frozen=True)
+class MediaRange:
+    offsets: list[int]  # which of the wanted items are on the sheet, in its order
+    stops: int  # pictures taken on the way
 
 
 class RoomArchive(Protocol):
@@ -25,6 +32,10 @@ class RoomArchive(Protocol):
 
     def capture_media(self, title: str, tab: str, page: int, folder: Path) -> Path:
         """A picture of the room's photo/video or file list."""
+        ...
+
+    def capture_media_range(self, title: str, newer_count: int, labels: list[str], destination: Path) -> MediaRange:
+        """One contact sheet of the photo items behind newer_count newer ones, numbered in the order of labels."""
         ...
 
     def save_media(self, title: str, tab: str, page: int, x: int, y: int) -> list[Path]:

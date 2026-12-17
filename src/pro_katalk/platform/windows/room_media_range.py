@@ -1,0 +1,176 @@
+"""One stretch of the drawer's photo list in one opening: scroll there once and put the items on a numbered contact sheet.
+
+The drawer has no readable items, so thumbnails are found in its picture and placed on a grid counted from the newest item.
+Positions are an estimate: date headers or a gap in the grid shift them.
+"""
+
+import math
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageStat
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.room_archive import MediaRange
+from pro_katalk.platform.windows import screen_elements
+
+SCROLL_SETTLE_SECONDS = 0.8
+MAXIMUM_STOPS = 12
+# Smallest thumbnail side at 100% scale; text lines such as headers are lower than this
+MINIMUM_ITEM_PIXELS = 60
+BACKGROUND_TOLERANCE = 8
+SHEET_COLUMNS = 4
+SHEET_CELL_PIXELS = 220
+SHEET_LABEL_PIXELS = 20
+
+
+@dataclass(frozen=True)
+class _Grid:
+    first_left: int
+    first_top: int
+    pitch_x: int
+    pitch_y: int
+    columns: int
+
+
+def _runs(mask: Image.Image, is_vertical: bool) -> list[tuple[int, int]]:
+    """Stretches of rows (vertical) or columns that hold anything but background"""
+    length = mask.height if is_vertical else mask.width
+    runs, start = [], None
+    for position in range(length + 1):
+        box = (0, position, mask.width, position + 1) if is_vertical else (position, 0, position + 1, mask.height)
+        is_filled = position < length and mask.crop(box).getbbox() is not None
+        if is_filled and start is None:
+            start = position
+        elif not is_filled and start is not None:
+            runs.append((start, position))
+            start = None
+    return runs
+
+
+def find_thumbnails(content: Image.Image, scale: float) -> list[tuple[int, int, int, int]]:
+    """Boxes of the whole thumbnails, row by row; rows cut off at an edge are left out"""
+    background = max(content.getcolors(content.width * content.height), key=lambda entry: entry[0])[1]
+    difference = ImageChops.difference(content, Image.new("RGB", content.size, background)).convert("L")
+    mask = difference.point(lambda value: 255 if value > BACKGROUND_TOLERANCE else 0)
+    minimum = MINIMUM_ITEM_PIXELS * scale
+    boxes = []
+    for top, bottom in _runs(mask, is_vertical=True):
+        band = mask.crop((0, top, mask.width, bottom))
+        boxes += [(left, top, right, bottom) for left, right in _runs(band, is_vertical=False) if right - left >= minimum]
+    tallest = max((box[3] - box[1] for box in boxes if box[3] - box[1] >= minimum), default=0)
+    return [box for box in boxes if box[3] - box[1] >= tallest * 0.95 and tallest]
+
+
+def _measure_grid(boxes: list[tuple[int, int, int, int]]) -> _Grid:
+    lefts = sorted({box[0] for box in boxes})
+    tops = sorted({box[1] for box in boxes})
+    side_x, side_y = boxes[0][2] - boxes[0][0], boxes[0][3] - boxes[0][1]
+    pitch_x = lefts[1] - lefts[0] if len(lefts) > 1 else side_x
+    pitch_y = tops[1] - tops[0] if len(tops) > 1 else side_y
+    return _Grid(lefts[0], tops[0], pitch_x, pitch_y, len(lefts))
+
+
+def _measure_shift(before: Image.Image, after: Image.Image) -> int:
+    """How many pixels the content moved up between the two pictures"""
+    old, new = before.convert("L"), after.convert("L")
+    width, height = old.size
+
+    def mismatch(shift: int) -> float:
+        overlap = ImageChops.difference(old.crop((0, shift, width, height)), new.crop((0, 0, width, height - shift)))
+        return ImageStat.Stat(overlap).mean[0]
+
+    return min(range(height // 2), key=mismatch)
+
+
+class _Drawer:
+    def __init__(self, desktop, handle: int):
+        self.desktop = desktop
+        self.handle = handle
+        self.scale = desktop.scale(handle)
+        self.notches = 0
+        self.stops = 0
+
+    def capture(self) -> Image.Image:
+        """The item area only: the list of other rooms, the tabs and the download bar stay out"""
+        width, height = self.desktop.window_size(self.handle)
+        box = (
+            round(screen_elements.DRAWER_CONTENT_LEFT * self.scale),
+            round(screen_elements.DRAWER_ITEMS_TOP * self.scale),
+            width,
+            height - round(screen_elements.DRAWER_BOTTOM_BAR_HEIGHT * self.scale),
+        )
+        self.stops += 1
+        return self.desktop.capture_window(self.handle).convert("RGB").crop(box)
+
+    def scroll(self, notches: int) -> Image.Image:
+        self.desktop.post_wheel(self.handle, -notches)
+        self.notches += notches
+        time.sleep(SCROLL_SETTLE_SECONDS)
+        return self.capture()
+
+
+def _collect(content: Image.Image, scale: float, grid: _Grid, scrolled: float, found: dict[int, Image.Image]) -> None:
+    """Every whole thumbnail gets its index counted from the newest item"""
+    for box in find_thumbnails(content, scale):
+        row = round((box[1] + scrolled - grid.first_top) / grid.pitch_y)
+        column = round((box[0] - grid.first_left) / grid.pitch_x)
+        found.setdefault(row * grid.columns + column, content.crop(box))
+
+
+def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int) -> dict[int, Image.Image]:
+    """Top picture > one notch to measure the scroll step > one jump to the first wanted row > page on until all are seen"""
+    found: dict[int, Image.Image] = {}
+    content = drawer.capture()
+    boxes = find_thumbnails(content, drawer.scale)
+    if not boxes:
+        raise ProKaTalkError("media_not_available", "No thumbnail was found in the drawer", ['pro-katalk media "<room>"'])
+    grid = _measure_grid(boxes)
+    _collect(content, drawer.scale, grid, 0, found)
+    wanted = range(newer_count, newer_count + wanted_count)
+    if all(index in found for index in wanted):
+        return found
+    moved = drawer.scroll(1)
+    pixels_per_notch = _measure_shift(content, moved)
+    if pixels_per_notch <= 0:
+        return found  # the list does not scroll: everything is on the first picture
+    _collect(moved, drawer.scale, grid, pixels_per_notch, found)
+    first_row_pixels = (newer_count // grid.columns) * grid.pitch_y
+    jump = math.floor(first_row_pixels / pixels_per_notch) - drawer.notches
+    # One stop's step: a page less one row, so that no row falls between two pictures
+    step = max(1, math.floor((content.height - grid.pitch_y) / pixels_per_notch))
+    previous = moved
+    while not all(index in found for index in wanted) and drawer.stops < MAXIMUM_STOPS:
+        content = drawer.scroll(jump if jump > 0 else step)
+        jump = 0
+        if ImageChops.difference(content, previous).getbbox() is None:
+            break  # the end of the list
+        _collect(content, drawer.scale, grid, drawer.notches * pixels_per_notch, found)
+        previous = content
+    return found
+
+
+def draw_contact_sheet(pictures: list[Image.Image], labels: list[str], destination: Path) -> None:
+    rows = math.ceil(len(pictures) / SHEET_COLUMNS)
+    cell_height = SHEET_CELL_PIXELS + SHEET_LABEL_PIXELS
+    sheet = Image.new("RGB", (SHEET_COLUMNS * SHEET_CELL_PIXELS, rows * cell_height), "white")
+    draw = ImageDraw.Draw(sheet)
+    for position, (picture, label) in enumerate(zip(pictures, labels, strict=True)):
+        left, top = (position % SHEET_COLUMNS) * SHEET_CELL_PIXELS, (position // SHEET_COLUMNS) * cell_height
+        thumbnail = picture.copy()
+        thumbnail.thumbnail((SHEET_CELL_PIXELS - 4, SHEET_CELL_PIXELS - 4))
+        draw.text((left + 4, top + 4), f"{position + 1}  {label}", fill="black")
+        sheet.paste(thumbnail, (left + 2, top + SHEET_LABEL_PIXELS))
+    sheet.save(destination)
+
+
+def build_media_range(desktop, drawer_handle: int, newer_count: int, labels: list[str], destination: Path) -> MediaRange:
+    """labels: one per wanted item, newest first; the sheet keeps that order"""
+    drawer = _Drawer(desktop, drawer_handle)
+    found = gather_items(drawer, newer_count, len(labels))
+    seen = [offset for offset in range(len(labels)) if newer_count + offset in found]
+    if not seen:
+        raise ProKaTalkError("media_not_available", "The drawer did not reach that date", ["It may not keep items that old"])
+    draw_contact_sheet([found[newer_count + offset] for offset in seen], [labels[offset] for offset in seen], destination)
+    return MediaRange(offsets=seen, stops=drawer.stops)

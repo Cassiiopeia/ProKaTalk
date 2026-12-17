@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.history_export_parsing import ExportedMessage, parse_history_export
+from pro_katalk.core.history_export_parsing import ExportedMessage, count_drawer_items, parse_history_export
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
@@ -83,6 +83,63 @@ def read_history(room_name: str, limit: int, since: str | None, until: str | Non
         data={"chat": title, "messages": [message.to_json_dict() for message in shown], "total": len(selected)},
         hints=[DATA_WARNING, "Photos, videos and files show only as words here: see them with view or media"],
     )
+
+
+def list_media_range(room_name: str, since: str, until: str | None) -> CommandResult:
+    """History gives which items fall in the range > the drawer is opened once and scrolled there > numbered contact sheet"""
+    started = time.monotonic()
+    title = _resolve_title(room_name)
+    since_time, until_time = parse_time_range(since, until)
+    folder = _prepare_folder()
+    export_path = folder / f"history-{time.time_ns()}.txt"
+    sheet_path = folder / f"media-sheet-{time.time_ns()}.png"
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
+        archive.open_room(title)
+        try:
+            archive.export_history(title, export_path)
+            messages = parse_history_export(export_path.read_text(encoding="utf-8-sig"))
+        finally:
+            export_path.unlink(missing_ok=True)
+        newer_count, wanted = _select_drawer_items(messages, since_time, until_time)
+        if wanted:
+            labels = [f"{message.date[5:]} {message.time}" for message in wanted]
+            found = archive.capture_media_range(title, newer_count, labels, sheet_path)
+    items = [
+        {"number": number, "date": wanted[offset].date, "time": wanted[offset].time, "sender": wanted[offset].sender}
+        for number, offset in enumerate(found.offsets if wanted else [], start=1)
+    ]
+    data = {
+        "chat": title,
+        "items": items,
+        "expected": len(wanted),
+        "picture": str(sheet_path) if wanted else None,
+        "stops": found.stops if wanted else 0,
+        "seconds": round(time.monotonic() - started, 1),
+    }
+    return CommandResult(
+        is_ok=True,
+        code="media_listed",
+        summary=f"{len(items)} of {len(wanted)} item(s) of that time on one sheet, newest first",
+        data=data,
+        next_steps=["Look at the picture, then run: pro-katalk discard"] if wanted else [],
+        hints=[DATA_WARNING, "Time and sender are estimated from the history; check that the pictures fit"],
+    )
+
+
+def _select_drawer_items(
+    messages: list[ExportedMessage], since: datetime | None, until: datetime | None
+) -> tuple[int, list[ExportedMessage]]:
+    """Newest first: how many items are newer than the range, and one entry per item inside it"""
+    newer_count, wanted = 0, []
+    for message in reversed(messages):
+        item_count = count_drawer_items(message.text)
+        if not item_count:
+            continue
+        if until is not None and datetime.fromisoformat(f"{message.date}T{message.time or '00:00'}") >= until:
+            newer_count += item_count
+        elif _is_between(message, since, until):
+            wanted += [message] * item_count
+    return newer_count, wanted
 
 
 def view_room(room_name: str, pages: int) -> CommandResult:

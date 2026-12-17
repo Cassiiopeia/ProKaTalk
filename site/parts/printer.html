@@ -1,0 +1,40 @@
+<div class="demo">
+  <div class="inbox" aria-hidden="true">
+    <span>{{chat_1}}</span><span>{{chat_2}}</span><span>{{chat_3}}</span>
+    <span>{{chat_4}}</span><span>{{chat_5}}</span>
+  </div>
+  <div class="machine">
+    <div class="plate" aria-hidden="true"><i></i>ProKaTalk <b></b></div>
+    <div class="keys" role="group" aria-label="{{try}}">
+      <button type="button" aria-pressed="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h9"/></svg>{{read}}
+      </button>
+      <button type="button" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M4 18l5-5 4 4 4-4 4 4"/><circle cx="14" cy="9" r="1"/></svg>{{photo}}
+      </button>
+      <button type="button" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5l-7 6 7 6M4 11h10q7 0 7 8"/></svg>{{reply}}
+      </button>
+    </div>
+    <div class="slot"></div>
+  </div>
+  <div class="output">
+    <div class="receipt" aria-live="polite" aria-atomic="true">
+      <small>{{room}} <span>{{sample}}</span></small>
+      <article>
+        <h2>{{ask}}</h2>
+        <p><b>01</b>{{when}}</p><p><b>02</b>{{where}}</p><p><b>03</b>{{todo}}</p>
+      </article>
+      <article hidden>
+        <h2>{{photo_title}}</h2>
+        <div class="preview"><img src="images/receipt.webp" alt="">{{photo_found}}</div>
+      </article>
+      <article hidden>
+        <h2>{{reply_ask}}</h2>
+        <p>{{message}}</p>
+        <a href="#safety">{{check}} ↓</a>
+      </article>
+      <div class="barcode" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>

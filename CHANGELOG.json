@@ -1,14 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-17T15:00:11Z",
-    "currentVersion": "0.15.0",
+    "lastUpdated": "2026-12-17T15:15:40Z",
+    "currentVersion": "0.15.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 25
+    "totalReleases": 26
   },
   "releases": [
+    {
+      "version": "0.15.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-17",
+      "pr_number": 132,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Windows: `media --date` no longer stops by itself on a PC where other programs generate input; only cursor movement or typing stops it\n\n* **Other**\n  * Test suite reduced to the send promises",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Windows: `media --date` no longer stops by itself on a PC where other programs generate input; only cursor movement or typing stops it"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Test suite reduced to the send promises"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.15.0",
       "project_type": "python",

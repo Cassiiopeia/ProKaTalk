@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.15.0  
-**Last updated:** 2026-12-17T15:00:11Z  
+**Current version:** 0.15.1  
+**Last updated:** 2026-12-17T15:15:40Z  
+
+---
+
+## [0.15.1] - 2026-12-17
+
+**PR:** #132  
+
+**Bug fixes**
+- Windows: `media --date` no longer stops by itself on a PC where other programs generate input; only cursor movement or typing stops it
+
+**Other**
+- Test suite reduced to the send promises
 
 ---
 

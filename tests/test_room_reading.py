@@ -8,7 +8,7 @@ import pytest
 from pro_katalk.cli.main import main
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.windows.room_opening import open_room
-from pro_katalk.services import room_reading
+from pro_katalk.services import conversation_reading, room_reading
 from pro_katalk.services.room_aliases import add_room_alias
 from pro_katalk.testing.fake_windows_desktop import FakeWindowsDesktop
 
@@ -55,6 +55,21 @@ def test_history_is_read_from_the_export_and_the_export_is_deleted(folders):
     ]
     assert room_reading.read_history("Team", 1, "2026-12-10").data["total"] == 2
     assert not [path for path in (folders / "pro-katalk").iterdir() if path.is_file()]
+
+
+PHOTO_EXPORT = """--------------- 2026년 12월 13일 일요일 ---------------
+[Lee] [오후 7:25] 사진 3장
+[Kim] [오후 7:26] 사진
+[Kim] [오후 7:27] 사진 좋다
+"""
+
+
+def test_photo_messages_are_listed_from_the_history_alone(monkeypatch):
+    monkeypatch.setattr(FakeArchive, "export_history", lambda self, title, path: path.write_text(PHOTO_EXPORT, encoding="utf-8"))
+    monkeypatch.setattr(conversation_reading, "current_platform_name", lambda: "windows")
+    result = conversation_reading.list_photo_messages("Team", 0, None, None)
+    assert [(p["time"], p["sender"], p["count"]) for p in result.data["photos"]] == [("19:25", "Lee", 3), ("19:26", "Kim", 1)]
+    assert result.data["photo_count"] == 4
 
 
 def test_discard_deletes_what_was_captured(folders):

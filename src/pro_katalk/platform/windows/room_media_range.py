@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.room_archive import MediaRange
-from pro_katalk.platform.windows import screen_elements
+from pro_katalk.platform.windows import room_drawer, screen_elements
 
 SCROLL_SETTLE_SECONDS = 0.8
 MAXIMUM_STOPS = 12
@@ -111,15 +111,19 @@ class _Drawer:
         return self.capture()
 
 
-def _collect(content: Image.Image, scale: float, grid: _Grid, scrolled: float, found: dict[int, Image.Image]) -> None:
-    """Every whole thumbnail gets its index counted from the newest item"""
+def _collect(content: Image.Image, scale: float, grid: _Grid, scrolled: float, found: dict[int, Image.Image]) -> dict[int, tuple]:
+    """Every whole thumbnail gets its index counted from the newest item; returns where each is on this picture"""
+    visible = {}
     for box in find_thumbnails(content, scale):
         row = round((box[1] + scrolled - grid.first_top) / grid.pitch_y)
         column = round((box[0] - grid.first_left) / grid.pitch_x)
+        visible[row * grid.columns + column] = box
         found.setdefault(row * grid.columns + column, content.crop(box))
+    return visible
 
 
-def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int) -> dict[int, Image.Image]:
+def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_picture=lambda visible: None) -> dict[int, Image.Image]:
+    # on_picture: called with the items on screen while the drawer still shows them
     """Top picture > one notch to measure the scroll step > one jump to the first wanted row > page on until all are seen"""
     found: dict[int, Image.Image] = {}
     content = drawer.capture()
@@ -127,7 +131,7 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int) -> dict[i
     if not boxes:
         raise ProKaTalkError("media_not_available", "No thumbnail was found in the drawer", ['pro-katalk media "<room>"'])
     grid = _measure_grid(boxes)
-    _collect(content, drawer.scale, grid, 0, found)
+    on_picture(_collect(content, drawer.scale, grid, 0, found))
     wanted = range(newer_count, newer_count + wanted_count)
     if all(index in found for index in wanted):
         return found
@@ -135,7 +139,7 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int) -> dict[i
     pixels_per_notch = _measure_shift(content, moved)
     if pixels_per_notch <= 0:
         return found  # the list does not scroll: everything is on the first picture
-    _collect(moved, drawer.scale, grid, pixels_per_notch, found)
+    on_picture(_collect(moved, drawer.scale, grid, pixels_per_notch, found))
     first_row_pixels = (newer_count // grid.columns) * grid.pitch_y
     jump = math.floor(first_row_pixels / pixels_per_notch) - drawer.notches
     # One stop's step: a page less one row, so that no row falls between two pictures
@@ -146,12 +150,13 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int) -> dict[i
         jump = 0
         if ImageChops.difference(content, previous).getbbox() is None:
             break  # the end of the list
-        _collect(content, drawer.scale, grid, drawer.notches * pixels_per_notch, found)
+        on_picture(_collect(content, drawer.scale, grid, drawer.notches * pixels_per_notch, found))
         previous = content
     return found
 
 
 def draw_contact_sheet(pictures: list[Image.Image], labels: list[str], destination: Path) -> None:
+    # labels: already numbered
     rows = math.ceil(len(pictures) / SHEET_COLUMNS)
     cell_height = SHEET_CELL_PIXELS + SHEET_LABEL_PIXELS
     sheet = Image.new("RGB", (SHEET_COLUMNS * SHEET_CELL_PIXELS, rows * cell_height), "white")
@@ -160,7 +165,7 @@ def draw_contact_sheet(pictures: list[Image.Image], labels: list[str], destinati
         left, top = (position % SHEET_COLUMNS) * SHEET_CELL_PIXELS, (position // SHEET_COLUMNS) * cell_height
         thumbnail = picture.copy()
         thumbnail.thumbnail((SHEET_CELL_PIXELS - 4, SHEET_CELL_PIXELS - 4))
-        draw.text((left + 4, top + 4), f"{position + 1}  {label}", fill="black")
+        draw.text((left + 4, top + 4), label, fill="black")
         sheet.paste(thumbnail, (left + 2, top + SHEET_LABEL_PIXELS))
     sheet.save(destination)
 
@@ -172,5 +177,33 @@ def build_media_range(desktop, drawer_handle: int, newer_count: int, labels: lis
     seen = [offset for offset in range(len(labels)) if newer_count + offset in found]
     if not seen:
         raise ProKaTalkError("media_not_available", "The drawer did not reach that date", ["It may not keep items that old"])
-    draw_contact_sheet([found[newer_count + offset] for offset in seen], [labels[offset] for offset in seen], destination)
+    draw_contact_sheet(
+        [found[newer_count + offset] for offset in seen], [f"{offset + 1}  {labels[offset]}" for offset in seen], destination
+    )
     return MediaRange(offsets=seen, stops=drawer.stops)
+
+
+def download_range_items(desktop, drawer_handle: int, newer_count: int, offsets: list[int], received_folder: Path) -> list[Path]:
+    """Scroll there once; on each picture select the wanted items, download them, and unselect"""
+    drawer = _Drawer(desktop, drawer_handle)
+    remaining = {newer_count + offset for offset in offsets}
+    files: list[Path] = []
+    content_left = round(screen_elements.DRAWER_CONTENT_LEFT * drawer.scale)
+    items_top = round(screen_elements.DRAWER_ITEMS_TOP * drawer.scale)
+
+    def download_visible(visible: dict[int, tuple]) -> None:
+        points = [
+            ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + items_top) for index, box in visible.items() if index in remaining
+        ]
+        if not points:
+            return
+        files.extend(room_drawer.download_items(desktop, drawer.handle, points, received_folder))
+        for x, y in points:
+            desktop.post_click(drawer.handle, content_left + x, y)
+        remaining.difference_update(visible)
+
+    first = min(remaining)
+    gather_items(drawer, first, max(remaining) - first + 1, download_visible)
+    if remaining and not files:
+        raise ProKaTalkError("media_not_saved", "The drawer did not reach those items", ["Run media --date again"])
+    return files

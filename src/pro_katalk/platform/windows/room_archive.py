@@ -29,7 +29,7 @@ class WindowsRoomArchive:
     def _window_of(self, title: str) -> int:
         handle = find_chat_window(self._desktop, title)
         if handle is None:
-            raise ProKaTalkError("chat_not_found", "The chat window is not open", ["pro-katalk open \"<room>\""])
+            raise ProKaTalkError("chat_not_found", "The chat window is not open", ['pro-katalk open "<room>"'])
         return handle
 
     def _new_windows(self, windows_before: set[int]) -> list[int]:
@@ -118,6 +118,17 @@ class WindowsRoomArchive:
         drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
         try:
             return room_media_range.build_media_range(self._desktop, drawer, newer_count, labels, destination)
+        finally:
+            self._desktop.close_window(drawer)
+
+    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> list[Path]:
+        from pro_katalk.platform.windows import room_media_range
+
+        drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
+        try:
+            return room_media_range.download_range_items(
+                self._desktop, drawer, newer_count, offsets, room_drawer.resolve_received_folder()
+            )
         finally:
             self._desktop.close_window(drawer)
 

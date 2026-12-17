@@ -160,4 +160,4 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
-- Not available yet: attachment download on Windows; on Windows everything except text into an open chat.
+- Not on Windows yet: `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account`. Photos and files from a room: `media`.

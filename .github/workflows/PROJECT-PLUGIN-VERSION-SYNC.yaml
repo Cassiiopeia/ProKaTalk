@@ -1,0 +1,91 @@
+# ===================================================================
+# PROJECT-PLUGIN-VERSION-SYNC.yaml
+# Keeps every agent plugin manifest at the version in version.yml
+# ===================================================================
+#
+# version.yml is the only version source (projectops flow). After a release
+# lands on main, this writes the same version into:
+# - .claude-plugin/plugin.json             (Claude Code, Claude app, omp)
+# - .claude-plugin/marketplace.json        (plugins[].version)
+# - .codex-plugin/plugin.json              (Codex)
+# - gemini-extension.json                  (Gemini CLI, Qwen Code)
+# Users of these tools get a new copy only when this version changes.
+# Same idea as projectops' PROJECT-TEMPLATE-PLUGIN-VERSION-SYNC.
+# It writes to the default branch, because that is the branch the agents
+# install from (same as PROJECT-COMMON-README-VERSION-UPDATE).
+#
+# Triggers: push to main (a release merge made with GITHUB_TOKEN wakes it
+# through workflow_dispatch, see dispatch_downstream.py)
+# ===================================================================
+
+name: PROJECT-PLUGIN-VERSION-SYNC
+
+concurrency:
+  group: plugin-version-sync
+  cancel-in-progress: false
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-plugin-version:
+    name: Sync plugin versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+
+      - name: Read version from version.yml
+        id: version
+        run: |
+          VERSION=$(grep -m1 -E '^version:' version.yml | sed -E 's/^version:[[:space:]]*"?([^"#[:space:]]+)"?.*/\1/')
+          if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::Could not read a semver version from version.yml: '$VERSION'"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Current version: $VERSION"
+
+      - name: Write the version into each manifest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set_version() {  # file, jq filter
+            [ -f "$1" ] || { echo "skip: $1 not found"; return 0; }
+            jq --arg v "$VERSION" "$2" "$1" > tmp.json && mv tmp.json "$1"
+            echo "synced: $1 -> $VERSION"
+          }
+          set_version .claude-plugin/plugin.json '.version = $v'
+          set_version .claude-plugin/marketplace.json '.plugins[].version = $v'
+          set_version .codex-plugin/plugin.json '.version = $v'
+          set_version gemini-extension.json '.version = $v'
+
+      - name: Commit and push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .codex-plugin/plugin.json gemini-extension.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if git diff --staged --quiet; then
+            echo "Plugin versions are already in sync."
+            exit 0
+          fi
+          git commit -m "Sync plugin manifest versions: $VERSION [skip ci]"
+          # Other version workflows push the same branch at the same time: pull-rebase and retry (up to 3 times)
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:$BRANCH"; then echo "pushed to $BRANCH"; exit 0; fi
+            git pull --rebase origin "$BRANCH" || { git rebase --abort 2>/dev/null || true; exit 1; }
+          done
+          echo "::error::Push failed after 3 attempts"
+          exit 1

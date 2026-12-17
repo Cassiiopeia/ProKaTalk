@@ -29,6 +29,24 @@ Then ask your agent: *"Set up pro-katalk and tell me what works on this computer
 | Check this computer (read-only) | `pro-katalk doctor` |
 | See what works on each system | `pro-katalk features` |
 
+### Install and update in your agent
+
+Every way installs the same `skills/pro-katalk`, and every release reaches it through the update command.
+
+| Agent | Install | Update |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add Cassiiopeia/ProKaTalk`<br>`claude plugin install pro-katalk@pro-katalk-marketplace --scope user` | `claude plugin marketplace update pro-katalk-marketplace`<br>`claude plugin update pro-katalk@pro-katalk-marketplace`, or turn on auto-update for the marketplace in `/plugin` |
+| Codex CLI | `codex plugin marketplace add Cassiiopeia/ProKaTalk`<br>`codex plugin add pro-katalk@pro-katalk-marketplace` | `codex plugin marketplace upgrade pro-katalk-marketplace` |
+| omp (oh-my-pi) | `omp plugin marketplace add Cassiiopeia/ProKaTalk`<br>`omp plugin install pro-katalk@pro-katalk-marketplace` | `omp plugin marketplace update pro-katalk-marketplace`<br>`omp plugin upgrade pro-katalk@pro-katalk-marketplace`, or `omp config set marketplace.autoUpdate auto` once |
+| pi | `pi install git:github.com/Cassiiopeia/ProKaTalk` | `pi update --extensions` |
+| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk` | `qwen extensions update pro-katalk` |
+| Gemini CLI | `gemini extensions install https://github.com/Cassiiopeia/ProKaTalk` | `gemini extensions update pro-katalk` |
+| Antigravity | `npx skills add Cassiiopeia/ProKaTalk -g -a antigravity` | `npx skills update -g` |
+| Cursor, GitHub Copilot and others | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (or `-a github-copilot`, ...) | `npx skills update -g` |
+| Claude app (account plugins) | Customize > Plugins > Add > Add marketplace, enter `Cassiiopeia/ProKaTalk`, add `pro-katalk` | Check for updates, or turn on Sync automatically |
+
+The skill and the command line tool update separately. After the skill updates, upgrade the tool the way you installed it: `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`. ProKaTalk drives the KakaoTalk app on your computer, so it runs in an agent on your computer; in the Claude app it is added to your account and synced to Claude Code.
+
 Python 3.10 or newer. Reading the database on macOS also needs `brew install sqlcipher` and Full Disk Access.
 
 The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real KakaoTalk is only driven by hand: the table below says what has run on a real computer.

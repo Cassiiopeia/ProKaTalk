@@ -29,6 +29,24 @@ npx skills add Cassiiopeia/ProKaTalk
 | 이 컴퓨터 점검 (읽기 전용) | `pro-katalk doctor` |
 | OS별로 되는 기능 보기 | `pro-katalk features` |
 
+### 에이전트별 설치와 업데이트
+
+어느 방법이든 같은 `skills/pro-katalk`이 설치되고, 새 버전은 업데이트 명령으로 받습니다.
+
+| 에이전트 | 설치 | 업데이트 |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add Cassiiopeia/ProKaTalk`<br>`claude plugin install pro-katalk@pro-katalk-marketplace --scope user` | `claude plugin marketplace update pro-katalk-marketplace`<br>`claude plugin update pro-katalk@pro-katalk-marketplace`, 또는 `/plugin`에서 이 마켓플레이스의 자동 업데이트 켜기 |
+| Codex CLI | `codex plugin marketplace add Cassiiopeia/ProKaTalk`<br>`codex plugin add pro-katalk@pro-katalk-marketplace` | `codex plugin marketplace upgrade pro-katalk-marketplace` |
+| omp (oh-my-pi) | `omp plugin marketplace add Cassiiopeia/ProKaTalk`<br>`omp plugin install pro-katalk@pro-katalk-marketplace` | `omp plugin marketplace update pro-katalk-marketplace`<br>`omp plugin upgrade pro-katalk@pro-katalk-marketplace`, 또는 한 번 `omp config set marketplace.autoUpdate auto` |
+| pi | `pi install git:github.com/Cassiiopeia/ProKaTalk` | `pi update --extensions` |
+| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk` | `qwen extensions update pro-katalk` |
+| Gemini CLI | `gemini extensions install https://github.com/Cassiiopeia/ProKaTalk` | `gemini extensions update pro-katalk` |
+| Antigravity | `npx skills add Cassiiopeia/ProKaTalk -g -a antigravity` | `npx skills update -g` |
+| Cursor, GitHub Copilot 등 | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (또는 `-a github-copilot` 등) | `npx skills update -g` |
+| Claude 앱 (계정 플러그인) | Customize > Plugins > Add > Add marketplace에서 `Cassiiopeia/ProKaTalk` 입력 후 `pro-katalk` 추가 | Check for updates, 또는 Sync automatically 켜기 |
+
+스킬과 명령줄 도구는 따로 업데이트됩니다. 스킬을 업데이트한 뒤 설치했던 방법으로 도구도 올리세요: `pipx upgrade pro-katalk`, `pip install -U pro-katalk`, `npm install -g pro-katalk@latest`. ProKaTalk은 내 컴퓨터의 카카오톡 앱을 움직이므로 내 컴퓨터에서 도는 에이전트에서 동작합니다. Claude 앱에서는 계정에 추가되어 Claude Code로 동기화됩니다.
+
 Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew install sqlcipher`와 전체 디스크 접근 권한도 필요합니다.
 
 테스트는 CI에서 macOS, Windows, Linux(Python 3.10, 3.13)로 돌립니다. 실제 카카오톡은 사람이 직접 돌려 확인하며, 아래 표에 실제 컴퓨터에서 돌려 본 범위가 나옵니다.

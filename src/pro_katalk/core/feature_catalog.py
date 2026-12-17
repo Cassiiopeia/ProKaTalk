@@ -35,13 +35,13 @@ FEATURES: tuple[Feature, ...] = (
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "attachments", STATUS_WORKS, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_PLANNED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list", "채팅방 별칭, 이름 캐시, 제외 목록", "chats", STATUS_WORKS, STATUS_PLANNED),
-    _feature("send", "Send text (files: macOS only) to a verified chat", "검증한 채팅방에 보내기 (파일은 macOS만)", "send", STATUS_WORKS, STATUS_WORKS),
+    _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 글과 파일 보내기", "send", STATUS_WORKS, STATUS_WORKS),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),
     _feature("settings", "Change settings by asking, without editing files", "파일을 고치지 않고 설정 바꾸기", "config", STATUS_UNVERIFIED, STATUS_WORKS),
     _feature("room_reading", "Open a room and take pictures of its window", "방 열기와 방 화면 캡처", "view", STATUS_PLANNED, STATUS_WORKS),
     _feature("room_media", "Download a room's photos, videos and files", "방의 사진, 동영상, 파일 내려받기", "media", STATUS_PLANNED, STATUS_WORKS),
     _feature("room_names", "Cached room names from the app screen", "화면에서 읽은 방 이름 캐시", "rooms", STATUS_WORKS, STATUS_PLANNED),
-    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_WORKS, STATUS_PLANNED),
+    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_WORKS, STATUS_WORKS),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )
 

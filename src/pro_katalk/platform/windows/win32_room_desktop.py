@@ -81,6 +81,11 @@ class Win32RoomDesktop(Win32Desktop):
         time.sleep(INPUT_SETTLE_SECONDS)
         win32gui.PostMessage(target, win32con.WM_LBUTTONUP, 0, position)
 
+    def click_control(self, window_handle: int, control_handle: int) -> None:
+        """Click the middle of a control's place, also while the control is still hidden (it appears when clicked)."""
+        left, top, right, bottom = self.control_box(window_handle, control_handle)
+        self.post_click(window_handle, (left + right) // 2, (top + bottom) // 2)
+
     def post_wheel(self, control_handle: int, notches: int) -> None:
         """Positive scrolls toward older messages."""
         left, top, right, bottom = win32gui.GetWindowRect(control_handle)

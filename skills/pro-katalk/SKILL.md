@@ -58,7 +58,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | See the settings | `config show` |
 | Sends without asking / asking again | `config confirmation off` / `on` |
 | Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
-| Windows file sending (off by default, did not work on the one real PC tried) | `config windows-files on` / `off` |
+| Windows file sending (on by default; `off` stops it) | `config windows-files on` / `off` |
 | Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |
 | A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` |
 | A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |
@@ -115,7 +115,7 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `other_device_login_dialog` | KakaoTalk asks to log the other device out. Confirming signs that device out: ask the user, never press it yourself |
 | `login_state_unknown` | Neither login screen nor chat list is shown. Wait, then run again once |
-| `login_failed`, `login_form_not_found`, `login_button_disabled` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
+| `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
 | `login_attempted_recently` | Stop. One attempt per hour protects the account |
 | `kakaotalk_folder_blocked` | Full Disk Access is off: follow **Ask the user for a permission**. Sending still works meanwhile |
 | `account_id_unknown` | Run `pro-katalk recover-account` (about a minute, no login) |
@@ -160,4 +160,4 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
-- Not available yet: attachment download on Windows; on Windows everything except text into an open chat.
+- Not on Windows yet: `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account`. Photos and files from a room: `media`.

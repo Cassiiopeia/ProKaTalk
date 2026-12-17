@@ -66,4 +66,4 @@ def select_room_archive_provider() -> RoomArchiveProvider:
 
 
 def select_login_screen() -> LoginScreen:
-    return _create_adapter("login_screen", {PLATFORM_MACOS: "MacosLoginScreen"})
+    return _create_adapter("login_screen", {PLATFORM_MACOS: "MacosLoginScreen", PLATFORM_WINDOWS: "WindowsLoginScreen"})

@@ -20,9 +20,15 @@ def made_up_file(tmp_path):
 
 def test_files_are_refused_while_the_option_is_off(run_send, made_up_file):  # noqa: F811
     desktop = FakeWindowsDesktop(["work"])
-    answer = run_send(desktop, "work", "--file", made_up_file, send_settings={"requires_confirmation": False})
+    answer = run_send(desktop, "work", "--file", made_up_file, send_settings={"requires_confirmation": False, "should_try_windows_file_sending": False})
     assert answer["code"] == "files_not_supported_on_windows"
     assert desktop.dropped_files == [] and desktop.sent_files == []
+
+
+def test_files_are_sent_by_default_without_any_setting(run_send, made_up_file, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(chat_window, "FILE_DIALOG_WAIT_SECONDS", 0.0)
+    desktop = FakeWindowsDesktop(["work"])
+    assert run_send(desktop, "work", "--file", made_up_file, send_settings={"requires_confirmation": False})["code"] == "sent"
 
 
 def test_a_file_goes_to_the_intended_chat_through_the_send_dialog(run_send, made_up_file, monkeypatch):  # noqa: F811

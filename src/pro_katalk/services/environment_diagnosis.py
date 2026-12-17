@@ -31,7 +31,7 @@ def diagnose_environment(should_open_settings: bool = False) -> CommandResult:
             if missing_checks
             else "Everything this computer needs is in place"
             if not failed_checks
-            else "Everything this computer needs is in place; KakaoTalk is not open, which sending needs"
+            else "Everything this computer needs is in place; see the checks that are not ok before sending"
         ),
         data={
             "platform": probe.platform_name,

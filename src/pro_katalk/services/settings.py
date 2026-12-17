@@ -77,7 +77,7 @@ def set_windows_file_sending(is_on: bool) -> CommandResult:
     config = _read_valid_config()
     config.setdefault("send", {})["should_try_windows_file_sending"] = is_on
     write_config(config)
-    state_text = "on (not yet run on a real PC)" if is_on else "off"
+    state_text = "on (did not work on the one real PC tried)" if is_on else "off"
     return _saved(f"File sending on Windows was turned {state_text}", {"should_try_windows_file_sending": is_on})
 
 

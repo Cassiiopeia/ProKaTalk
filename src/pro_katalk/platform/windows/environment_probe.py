@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
+from pro_katalk.platform.windows import screen_elements
 
 KAKAOTALK_PROCESS_NAME = "KakaoTalk.exe"
 
@@ -37,6 +38,7 @@ class WindowsEnvironmentProbe:
             self._check_data_folder(),
             self._check_ui_automation_module(),
             self._check_app_running(),
+            self._check_app_signed_in(),
         ]
 
     def _check_app_installed(self) -> EnvironmentCheck:
@@ -81,5 +83,27 @@ class WindowsEnvironmentProbe:
             is_running,
             "running" if is_running else "not running",
             "" if is_running else "Open KakaoTalk (only needed for sending and screen control)",
+            is_required=False,
+        )
+
+    def _check_app_signed_in(self) -> EnvironmentCheck:
+        """Chat list and login or lock screen share the title; only the window class differs."""
+        try:
+            from pro_katalk.platform.windows.win32_desktop import Win32Desktop
+        except ImportError:
+            return EnvironmentCheck("app_signed_in", False, "not known: pywin32 is not importable", is_required=False)
+        desktop = Win32Desktop()
+        classes = [
+            desktop.window_class(handle)
+            for handle in desktop.list_kakaotalk_windows()
+            if desktop.window_title(handle) == screen_elements.MAIN_WINDOW_TITLE
+        ]
+        if screen_elements.WINDOW_CLASS_NAME in classes:
+            return EnvironmentCheck("app_signed_in", True, "the chat list window is on screen", is_required=False)
+        return EnvironmentCheck(
+            "app_signed_in",
+            False,
+            "login or lock screen is shown" if classes else "not known: the chat list window is not on screen",
+            "Open KakaoTalk, log in or unlock it (only needed for sending and screen control)",
             is_required=False,
         )

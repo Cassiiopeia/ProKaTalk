@@ -162,7 +162,7 @@ def send_message(
         if resolved_paths and not screen.can_send_files and not preferences.should_try_windows_file_sending:
             raise ProKaTalkError(
                 "files_not_supported_on_windows",
-                "Sending files on Windows is off (not yet run on a real PC); nothing was sent",
+                "Sending files on Windows is off (it did not work on the one real PC tried); nothing was sent",
                 ["Send text only, or turn it on: pro-katalk config windows-files on"],
             )
         alias = preferences.find_room_alias(chat_name) if chat_name is not None else None

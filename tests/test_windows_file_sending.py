@@ -37,6 +37,10 @@ def test_nothing_is_confirmed_when_the_app_shows_no_send_dialog(run_send, made_u
     monkeypatch.setattr(chat_window, "FILE_DIALOG_WAIT_SECONDS", 0.0)
     desktop = FakeWindowsDesktop(["work"])
     desktop.opens_file_dialog_on_paste = False
+    desktop.clipboard_files = ["copied-before"]
     answer = run_send(desktop, "work", "--file", made_up_file, send_settings=ON)
     assert answer["code"] == "file_dialog_not_found"
     assert desktop.sent_files == [] and desktop.sent == []
+    # The chat window stays open and the user's clipboard is back
+    assert desktop.list_kakaotalk_windows() == [1]
+    assert desktop.clipboard_files == ["copied-before"]

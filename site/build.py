@@ -19,7 +19,7 @@ ASSETS = SITE.parent / "assets"
 PICTURES = ("demo.gif", "demo.png", "social-preview.png")
 PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 # What a visitor asks about first; every other feature with a command is in the folded table.
-MAIN_FEATURES = ("read_messages", "send", "room_media", "room_aliases")
+MAIN_FEATURES = ("read_messages", "send", "attachments", "room_media", "auto_login")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
 PLACEHOLDER = re.compile(r"\{\{(?:(js|chips|part):)?(\w+)\}\}")
 
@@ -86,6 +86,7 @@ def main() -> None:
     for language, page_name in PAGE_NAMES.items():
         (output / page_name).write_text(render(language), encoding="utf-8", newline="\n")
     shutil.copy2(SITE / "style.css", output)
+    shutil.copy2(SITE / "printer.css", output)
     shutil.copytree(SITE / "images", output / "images", dirs_exist_ok=True)
     for picture in PICTURES:
         shutil.copy2(ASSETS / picture, output / "assets")

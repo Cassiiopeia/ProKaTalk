@@ -9,8 +9,8 @@
 .inbox span:nth-child(1) { left:6%; top:31%; --turn:-11deg }
 .inbox span:nth-child(2) { left:36%; top:0; --turn:6deg; background:var(--yellow) }
 .inbox span:nth-child(3) { right:6%; top:20%; --turn:12deg }
-.inbox span:nth-child(4) { left:23%; top:66%; --turn:-5deg }
-.inbox span:nth-child(5) { right:19%; top:57%; --turn:4deg; background:var(--yellow) }
+.inbox span:nth-child(4) { left:16%; top:66%; --turn:-5deg }
+.inbox span:nth-child(5) { right:15%; top:57%; --turn:4deg; background:var(--yellow) }
 .machine {
   width:88%; margin:auto; position:relative; padding:4cqw 5cqw 3.5cqw; border-radius:7cqw;
   background:linear-gradient(#ffeb72 0%,#ffdc20 16%,#ffd512 68%,#f2b800 98%);
@@ -38,7 +38,7 @@
   background:linear-gradient(#2c23047d,#5c471120,transparent); pointer-events:none;
 }
 .receipt {
-  width:72%; margin:auto; padding:6cqw 5cqw 4cqw;
+  width:72%; margin:auto;
   background:linear-gradient(100deg,#fcfbf6,#fff 65%,#fffefb);
   box-shadow:0 3cqw 4cqw -2cqw #46361445,0 1cqw 2cqw #493c201a; position:relative;
 }
@@ -70,20 +70,62 @@
   .keys button { transition:transform .28s var(--spring) }
   .keys button:hover:not([aria-pressed=true]) { transform:translateY(-.4cqw) }
   .keys button:active { transform:translateY(1cqw) }
-  .inbox span { animation:feed 1.78s var(--spring) both }
-  .inbox span:nth-child(even) { animation-delay:.14s }
-  @keyframes feed {
-    0% { transform:translateY(-50%) rotate(var(--turn)); opacity:0 }
-    25%,100% { transform:rotate(var(--turn)); opacity:1 }
-    42% { transform:translateY(110%) scale(.86); opacity:1 }
-    52% { transform:translateY(310%) scale(.55); opacity:0 }
-    53% { transform:translateY(-55%) scale(.95); opacity:0 }
-  }
-  .receipt { animation:print 1.55s cubic-bezier(.22,.76,.33,1) }
-  @keyframes print {
-    0%,38% { transform:translateY(-100%) }
-    63% { transform:translateY(-52%) }
-    70% { transform:translateY(-50%) }
-    100% { transform:translateY(0) }
-  }
+}
+.window { overflow:clip }
+.print { padding:6cqw 5cqw 4cqw }
+.skip-print {
+  position:absolute; top:calc(31cqw - 22px); z-index:2; left:46%;
+  font-size:max(13px,2.8cqw); text-decoration:underline; text-underline-offset:3px;
+}
+.inbox .extra { font-size:max(12px,2.9cqw); padding-inline:2cqw }
+.inbox .extra:nth-child(3n) { background:#ffde2b }
+.inbox .extra:nth-child(3n + 1) { background:#eeede8 }
+.plate i { box-shadow:0 0 1.4cqw #36f89d,inset 0 1px 2px #15492b }
+@media(max-width:740px) {
+  .inbox .extra { max-width:28%; overflow:hidden; text-overflow:ellipsis }
+}
+
+/* 같은 종이와 키캡의 질감을 설치와 도움말에도 이어 쓴다. */
+.start li:before,.copy button,#questions summary:after {
+  border-radius:9px; background:linear-gradient(#ffe964,#ffcf08);
+  box-shadow:inset 0 1px 1px #fff8bd,0 3px #c58c00,0 5px 7px #57430026;
+}
+.start li:before { font:700 17px/34px ui-monospace,monospace }
+.start li:not(:last-child):after {
+  content:""; position:absolute; top:44px; bottom:-27px; left:16px; border-left:2px dashed var(--line);
+}
+.start h2:after,#questions h2:after {
+  display:block; content:""; width:90px; height:14px; margin:22px 0 0;
+  background:repeating-linear-gradient(90deg,currentColor 0 3px, transparent 3px 7px);
+}
+.copy { padding-bottom:13px }
+.copy button.done { background:#d5efdc; box-shadow:0 3px #639d71 }
+.roll { margin:44px auto 0; position:relative; padding:24px 5% 28px; background:white; box-shadow:0 12px 24px #41350d10 }
+.roll:before {
+  content:""; position:absolute; inset:-16px -1.5% auto; height:18px; border-radius:16px;
+  background:#151510; box-shadow:0 -5px #ffdb20,0 -10px #ffde30,inset 0 -3px 3px #48473d;
+}
+.roll:after {
+  content:""; position:absolute; height:10px; inset:auto 0 -9px;
+  background:linear-gradient(135deg,white 50%,transparent 51%) 0 0/16px 100%,linear-gradient(225deg,white 50%,transparent 51%) 0 0/16px 100%;
+}
+.roll table { margin-top:0 }
+.roll tbody th,.roll td { border-bottom-style:dashed }
+.roll .works:before { content:""; display:inline-block; width:7px; height:7px; background:#208456; border-radius:50%; margin:0 7px 2px 0 }
+#questions summary:after { flex:none; width:34px; line-height:32px; text-align:center; font-size:22px }
+#questions details[open] summary:after { color:white; background:var(--ink); box-shadow:0 2px #555 }
+@media(prefers-reduced-motion:no-preference) {
+  .copy button,#questions summary:after { transition:transform .24s var(--spring) }
+  .copy button:active,#questions summary:active:after { transform:translateY(3px) }
+}
+@media(max-width:740px) {
+  .start li:not(:last-child):after,.start h2:after,#questions h2:after,.roll .works:before { display:none }
+  .roll { padding:12px 3% 8px }
+  .roll thead th { font-size:13px }
+}
+.inbox .count {
+  position:absolute; right:10%; top:0; z-index:2; border-radius:30px;
+  color:white; background:#c73420; padding:.9cqw 2cqw; min-width:12cqw;
+  font:700 max(14px,3.9cqw)/1.25 ui-monospace,monospace; text-align:center;
+  box-shadow:0 2px 7px #70190a40;
 }

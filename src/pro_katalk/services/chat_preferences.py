@@ -28,7 +28,7 @@ class SendPreferences:
     requires_confirmation: bool = True
     self_chat_name: str = ""
     maximum_file_megabytes: int = DEFAULT_MAXIMUM_FILE_MEGABYTES
-    should_try_windows_file_sending: bool = False
+    should_try_windows_file_sending: bool = True
     room_aliases: dict[str, RoomAlias] = field(default_factory=dict)  # keyed by reduce_to_alias_key
 
     def find_room_alias(self, name: str) -> RoomAlias | None:
@@ -69,7 +69,7 @@ def load_send_preferences() -> SendPreferences:
     self_chat_name = send_settings.get("self_chat_name", "")
     maximum_file_megabytes = send_settings.get("maximum_file_megabytes", DEFAULT_MAXIMUM_FILE_MEGABYTES)
     is_megabytes_valid = isinstance(maximum_file_megabytes, int) and not isinstance(maximum_file_megabytes, bool)
-    should_try_windows_file_sending = send_settings.get("should_try_windows_file_sending", False)
+    should_try_windows_file_sending = send_settings.get("should_try_windows_file_sending", True)
     if (
         not isinstance(requires_confirmation, bool)
         or not isinstance(self_chat_name, str)

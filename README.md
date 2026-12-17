@@ -67,13 +67,13 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 | `attachments`: Photos and files in chats | works | planned |
 | `export`: Export to CSV and Excel | works | planned |
 | `chats`: Chat aliases, name cache and exclude list | works | planned |
-| `send`: Send text (files: macOS only) to a verified chat | works | works |
+| `send`: Send text and files to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | not yet run | works |
 | `view`: Open a room and take pictures of its window | planned | works |
 | `media`: Download a room's photos, videos and files | planned | works |
 | `rooms`: Cached room names from the app screen | works | planned |
-| `login`: Log in again when logged out, login saved in the OS keychain | works | not yet run |
+| `login`: Log in again when logged out, login saved in the OS keychain | works | works |
 | Profile picture and other app controls | researching | researching |
 <!-- features:end -->
 
@@ -83,7 +83,7 @@ Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `
 
 - **macOS** reads the local database read-only and drives the app through Accessibility.
 - **Windows** uses KakaoTalk's own screens, chat export and chat room drawer. It does not decrypt anything. Keep your hands off the PC while a command runs; tested with the Korean app at 100% display scale.
-- **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms`, and `recover-account` are not built. `login` types the saved login into KakaoTalk's login screen but has not run on a real PC yet. Sending files is off by default and did not work on the one real PC tried (2026-12-16); text sending does.
+- **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms` and `recover-account` are not built. `login` and sending files (through the app's own send window; `config windows-files off` stops it) ran on one real Windows 11 PC on 2026-12-17.
 - **Settings** are changed by asking: `pro-katalk config` and `alias` write them. Nobody edits a file.
 
 This is an independent project, not affiliated with Kakao Corp. Automating a messenger may be against its terms of service: use it with your own account, at your own risk.

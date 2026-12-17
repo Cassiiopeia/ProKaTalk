@@ -58,7 +58,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | See the settings | `config show` |
 | Sends without asking / asking again | `config confirmation off` / `on` |
 | Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
-| Windows file sending (off by default, did not work on the one real PC tried) | `config windows-files on` / `off` |
+| Windows file sending (on by default; `off` stops it) | `config windows-files on` / `off` |
 | Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |
 | A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` |
 | A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |

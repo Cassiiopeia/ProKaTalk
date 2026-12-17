@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.12.0  
-**Last updated:** 2026-12-17T12:41:22Z  
+**Current version:** 0.13.0  
+**Last updated:** 2026-12-17T12:50:41Z  
+
+---
+
+## [0.13.0] - 2026-12-17
+
+**PR:** #121  
+
+**Documentation**
+- New project page with a hands-on demo: press a button and the printer answers.
 
 ---
 

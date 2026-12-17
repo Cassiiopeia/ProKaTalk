@@ -17,6 +17,30 @@ PER_MONITOR_DPI_AWARE = 2
 BASE_DPI = 96
 WHEEL_STEP = 120
 INPUT_SETTLE_SECONDS = 0.05
+# Held down now, or pressed since the last read
+KEY_PRESSED_BITS = 0x8001
+# Mouse buttons and the keys a person types with. Not the last input time: other programs on a PC
+# (keyboard security, device agents) keep changing it while nobody touches anything
+PERSON_KEYS = (
+    0x01,
+    0x02,
+    0x04,
+    0x08,
+    0x09,
+    0x0D,
+    0x10,
+    0x11,
+    0x12,
+    0x15,
+    0x19,
+    0x1B,
+    *range(0x20, 0x2F),
+    *range(0x30, 0x3A),
+    *range(0x41, 0x5E),
+    *range(0x60, 0x7C),
+    *range(0xBA, 0xC1),
+    *range(0xDB, 0xDF),
+)
 
 
 class Win32RoomDesktop(Win32Desktop):
@@ -24,9 +48,13 @@ class Win32RoomDesktop(Win32Desktop):
         # Without this a scaled display reports window sizes that do not match the pixels captured
         ctypes.windll.shcore.SetProcessDpiAwareness(PER_MONITOR_DPI_AWARE)
 
-    def last_input_tick(self) -> int:
-        """Changes whenever the person moves the mouse or presses a key"""
-        return win32api.GetLastInputInfo()
+    def cursor_position(self) -> tuple[int, int]:
+        return win32api.GetCursorPos()
+
+    def has_new_key_press(self) -> bool:
+        """A mouse button or key pressed since the last call; clicks and wheel sent to a window do not count"""
+        # A list, so that every key is read and cleared
+        return any([win32api.GetAsyncKeyState(key) & KEY_PRESSED_BITS for key in PERSON_KEYS])
 
     def bring_to_front(self, window_handle: int) -> None:
         # Focus on the window itself: the program keeps its own inner focus

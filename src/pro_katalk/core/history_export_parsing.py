@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 DATE_LINE = re.compile(r"^-{5,} (\d{4})년 (\d{1,2})월 (\d{1,2})일.*-{5,}$")
 MESSAGE_LINE = re.compile(r"^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] ?(.*)$")
+# A photo message is only these words in the export; several photos carry their number
+PHOTO_TEXT = re.compile(r"^사진(?: (\d+)장)?$")
 NOTICE_LINE = re.compile(r"^.+님이 (?:들어왔습니다|나갔습니다|.+님을 (?:초대했습니다|내보냈습니다))\.$")
 
 
@@ -17,6 +19,12 @@ class ExportedMessage:
 
     def to_json_dict(self) -> dict[str, str]:
         return {"date": self.date, "time": self.time, "sender": self.sender, "text": self.text}
+
+
+def count_photos(text: str) -> int:
+    """0 when the message is not a photo message"""
+    match = PHOTO_TEXT.match(text.strip())
+    return int(match.group(1) or 1) if match else 0
 
 
 def parse_history_export(content: str) -> list[ExportedMessage]:

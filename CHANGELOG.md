@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.11.3  
-**Last updated:** 2026-12-17T12:30:57Z  
+**Current version:** 0.11.4  
+**Last updated:** 2026-12-17T12:38:13Z  
+
+---
+
+## [0.11.4] - 2026-12-17
+
+**PR:** #117  
+
+**Documentation**
+- The README and the project page now open with what ProKaTalk does for you.
+- Windows: how to switch on sending photos and files.
 
 ---
 

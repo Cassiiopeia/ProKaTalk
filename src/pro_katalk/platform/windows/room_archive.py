@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS, MediaRange
+from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS, MediaDownload, MediaRange
 from pro_katalk.platform.windows import room_drawer, room_opening, screen_elements
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, find_chat_window
 
@@ -121,7 +121,7 @@ class WindowsRoomArchive:
         finally:
             self._desktop.close_window(drawer)
 
-    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> list[Path]:
+    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> MediaDownload:
         from pro_katalk.platform.windows import room_media_range
 
         drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
@@ -140,6 +140,18 @@ class WindowsRoomArchive:
             self._desktop.close_window(drawer)
 
 
+@contextmanager
+def give_screen_back(desktop):
+    """The window in front before returns, unless the person has moved on to another program meanwhile"""
+    previous = desktop.foreground_window()
+    try:
+        yield
+    finally:
+        current = desktop.foreground_window()
+        if previous and current != previous and (not current or current in desktop.list_kakaotalk_windows()):
+            desktop.bring_to_front(previous)
+
+
 class WindowsRoomArchiveProvider:
     @contextmanager
     def connect(self):
@@ -149,4 +161,5 @@ class WindowsRoomArchiveProvider:
         desktop = Win32RoomDesktop()
         if not desktop.list_kakaotalk_windows():
             raise ProKaTalkError("app_not_running", "No KakaoTalk window is on screen", ["Open KakaoTalk, log in, run again"])
-        yield WindowsRoomArchive(desktop)
+        with give_screen_back(desktop):
+            yield WindowsRoomArchive(desktop)

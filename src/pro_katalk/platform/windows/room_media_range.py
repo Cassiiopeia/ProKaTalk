@@ -12,11 +12,12 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.room_archive import MediaRange
+from pro_katalk.platform.room_archive import MediaDownload, MediaRange
 from pro_katalk.platform.windows import room_drawer, screen_elements
 
 SCROLL_SETTLE_SECONDS = 0.8
 MAXIMUM_STOPS = 12
+NOTCHES_PER_CHECK = 20
 # Smallest thumbnail side at 100% scale; text lines such as headers are lower than this
 MINIMUM_ITEM_PIXELS = 60
 BACKGROUND_TOLERANCE = 8
@@ -84,6 +85,10 @@ def _measure_shift(before: Image.Image, after: Image.Image) -> int:
     return min(range(height // 2), key=mismatch)
 
 
+class _StoppedByUser(Exception):
+    pass
+
+
 class _Drawer:
     def __init__(self, desktop, handle: int):
         self.desktop = desktop
@@ -91,6 +96,13 @@ class _Drawer:
         self.scale = desktop.scale(handle)
         self.notches = 0
         self.stops = 0
+        self.is_stopped = False
+        # Taken after the drawer shortcut; clicks and wheel sent to the window do not count as input
+        self.input_tick = desktop.last_input_tick()
+
+    def check_person(self) -> None:
+        if self.desktop.last_input_tick() != self.input_tick:
+            raise _StoppedByUser
 
     def capture(self) -> Image.Image:
         """The item area only: the list of other rooms, the tabs and the download bar stay out"""
@@ -105,7 +117,10 @@ class _Drawer:
         return self.desktop.capture_window(self.handle).convert("RGB").crop(box)
 
     def scroll(self, notches: int) -> Image.Image:
-        self.desktop.post_wheel(self.handle, -notches)
+        # A long jump goes in pieces, so that the person can stop it
+        for done in range(0, notches, NOTCHES_PER_CHECK):
+            self.check_person()
+            self.desktop.post_wheel(self.handle, -min(NOTCHES_PER_CHECK, notches - done))
         self.notches += notches
         time.sleep(SCROLL_SETTLE_SECONDS)
         return self.capture()
@@ -123,9 +138,18 @@ def _collect(content: Image.Image, scale: float, grid: _Grid, scrolled: float, f
 
 
 def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_picture=lambda visible: None) -> dict[int, Image.Image]:
+    """The items seen on the way to the wanted ones; stops early once the person uses the mouse or keyboard"""
+    found: dict[int, Image.Image] = {}
+    try:
+        _walk_to_items(drawer, newer_count, wanted_count, on_picture, found)
+    except _StoppedByUser:
+        drawer.is_stopped = True
+    return found
+
+
+def _walk_to_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_picture, found: dict) -> None:
     # on_picture: called with the items on screen while the drawer still shows them
     """Top picture > one notch to measure the scroll step > one jump to the first wanted row > page on until all are seen"""
-    found: dict[int, Image.Image] = {}
     content = drawer.capture()
     boxes = find_thumbnails(content, drawer.scale)
     if not boxes:
@@ -134,11 +158,11 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_pictur
     on_picture(_collect(content, drawer.scale, grid, 0, found))
     wanted = range(newer_count, newer_count + wanted_count)
     if all(index in found for index in wanted):
-        return found
+        return
     moved = drawer.scroll(1)
     pixels_per_notch = _measure_shift(content, moved)
     if pixels_per_notch <= 0:
-        return found  # the list does not scroll: everything is on the first picture
+        return  # the list does not scroll: everything is on the first picture
     on_picture(_collect(moved, drawer.scale, grid, pixels_per_notch, found))
     first_row_pixels = (newer_count // grid.columns) * grid.pitch_y
     jump = math.floor(first_row_pixels / pixels_per_notch) - drawer.notches
@@ -152,7 +176,6 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_pictur
             break  # the end of the list
         on_picture(_collect(content, drawer.scale, grid, drawer.notches * pixels_per_notch, found))
         previous = content
-    return found
 
 
 def draw_contact_sheet(pictures: list[Image.Image], labels: list[str], destination: Path) -> None:
@@ -175,15 +198,19 @@ def build_media_range(desktop, drawer_handle: int, newer_count: int, labels: lis
     drawer = _Drawer(desktop, drawer_handle)
     found = gather_items(drawer, newer_count, len(labels))
     seen = [offset for offset in range(len(labels)) if newer_count + offset in found]
+    if not seen and drawer.is_stopped:
+        return MediaRange(offsets=[], stops=drawer.stops, is_stopped=True)
     if not seen:
         raise ProKaTalkError("media_not_available", "The drawer did not reach that date", ["It may not keep items that old"])
     draw_contact_sheet(
         [found[newer_count + offset] for offset in seen], [f"{offset + 1}  {labels[offset]}" for offset in seen], destination
     )
-    return MediaRange(offsets=seen, stops=drawer.stops)
+    return MediaRange(offsets=seen, stops=drawer.stops, is_stopped=drawer.is_stopped)
 
 
-def download_range_items(desktop, drawer_handle: int, newer_count: int, offsets: list[int], received_folder: Path) -> list[Path]:
+def download_range_items(
+    desktop, drawer_handle: int, newer_count: int, offsets: list[int], received_folder: Path
+) -> MediaDownload:
     """Scroll there once; on each picture select the wanted items, download them, and unselect"""
     drawer = _Drawer(desktop, drawer_handle)
     remaining = {newer_count + offset for offset in offsets}
@@ -197,6 +224,7 @@ def download_range_items(desktop, drawer_handle: int, newer_count: int, offsets:
         ]
         if not points:
             return
+        drawer.check_person()
         files.extend(room_drawer.download_items(desktop, drawer.handle, points, received_folder))
         for x, y in points:
             desktop.post_click(drawer.handle, content_left + x, y)
@@ -204,6 +232,6 @@ def download_range_items(desktop, drawer_handle: int, newer_count: int, offsets:
 
     first = min(remaining)
     gather_items(drawer, first, max(remaining) - first + 1, download_visible)
-    if remaining and not files:
+    if remaining and not files and not drawer.is_stopped:
         raise ProKaTalkError("media_not_saved", "The drawer did not reach those items", ["Run media --date again"])
-    return files
+    return MediaDownload(files=files, is_stopped=drawer.is_stopped)

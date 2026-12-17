@@ -24,6 +24,14 @@ class Win32RoomDesktop(Win32Desktop):
         # Without this a scaled display reports window sizes that do not match the pixels captured
         ctypes.windll.shcore.SetProcessDpiAwareness(PER_MONITOR_DPI_AWARE)
 
+    def last_input_tick(self) -> int:
+        """Changes whenever the person moves the mouse or presses a key"""
+        return win32api.GetLastInputInfo()
+
+    def bring_to_front(self, window_handle: int) -> None:
+        # Focus on the window itself: the program keeps its own inner focus
+        self.focus_control(window_handle, window_handle)
+
     def scale(self, window_handle: int) -> float:
         return ctypes.windll.user32.GetDpiForWindow(window_handle) / BASE_DPI
 

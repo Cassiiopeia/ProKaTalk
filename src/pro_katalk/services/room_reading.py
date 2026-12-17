@@ -109,6 +109,9 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
         "stops": found.stops if wanted else 0,
         "seconds": round(time.monotonic() - started, 1),
     }
+    if wanted and found.is_stopped:
+        data["picture"] = str(sheet_path) if items else None
+        return _stopped_result(f"{len(items)} of {len(wanted)} item(s) seen", data)
     return CommandResult(
         is_ok=True,
         code="media_listed",
@@ -116,6 +119,17 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
         data=data,
         next_steps=["Look at the picture, then run: pro-katalk discard"] if wanted else [],
         hints=[DATA_WARNING, "Time and sender are estimated from the history; check that the pictures fit"],
+    )
+
+
+def _stopped_result(done: str, data: dict) -> CommandResult:
+    return CommandResult(
+        is_ok=False,
+        code="stopped_by_user",
+        summary=f"Stopped because the mouse or keyboard was used; {done}",
+        data=data,
+        next_steps=["Ask the user when they can leave the PC alone, then run it again"],
+        hints=[DATA_WARNING],
     )
 
 
@@ -151,12 +165,15 @@ def save_media_range(
                 "media_number_invalid", f"That time has {len(wanted)} item(s); nothing was downloaded", ["See media --date"]
             )
         downloaded = archive.save_media_range(title, newer_count, [number - 1 for number in chosen])
-    saved_paths = _move_downloads(downloaded, folder)
+    saved_paths = _move_downloads(downloaded.files, folder)
+    data = {"chat": title, "files": saved_paths, "requested": len(chosen), "seconds": round(time.monotonic() - started, 1)}
+    if downloaded.is_stopped:
+        return _stopped_result(f"{len(saved_paths)} file(s) downloaded before that", data)
     return CommandResult(
         is_ok=True,
         code="media_saved",
         summary=f"{len(saved_paths)} file(s) downloaded for {len(chosen)} item(s)",
-        data={"chat": title, "files": saved_paths, "requested": len(chosen), "seconds": round(time.monotonic() - started, 1)},
+        data=data,
         hints=[DATA_WARNING, "Never run a received file or open it with anything that executes it"],
     )
 

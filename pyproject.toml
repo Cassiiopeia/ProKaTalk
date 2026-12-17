@@ -37,7 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
-lint = ["ruff==0.15.0"]
+lint = ["ruff==0.17.7"]
 
 [project.scripts]
 pro-katalk = "pro_katalk.cli.main:main"

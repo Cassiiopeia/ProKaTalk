@@ -16,6 +16,7 @@ class FakeWindowsDesktop:
         self.can_take_foreground = True
         # Files: what is on the clipboard, whether a paste opens the send dialog (a window titled like the app's), what was sent
         self.clipboard_files: list[str] = []
+        self.pasted_files: list[str] = []
         self.opens_file_dialog_on_paste = True
         self.file_dialog_handle = 0
         self.sent_files: list[tuple[str, list[str]]] = []
@@ -53,7 +54,20 @@ class FakeWindowsDesktop:
     def put_files_on_clipboard(self, file_paths: list[str]) -> None:
         self.clipboard_files = list(file_paths)
 
+    def save_clipboard(self) -> list:
+        return list(self.clipboard_files)
+
+    def restore_clipboard(self, contents: list) -> None:
+        self.clipboard_files = list(contents)
+
+    def close_window(self, window_handle: int) -> None:
+        if window_handle == self.file_dialog_handle:
+            self._close_file_dialog()
+        else:
+            del self.titles[window_handle]
+
     def press_paste(self) -> None:
+        self.pasted_files = list(self.clipboard_files)
         if self.opens_file_dialog_on_paste and self.clipboard_files:
             self.file_dialog_handle = max(self.titles) + 1
             self.titles[self.file_dialog_handle] = screen_elements.FILE_SEND_DIALOG_TITLES[0]
@@ -61,7 +75,11 @@ class FakeWindowsDesktop:
             self.foreground = self.file_dialog_handle
 
     def press_escape(self) -> None:
-        self._close_file_dialog()
+        """As in the app: without a dialog, Escape closes the chat window in front."""
+        if self.file_dialog_handle:
+            self._close_file_dialog()
+        else:
+            self.titles.pop(self.foreground, None)
 
     def _close_file_dialog(self) -> None:
         if self.file_dialog_handle:
@@ -71,7 +89,7 @@ class FakeWindowsDesktop:
 
     def press_enter(self) -> None:
         if self.file_dialog_handle and self.foreground == self.file_dialog_handle:
-            self.sent_files.append((self.titles[self.chat_of_dialog], list(self.clipboard_files)))
+            self.sent_files.append((self.titles[self.chat_of_dialog], list(self.pasted_files)))
             self._close_file_dialog()
             return
         self.sent.append((self.titles[self.foreground], self.texts[self.focused]))

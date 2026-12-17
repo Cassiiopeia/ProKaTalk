@@ -90,9 +90,6 @@ class Win32RoomDesktop(Win32Desktop):
             win32gui.PostMessage(control_handle, win32con.WM_MOUSEWHEEL, (step & 0xFFFF) << 16, position)
             time.sleep(INPUT_SETTLE_SECONDS)
 
-    def close_window(self, window_handle: int) -> None:
-        win32gui.PostMessage(window_handle, win32con.WM_CLOSE, 0, 0)
-
     def _press(self, *keys: int) -> None:
         """Real key events: they go to whatever has the keyboard, so check the foreground immediately before."""
         for key in keys:

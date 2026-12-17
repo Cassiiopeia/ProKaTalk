@@ -2,16 +2,15 @@
 
 import ctypes
 import os
-import struct
 import time
 from ctypes import wintypes
 
 import win32api
-import win32clipboard
 import win32con
 import win32gui
 import win32process
 
+from pro_katalk.platform.windows import win32_clipboard
 from pro_katalk.platform.windows.screen_elements import KAKAOTALK_PROCESS_NAME
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -128,17 +127,17 @@ class Win32Desktop:
         time.sleep(KEY_PRESS_SETTLE_SECONDS)
         win32api.keybd_event(win32con.VK_RETURN, 0, win32con.KEYEVENTF_KEYUP, 0)
 
+    def close_window(self, window_handle: int) -> None:
+        win32gui.PostMessage(window_handle, win32con.WM_CLOSE, 0, 0)
+
     def put_files_on_clipboard(self, file_paths: list[str]) -> None:
-        """The files as Explorer copies them (CF_HDROP): the app treats a paste as a file drop"""
-        # DROPFILES header: file list offset 20, point 0/0, not in client area, wide characters; names end with a double NUL
-        header = struct.pack("<IiiII", 20, 0, 0, 0, 1)
-        names = "".join(path + "\0" for path in file_paths) + "\0"
-        win32clipboard.OpenClipboard()
-        try:
-            win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardData(win32con.CF_HDROP, header + names.encode("utf-16-le"))
-        finally:
-            win32clipboard.CloseClipboard()
+        win32_clipboard.put_files(file_paths)
+
+    def save_clipboard(self) -> list:
+        return win32_clipboard.save_contents()
+
+    def restore_clipboard(self, contents: list) -> None:
+        win32_clipboard.restore_contents(contents)
 
     def press_paste(self) -> None:
         self._press_key_combination(win32con.VK_CONTROL, ord("V"))

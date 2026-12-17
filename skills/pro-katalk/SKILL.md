@@ -58,7 +58,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | See the settings | `config show` |
 | Sends without asking / asking again | `config confirmation off` / `on` |
 | Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
-| Windows file sending (off by default, not yet run on a real PC) | `config windows-files on` / `off` |
+| Windows file sending (off by default, did not work on the one real PC tried) | `config windows-files on` / `off` |
 | Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |
 | A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` |
 | A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |
@@ -97,7 +97,7 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 - Sending is text only, into an open chat window, by its exact title. If the room is closed, `open` it first. If `open` says the name is ambiguous, ask the user to double-click the right one.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `rooms`, `chats`, `search`, `export`, login and sending files are not available. Read with `read`, `view` and `media`.
+- `rooms`, `chats`, `search`, `export`, `attachments` and login are not available, and sending files does not work: say so plainly. Read with `read`, `view` and `media`.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
 

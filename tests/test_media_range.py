@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from PIL import Image
 
 from pro_katalk.platform.windows import room_drawer, room_media_range, screen_elements
+from pro_katalk.platform.windows.room_archive import give_screen_back
 from pro_katalk.services import room_reading
 
 ITEM_COUNT = 700
@@ -29,6 +30,11 @@ class FakeDrawerDesktop:
         self.selected: set[int] = set()
         self.received_folder = received_folder
         self.result_windows: list[int] = []
+        self.input_tick = 0
+        self.is_person_typing_on_scroll = False
+
+    def last_input_tick(self):
+        return self.input_tick
 
     def list_kakaotalk_windows(self):
         return list(self.result_windows)
@@ -57,6 +63,7 @@ class FakeDrawerDesktop:
 
     def post_wheel(self, handle, notches):
         self.scrolled -= notches * NOTCH_PIXELS
+        self.input_tick += self.is_person_typing_on_scroll
 
     def capture_window(self, handle):
         content = Image.new("RGB", (340, 340), "white")
@@ -122,5 +129,22 @@ def test_numbers_of_the_sheet_are_downloaded_in_one_opening(tmp_path, monkeypatc
     monkeypatch.setattr(room_drawer, "SETTLE_SECONDS", 0)
     desktop = FakeDrawerDesktop(tmp_path)
     files = room_media_range.download_range_items(desktop, 1, 350, [2, 4], tmp_path)
-    assert sorted(path.name for path in files) == ["352.jpg", "354.jpg"]
+    assert sorted(path.name for path in files.files) == ["352.jpg", "354.jpg"]
     assert desktop.selected == set()
+
+
+def test_input_from_the_person_stops_the_walk_and_the_front_window_returns(monkeypatch):
+    monkeypatch.setattr(room_media_range, "SCROLL_SETTLE_SECONDS", 0)
+    desktop = FakeDrawerDesktop()
+    desktop.is_person_typing_on_scroll = True
+    drawer = room_media_range._Drawer(desktop, 1)
+    room_media_range.gather_items(drawer, newer_count=350, wanted_count=7)
+    assert drawer.is_stopped and drawer.stops <= 2
+
+    front = [7]
+    desktop.foreground_window = lambda: front[-1]
+    desktop.list_kakaotalk_windows = lambda: [1]
+    desktop.bring_to_front = front.append
+    with give_screen_back(desktop):
+        front.append(1)
+    assert front[-1] == 7

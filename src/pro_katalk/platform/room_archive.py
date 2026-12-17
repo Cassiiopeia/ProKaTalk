@@ -13,6 +13,13 @@ MEDIA_TAB_FILES = "files"
 class MediaRange:
     offsets: list[int]  # which of the wanted items are on the sheet, in its order
     stops: int  # pictures taken on the way
+    is_stopped: bool = False  # the person used the mouse or keyboard
+
+
+@dataclass(frozen=True)
+class MediaDownload:
+    files: list[Path]
+    is_stopped: bool = False
 
 
 class RoomArchive(Protocol):
@@ -38,7 +45,7 @@ class RoomArchive(Protocol):
         """One contact sheet of the photo items behind newer_count newer ones, numbered in the order of labels."""
         ...
 
-    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> list[Path]:
+    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> MediaDownload:
         """Download the items of that stretch in one opening; offsets count from the first item of the stretch."""
         ...
 

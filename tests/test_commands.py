@@ -96,8 +96,8 @@ def test_every_command_belongs_to_a_feature():
 @pytest.mark.parametrize("platform_name, marked, unmarked", [
     (
         "windows",
-        {"chats", "search", "export", "rooms", "login", "recover-account"},
-        {"read", "history", "messages", "media", "open", "view", "send", "doctor"},
+        {"chats", "search", "export", "rooms", "recover-account"},
+        {"read", "history", "messages", "media", "open", "view", "send", "doctor", "login"},
     ),
     (
         "macos",

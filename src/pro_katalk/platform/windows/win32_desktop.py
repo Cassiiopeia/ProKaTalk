@@ -63,16 +63,33 @@ class Win32Desktop:
         win32gui.EnumWindows(visit, None)
         return handles
 
-    def list_child_controls(self, window_handle: int, class_name: str) -> list[int]:
+    def list_child_controls(self, window_handle: int, class_name: str, visible_only: bool = True) -> list[int]:
         controls: list[int] = []
 
         def visit(control_handle: int, _) -> bool:
-            if win32gui.GetClassName(control_handle) == class_name and win32gui.IsWindowVisible(control_handle):
+            if win32gui.GetClassName(control_handle) == class_name and (not visible_only or win32gui.IsWindowVisible(control_handle)):
                 controls.append(control_handle)
             return True
 
         win32gui.EnumChildWindows(window_handle, visit, None)
         return controls
+
+    def is_password_control(self, control_handle: int) -> bool:
+        return bool(win32gui.GetWindowLong(control_handle, win32con.GWL_STYLE) & win32con.ES_PASSWORD)
+
+    def window_texts(self, window_handle: int) -> list[str]:
+        """The window's own title and the text of every child control that has one."""
+        texts = [win32gui.GetWindowText(window_handle)]
+
+        def visit(control_handle: int, _) -> bool:
+            texts.append(win32gui.GetWindowText(control_handle))
+            return True
+
+        try:
+            win32gui.EnumChildWindows(window_handle, visit, None)
+        except win32gui.error:
+            pass  # a window without children reports an error instead of an empty list
+        return [text for text in texts if text]
 
     def window_class(self, window_handle: int) -> str:
         return win32gui.GetClassName(window_handle)
@@ -116,6 +133,10 @@ class Win32Desktop:
         text = ctypes.create_unicode_buffer(length + 1)
         ctypes.windll.user32.SendMessageW(control_handle, win32con.WM_GETTEXT, length + 1, text)
         return text.value
+
+    def control_text_length(self, control_handle: int) -> int:
+        """Only the length: Windows hands the text of a password field to no other program."""
+        return win32gui.SendMessage(control_handle, win32con.WM_GETTEXTLENGTH, 0, 0)
 
     def set_control_text(self, control_handle: int, text: str) -> None:
         """Replace everything as an edit: KakaoTalk ignores Enter for text set without a change notice (WM_SETTEXT)."""

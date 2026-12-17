@@ -1,0 +1,100 @@
+"""Windows login screen: the saved login goes straight into the app's own fields, never through the clipboard."""
+
+import time
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.windows import screen_elements
+
+# The server round trip after Enter
+LOGIN_RESULT_WAIT_SECONDS = 30.0
+FOCUS_WAIT_SECONDS = 3.0
+POLL_SECONDS = 0.2
+
+
+def _is_true_within(condition, timeout_seconds: float) -> bool:
+    deadline = time.monotonic() + timeout_seconds
+    while not condition():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(POLL_SECONDS)
+    return True
+
+
+class WindowsLoginScreen:
+    def __init__(self, desktop=None):
+        if desktop is None:
+            # Imported here so the checks can run on any OS with a fake desktop
+            from pro_katalk.platform.windows.win32_room_desktop import Win32RoomDesktop
+
+            desktop = Win32RoomDesktop()
+        self._desktop = desktop
+
+    def _main_windows(self) -> list[int]:
+        return [
+            handle
+            for handle in self._desktop.list_kakaotalk_windows()
+            if self._desktop.window_title(handle) == screen_elements.MAIN_WINDOW_TITLE
+        ]
+
+    def _login_form(self) -> tuple[int, int, int] | None:
+        """(window, login id field, password field) only when the window is certainly the login screen."""
+        for handle in self._main_windows():
+            if self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME:
+                continue
+            # The password field is hidden until it is clicked, so hidden fields count
+            fields = self._desktop.list_child_controls(handle, screen_elements.LOGIN_EDIT_CLASS_NAME, visible_only=False)
+            fields.sort(key=lambda field: self._desktop.is_password_control(field))
+            if len(fields) == 2 and not self._desktop.is_password_control(fields[0]) and self._desktop.is_password_control(fields[1]):
+                return handle, fields[0], fields[1]
+        return None
+
+    def is_login_screen_shown(self) -> bool:
+        return self._login_form() is not None
+
+    def is_chat_list_shown(self) -> bool:
+        return any(self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME for handle in self._main_windows())
+
+    def raise_if_other_device_dialog_shown(self) -> None:
+        for handle in self._desktop.list_kakaotalk_windows():
+            texts = self._desktop.window_texts(handle)
+            if any(known in text for text in texts for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
+                raise ProKaTalkError(
+                    "other_device_login_dialog",
+                    "KakaoTalk asks whether to log out the other device and log in here; nothing was done",
+                    ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+                )
+
+    def _focus(self, window: int, field: int) -> None:
+        self._desktop.focus_control(window, field)
+        is_ready = lambda: self._desktop.foreground_window() == window and self._desktop.focused_control(window) == field  # noqa: E731
+        if not _is_true_within(is_ready, FOCUS_WAIT_SECONDS):
+            raise ProKaTalkError("login_field_not_focused", "The login field did not get the keyboard; nothing was typed", ["Log in by hand"])
+
+    def _fill(self, window: int, field: int, text: str, is_secret: bool = False) -> None:
+        if is_secret:
+            self._desktop.click_control(window, field)
+        self._focus(window, field)
+        self._desktop.set_control_text(field, text)
+        # A password field never gives its text away, so only its length can be compared
+        entered = self._desktop.control_text_length(field) == len(text) if is_secret else self._desktop.control_text(field) == text
+        if not entered:
+            self._desktop.set_control_text(field, "")
+            raise ProKaTalkError("login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"])
+
+    def submit_login(self, email: str, password: str) -> bool:
+        form = self._login_form()
+        if form is None:
+            raise ProKaTalkError("login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"])
+        window, email_field, password_field = form
+        try:
+            self._fill(window, email_field, email)
+            self._fill(window, password_field, password, is_secret=True)
+            # Checked again right before Enter: the key goes to whatever has the keyboard
+            self._focus(window, password_field)
+            self._desktop.press_enter()
+            return _is_true_within(self.is_chat_list_shown, LOGIN_RESULT_WAIT_SECONDS)
+        finally:
+            # A typed password must not stay in the form, whatever happened
+            still_there = self._login_form()
+            if still_there is not None:
+                self._desktop.set_control_text(still_there[2], "")

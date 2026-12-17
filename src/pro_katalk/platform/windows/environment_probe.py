@@ -104,6 +104,6 @@ class WindowsEnvironmentProbe:
             "app_signed_in",
             False,
             "login or lock screen is shown" if classes else "not known: the chat list window is not on screen",
-            "Open KakaoTalk, log in or unlock it (only needed for sending and screen control)",
+            "Open KakaoTalk, then log in (pro-katalk login uses the saved login) or unlock it",
             is_required=False,
         )

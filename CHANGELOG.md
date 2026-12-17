@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.13.0  
-**Last updated:** 2026-12-17T12:50:41Z  
+**Current version:** 0.14.0  
+**Last updated:** 2026-12-17T13:03:33Z  
+
+---
+
+## [0.14.0] - 2026-12-17
+
+**PR:** #123  
+
+**Documentation**
+- The project page now shows 300 messages turning into three lines.
 
 ---
 

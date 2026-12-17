@@ -1,14 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-17T12:50:41Z",
-    "currentVersion": "0.13.0",
+    "lastUpdated": "2026-12-17T13:03:33Z",
+    "currentVersion": "0.14.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 23
+    "totalReleases": 24
   },
   "releases": [
+    {
+      "version": "0.14.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-17",
+      "pr_number": 123,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release Notes\n\n* **Documentation**\n  * The project page now shows 300 messages turning into three lines.",
+      "parsed_changes": {
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "The project page now shows 300 messages turning into three lines."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.13.0",
       "project_type": "python",

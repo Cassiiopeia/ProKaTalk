@@ -75,16 +75,22 @@ def _list_files(folder: Path) -> set[str]:
 
 def download_item(desktop, drawer: int, x: int, y: int, received_folder: Path) -> list[Path]:
     """x and y are a point of the drawer picture. Returns the files the app wrote for it."""
+    return download_items(desktop, drawer, [(x, y)], received_folder)
+
+
+def download_items(desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path) -> list[Path]:
+    """Select the item at every point, then one press of the download button"""
     scale = desktop.scale(drawer)
     width, height = desktop.window_size(drawer)
     content_left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
     items_top = round(screen_elements.DRAWER_ITEMS_TOP * scale)
     items_bottom = height - round(screen_elements.DRAWER_BOTTOM_BAR_HEIGHT * scale)
-    if not (0 <= x < width - content_left and items_top <= y < items_bottom):
+    if not all(0 <= x < width - content_left and items_top <= y < items_bottom for x, y in points):
         raise ProKaTalkError("media_point_outside", "That point is not on an item", ["Take x and y from the media picture"])
     windows_before = set(desktop.list_kakaotalk_windows())
     files_before = _list_files(received_folder)
-    desktop.post_click(drawer, content_left + x, y)
+    for x, y in points:
+        desktop.post_click(drawer, content_left + x, y)
     time.sleep(SETTLE_SECONDS)
     offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_DOWNLOAD_OFFSET)
     desktop.post_click(drawer, width - offset_x, height - offset_y)

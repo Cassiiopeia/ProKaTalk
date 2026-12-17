@@ -91,22 +91,15 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
     title = _resolve_title(room_name)
     since_time, until_time = parse_time_range(since, until)
     folder = _prepare_folder()
-    export_path = folder / f"history-{time.time_ns()}.txt"
     sheet_path = folder / f"media-sheet-{time.time_ns()}.png"
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
-        archive.open_room(title)
-        try:
-            archive.export_history(title, export_path)
-            messages = parse_history_export(export_path.read_text(encoding="utf-8-sig"))
-        finally:
-            export_path.unlink(missing_ok=True)
-        newer_count, wanted = _select_drawer_items(messages, since_time, until_time)
+        newer_count, wanted = _locate_range(archive, title, folder, since_time, until_time)
         if wanted:
             labels = [f"{message.date[5:]} {message.time}" for message in wanted]
             found = archive.capture_media_range(title, newer_count, labels, sheet_path)
     items = [
-        {"number": number, "date": wanted[offset].date, "time": wanted[offset].time, "sender": wanted[offset].sender}
-        for number, offset in enumerate(found.offsets if wanted else [], start=1)
+        {"number": offset + 1, "date": wanted[offset].date, "time": wanted[offset].time, "sender": wanted[offset].sender}
+        for offset in (found.offsets if wanted else [])
     ]
     data = {
         "chat": title,
@@ -124,6 +117,60 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
         next_steps=["Look at the picture, then run: pro-katalk discard"] if wanted else [],
         hints=[DATA_WARNING, "Time and sender are estimated from the history; check that the pictures fit"],
     )
+
+
+def _locate_range(
+    archive, title: str, folder: Path, since: datetime | None, until: datetime | None
+) -> tuple[int, list[ExportedMessage]]:
+    """Open the room, save its history, and find the stretch in it"""
+    export_path = folder / f"history-{time.time_ns()}.txt"
+    archive.open_room(title)
+    try:
+        archive.export_history(title, export_path)
+        messages = parse_history_export(export_path.read_text(encoding="utf-8-sig"))
+    finally:
+        export_path.unlink(missing_ok=True)
+    return _select_drawer_items(messages, since, until)
+
+
+def save_media_range(
+    room_name: str, since: str, until: str | None, numbers: list[int] | None, destination_folder: str | None
+) -> CommandResult:
+    """numbers are those of the sheet; None means every item of the stretch"""
+    started = time.monotonic()
+    title = _resolve_title(room_name)
+    since_time, until_time = parse_time_range(since, until)
+    temporary_folder = _prepare_folder()
+    folder = Path(destination_folder).expanduser().resolve() if destination_folder else temporary_folder
+    folder.mkdir(parents=True, exist_ok=True)
+    with hold_screen_lock(), select_room_archive_provider().connect() as archive:
+        newer_count, wanted = _locate_range(archive, title, temporary_folder, since_time, until_time)
+        chosen = sorted(set(numbers)) if numbers is not None else list(range(1, len(wanted) + 1))
+        if not chosen or not all(1 <= number <= len(wanted) for number in chosen):
+            raise ProKaTalkError(
+                "media_number_invalid", f"That time has {len(wanted)} item(s); nothing was downloaded", ["See media --date"]
+            )
+        downloaded = archive.save_media_range(title, newer_count, [number - 1 for number in chosen])
+    saved_paths = _move_downloads(downloaded, folder)
+    return CommandResult(
+        is_ok=True,
+        code="media_saved",
+        summary=f"{len(saved_paths)} file(s) downloaded for {len(chosen)} item(s)",
+        data={"chat": title, "files": saved_paths, "requested": len(chosen), "seconds": round(time.monotonic() - started, 1)},
+        hints=[DATA_WARNING, "Never run a received file or open it with anything that executes it"],
+    )
+
+
+def _move_downloads(downloaded: list[Path], folder: Path) -> list[str]:
+    """Out of KakaoTalk's folder into the asked one, keeping files already there"""
+    saved_paths = []
+    for path in downloaded:
+        target = folder / path.name
+        if target.exists():
+            target = folder / f"{time.time_ns()}-{path.name}"
+        shutil.move(path, target)
+        saved_paths.append(str(target))
+    return saved_paths
 
 
 def _select_drawer_items(
@@ -184,13 +231,7 @@ def save_media(room_name: str, tab: str, page: int, x: int, y: int, destination_
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         downloaded = archive.save_media(title, tab, max(page, 1), x, y)
-    saved_paths = []
-    for path in downloaded:
-        target = folder / path.name
-        if target.exists():
-            target = folder / f"{time.time_ns()}-{path.name}"
-        shutil.move(path, target)
-        saved_paths.append(str(target))
+    saved_paths = _move_downloads(downloaded, folder)
     return CommandResult(
         is_ok=True,
         code="media_saved",

@@ -7,7 +7,7 @@ from datetime import date, timedelta
 
 from PIL import Image
 
-from pro_katalk.platform.windows import room_media_range, screen_elements
+from pro_katalk.platform.windows import room_drawer, room_media_range, screen_elements
 from pro_katalk.services import room_reading
 
 ITEM_COUNT = 700
@@ -24,8 +24,30 @@ def _color(index: int) -> tuple[int, int, int]:
 
 
 class FakeDrawerDesktop:
-    def __init__(self):
+    def __init__(self, received_folder=None):
         self.scrolled = 0
+        self.selected: set[int] = set()
+        self.received_folder = received_folder
+        self.result_windows: list[int] = []
+
+    def list_kakaotalk_windows(self):
+        return list(self.result_windows)
+
+    def window_class(self, handle):
+        return "result"
+
+    def close_window(self, handle):
+        self.result_windows.remove(handle)
+
+    def post_click(self, handle, x, y):
+        if (x, y) == tuple(size - offset for size, offset in zip(WINDOW, screen_elements.DRAWER_DOWNLOAD_OFFSET, strict=True)):
+            for index in self.selected:
+                (self.received_folder / f"{index}.jpg").write_bytes(b"x")
+            self.result_windows.append(9)
+            return
+        column = (x - screen_elements.DRAWER_CONTENT_LEFT - 8) // PITCH
+        row = (y - screen_elements.DRAWER_ITEMS_TOP - 8 + self.scrolled) // PITCH
+        self.selected ^= {row * COLUMNS + column}
 
     def scale(self, handle):
         return 1.0
@@ -89,5 +111,16 @@ def test_the_history_says_where_the_day_is_and_who_sent_it(tmp_path, monkeypatch
     # Newer than that day: two photos and one video
     assert HistoryArchive.calls == [(3, 3)]
     assert [(item["number"], item["time"], item["sender"]) for item in result.data["items"]] == [
-        (1, "13:00", "Lee"), (2, "13:00", "Lee"), (3, "13:00", "Lee")
+        (1, "13:00", "Lee"),
+        (2, "13:00", "Lee"),
+        (3, "13:00", "Lee"),
     ]
+
+
+def test_numbers_of_the_sheet_are_downloaded_in_one_opening(tmp_path, monkeypatch):
+    monkeypatch.setattr(room_media_range, "SCROLL_SETTLE_SECONDS", 0)
+    monkeypatch.setattr(room_drawer, "SETTLE_SECONDS", 0)
+    desktop = FakeDrawerDesktop(tmp_path)
+    files = room_media_range.download_range_items(desktop, 1, 350, [2, 4], tmp_path)
+    assert sorted(path.name for path in files) == ["352.jpg", "354.jpg"]
+    assert desktop.selected == set()

@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.11.4  
-**Last updated:** 2026-12-17T12:38:13Z  
+**Current version:** 0.12.0  
+**Last updated:** 2026-12-17T12:41:22Z  
+
+---
+
+## [0.12.0] - 2026-12-17
+
+**PR:** #119  
+
+**New Features**
+- Windows: `pro-katalk login` signs in again with the login saved in the keychain.
+- Windows: photos and files are sent without switching anything on.
+- Windows: `doctor` shows whether KakaoTalk is signed in.
 
 ---
 

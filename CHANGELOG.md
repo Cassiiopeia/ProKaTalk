@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.15.1  
-**Last updated:** 2026-12-17T15:15:40Z  
+**Current version:** 0.16.0  
+**Last updated:** 2026-12-18T01:28:08Z  
+
+---
+
+## [0.16.0] - 2026-12-18
+
+**PR:** #135  
+
+**New features**
+- plugin manifests for Claude Code, Codex, omp, Qwen Code and Gemini CLI, a workflow that keeps them at the version.yml version, and an install and update table per agent
+
+**Other**
+- Bump ruff from 0.15.0 to 0.17.7
 
 ---
 

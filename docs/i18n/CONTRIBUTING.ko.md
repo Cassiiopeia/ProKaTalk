@@ -101,6 +101,8 @@ CI는 Linux에서 lint와 테스트를 한 번 실행합니다.
 3. 그 워크플로가 커밋 타입으로 버전을 올리고(`feat` 마이너, `feat!` 메이저, 나머지 패치), `CHANGELOG.md`를 갱신하고, 태그를 만듭니다.
 4. 메인테이너가 그 태그로 GitHub 릴리스를 게시하면 PyPI 업로드도 시작됩니다([publish-pypi.yml](../../.github/workflows/publish-pypi.yml)).
 
+릴리스가 끝나면 [PROJECT-PLUGIN-VERSION-SYNC.yaml](../../.github/workflows/PROJECT-PLUGIN-VERSION-SYNC.yaml)이 기본 브랜치의 에이전트 플러그인 매니페스트(`.claude-plugin/`, `.codex-plugin/`, `gemini-extension.json`)에 `version.yml`의 버전을 적습니다. 에이전트는 이 버전이 바뀔 때만 새 버전을 받으므로 직접 고치지 마세요.
+
 ## AI의 도움을 받은 기여
 
 AI 도구는 환영합니다. 제출한 내용의 책임은 본인에게 있습니다. 모든 줄을 읽고, 테스트를 직접 돌리고, 에이전트가 상당 부분을 썼다면 PR에 밝히고, PR은 한 가지에 집중해 주세요. 다른 사람에게 메시지를 보내는 방식으로 에이전트가 실제 계정을 다루게 하지 마세요.

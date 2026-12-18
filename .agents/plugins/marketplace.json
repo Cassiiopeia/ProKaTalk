@@ -1,0 +1,20 @@
+{
+  "name": "pro-katalk-marketplace",
+  "interface": {
+    "displayName": "Cassiiopeia"
+  },
+  "plugins": [
+    {
+      "name": "pro-katalk",
+      "source": {
+        "source": "local",
+        "path": "."
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

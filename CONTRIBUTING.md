@@ -103,6 +103,8 @@ Contributors do not need to touch versions or changelogs.
 
 The same release publishes the npm launcher in `npm/` ([publish-npm.yml](.github/workflows/publish-npm.yml)). It takes its version from `pyproject.toml` and installs that version from PyPI on first run.
 
+After the release, [PROJECT-PLUGIN-VERSION-SYNC.yaml](.github/workflows/PROJECT-PLUGIN-VERSION-SYNC.yaml) writes the `version.yml` version into the agent plugin manifests (`.claude-plugin/`, `.codex-plugin/`, `gemini-extension.json`) on the default branch. Agents see a new version only when these change, so don't edit them by hand.
+
 ## AI-assisted contributions
 
 AI tools are welcome. You are responsible for what you submit: read every line, run the tests yourself, say in the PR if an agent wrote a significant part, and keep PRs focused. Never point an agent at a real account in a way that sends messages to other people.

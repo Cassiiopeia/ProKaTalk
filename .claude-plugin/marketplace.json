@@ -1,0 +1,23 @@
+{
+  "name": "pro-katalk-marketplace",
+  "owner": {
+    "name": "Cassiiopeia",
+    "url": "https://github.com/Cassiiopeia"
+  },
+  "metadata": {
+    "description": "ProKaTalk: KakaoTalk for your AI agent"
+  },
+  "plugins": [
+    {
+      "name": "pro-katalk",
+      "source": "./",
+      "description": "Read and send KakaoTalk through your AI agent on your own Mac or Windows PC: list rooms, read, search and export chats, send text, photos and files. Sends wait for your yes by default.",
+      "version": "0.15.1",
+      "category": "Productivity",
+      "keywords": [
+        "kakaotalk",
+        "agent-skill"
+      ]
+    }
+  ]
+}

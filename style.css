@@ -172,7 +172,8 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .card { background: #fff; border-radius: 26px; padding: 28px; display: grid; gap: 20px; align-content: start; box-shadow: 0 1px 2px rgb(25 25 25 / .06); }
-.card .icon { width: 64px; height: 64px; }
+.card h3 { display: flex; align-items: center; gap: 14px; font-size: 22px; }
+.card .icon { width: 56px; height: 56px; flex: none; }
 .mini { background: var(--chat); border-radius: 20px; padding: 18px; display: grid; gap: 10px; font-size: 15.5px; line-height: 1.45; }
 .mini p { display: flex; }
 .mini span { padding: 9px 13px; border-radius: 16px; max-width: 85%; }

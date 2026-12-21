@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProKaTalk: 카톡, 말만 하면 끝</title>
+<meta name="description" content="AI 에이전트가 내 카카오톡을 읽고, 사진을 찾고, 답장까지 보내요. 한 번 연결해 두면 밖에서도 말로 시켜요. Mac과 Windows용 무료 오픈소스.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ProKaTalk: 카톡, 말만 하면 끝">
+<meta property="og:description" content="AI 에이전트가 내 카카오톡을 읽고, 사진을 찾고, 답장까지 보내요. 한 번 연결해 두면 밖에서도 말로 시켜요. Mac과 Windows용 무료 오픈소스.">
+<meta property="og:image" content="https://cassiiopeia.github.io/ProKaTalk/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://cassiiopeia.github.io/ProKaTalk/">
+<link rel="alternate" hreflang="ko" href="https://cassiiopeia.github.io/ProKaTalk/ko.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fee500'/%3E%3Cpath d='M7 10h18M7 15h18M7 20h11l-4 4' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.copy button,[data-send]{display:none}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
+<header class="wrap bar">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</a>
+  <nav class="links" aria-label="이 페이지"><a href="#use">사용 예시</a><a href="#systems">지원 기능</a><a href="#questions">자주 묻는 질문</a></nav>
+  <nav class="side" aria-label="언어와 소스"><a href="index.html" lang="en" hreflang="en">English</a><a class="pill ink" href="#start">시작하기</a></nav>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="pitch">
+    <p class="tag"><i></i>무료 오픈소스 · Mac과 Windows</p>
+    <h1>카톡,<br><em>말만 하면<svg viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q128 -3 248 10Q173 9 123 20"/></svg></em> 끝.</h1>
+    <p class="lead">AI 에이전트에게 카톡을 맡기세요. 단톡방에서 정한 약속을 짚어 주고, 사진을 찾고, 답장까지 보내요.</p>
+    <div class="actions">
+      <a class="pill yellow" href="#start">무료로 연결하기 <span aria-hidden="true">↗</span></a>
+      <a class="plain" href="#use">어떻게 쓰나요 <span aria-hidden="true">↓</span></a>
+    </div>
+    <ul class="perks"><li>설치 1분</li><li>한 번 연결하면 밖에서도</li><li>보내기 전엔 꼭 확인</li></ul>
+  </div>
+
+  <div class="demo">
+    <input type="radio" name="mode" id="mode-summary" checked>
+    <input type="radio" name="mode" id="mode-photo">
+    <input type="radio" name="mode" id="mode-reply">
+    <div class="stage">
+      <figure class="room" aria-label="가상의 카카오톡 단체방 예시">
+        <div class="room-top">
+          <svg class="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <strong>주말 모임 <span>8</span></strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </div>
+        <div class="talk">
+          <p class="day"><span>12월 19일 금요일</span></p>
+          <div class="msg" style="--i:1"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>민아</b><p><span class="bubble">이번 주 토요일 점심 어때?</span><time>오후 7:02</time></p></div></div>
+          <div class="msg" style="--i:2"><img src="images/joon.webp" alt="" width="40" height="40"><div><b>준</b><p><span class="bubble">좋아! 호수공원 앞 칼국수집 가자</span><time>오후 7:05</time></p></div></div>
+          <div class="msg photo" style="--i:3"><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>서윤</b><p><span class="shot"><img src="images/noodles.webp" alt="" width="160" height="160"></span><time>오후 7:11</time></p><p><span class="bubble">여기 진짜 맛있어</span></p></div></div>
+          <div class="msg" style="--i:4"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>민아</b><p><span class="bubble">12시 반! 오늘까지 참석 알려 줘</span><time>오후 9:40</time></p></div></div>
+          <p class="unread"><span>안 읽은 메시지 296개</span></p>
+          <div class="mine"><p><span class="count">1</span><time>오후 9:41</time><span class="bubble">저도 갈게요! 토요일에 봐요.</span></p></div>
+        </div>
+        <div class="room-input" aria-hidden="true"><i>+</i><span></span><i class="send">#</i></div>
+      </figure>
+
+      <div class="agent" aria-live="polite">
+        <span class="tape" aria-hidden="true"></span>
+        <p class="who"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>에이전트</p>
+        <div class="panel summary"><q>주말 모임방에서 뭐 정했어?</q><ol><li>토요일 낮 12시 반</li><li>호수공원 앞 칼국수집</li><li>오늘까지 참석 여부 답장하기</li></ol></div>
+        <div class="panel photo"><q>서윤이 올린 칼국수 사진 저장해 줘</q><p class="file"><img src="images/noodles.webp" alt="" width="44" height="44"><span><b>칼국수.jpg</b>다운로드 폴더에 저장했어요.</span></p></div>
+        <div class="panel reply"><q>나도 간다고 답장해 줘</q><p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>확인받고 주말 모임에 보냈어요.</p></div>
+      </div>
+      <span class="badge" aria-hidden="true">300+</span>
+      <svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2v12M20 26v12M2 20h12M26 20h12"/></svg>
+    </div>
+    <fieldset class="modes">
+      <legend>에이전트에게 시켜 보기</legend>
+      <label for="mode-summary">요약해 줘</label>
+      <label for="mode-photo">사진 찾아 줘</label>
+      <label for="mode-reply">답장해 줘</label>
+    </fieldset>
+  </div>
+</section>
+
+<section id="use" class="band sky">
+  <div class="wrap">
+    <div class="head land"><h2>카톡 일, 이제 말로 시키세요.</h2><p>방 이름만 대면 돼요. 읽고, 찾고, 보내는 건 에이전트가 다 해요.</p></div>
+    <div class="cards">
+      <article class="card land"><img class="icon" src="images/pages.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>팀 점심방 오늘 무슨 얘기 했어?</span></p><p class="answer"><span>점심은 12시 반, 2층 식당이에요. 민아 님이 메뉴 투표를 올렸어요.</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/folder.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>민아가 보낸 영수증 사진 찾아 줘</span></p><p class="answer"><span>영수증 사진 1장을 내 컴퓨터에 저장했어요.</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/key.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>주말 모임에 ‘10분 늦어요’ 보내 줘</span></p><p class="answer"><span>주말 모임에 ‘10분 늦어요’를 보낼까요?</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/label.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>앞으로 ‘점심방’은 팀 점심방이야</span></p><p class="answer"><span>알겠어요. 다음부터 ‘점심방’이면 바로 보낼게요.</span></p></div>
+        <p class="chips"><span class="state unverified">macOS: 아직 실행 안 해 봄</span><span class="state works">Windows</span></p></article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap chapter" id="remote">
+  <div class="words land">
+    <h2>한 번 연결하면, 어디서든 카톡.</h2>
+    <p>ProKaTalk은 카톡이 켜진 내 컴퓨터에서 돌아가요. 그 컴퓨터의 에이전트에 원격으로 접속해 두면 회의 중에도, 출근길에도 휴대폰으로 말만 하면 돼요.</p>
+    <small>Windows에서는 작업하는 동안 카톡 창이 앞으로 나와요. 아무도 안 쓰는 PC가 제일 잘 일해요.</small>
+  </div>
+  <div class="desk land" aria-hidden="true">
+    <div class="window">
+      <p class="window-top"><i></i><i></i><i></i><span>채팅</span></p>
+      <ul>
+        <li class="active"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>주말 모임</b><span>12시 반! 오늘까지 참석 알려 줘</span></div><em>296</em></li>
+        <li><img src="images/joon.webp" alt="" width="40" height="40"><div><b>팀 점심방</b><span>메뉴 투표 올렸어요</span></div><em>42</em></li>
+        <li><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>가족</b><span>사진 12장</span></div><em>8</em></li>
+      </ul>
+      <p class="reading"><span class="dots"><i></i><i></i><i></i></span>에이전트가 읽는 중</p>
+    </div>
+    <div class="phone">
+      <small>회의 중, 휴대폰에서</small>
+      <p><span class="bubble">주말 모임방 정리해 줘</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="safety">
+  <div class="wrap chapter flip">
+    <div class="words land">
+      <h2>보내기 전엔 무조건 물어봐요.</h2>
+      <p>에이전트가 마음대로 보내지 않아요. 보낼 방과 내용을 먼저 보여 주고, 내가 ‘응’ 해야 보내요.</p>
+      <ul class="checks"><li>보낼 방이 딱 하나로 확인될 때만 입력해요.</li><li>한 번의 승인은 한 건에만, 10분 동안만 유효해요.</li><li>ProKaTalk 서버는 없어요. 읽은 내용은 내 에이전트의 AI 모델에만 전달돼요.</li></ul>
+    </div>
+    <div class="dialog land">
+      <p class="dialog-title">주말 모임에 보낼까요?</p>
+      <p class="preview"><span class="bubble">저도 갈게요! 토요일에 봐요.</span></p>
+      <p class="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>같은 이름의 방 없음 · 방 확인됨</p>
+      <div class="buttons"><span class="cancel">취소</span><button type="button" class="send" data-send hidden>보내기</button></div>
+      <p class="sent" role="status"></p>
+      <small>가상의 대화예요. 실제로 전송되지는 않아요.</small>
+    </div>
+  </div>
+</section>
+
+<section class="band yellow" id="start">
+  <div class="wrap">
+    <div class="head land"><h2>1분이면 연결 끝.</h2><p>카카오톡에 로그인된 Mac이나 Windows PC, 그리고 Node.js와 Python 3.10 이상만 있으면 돼요.</p></div>
+    <ol class="steps">
+      <li class="land"><h3>터미널에서 스킬을 추가하세요.</h3>
+        <div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="설치 명령 복사">복사</button></div>
+        <p class="other">Codex, omp, pi, Qwen Code, Gemini CLI, Antigravity, Claude Code 플러그인은 설치 명령과 업데이트 명령이 각각 있어요. <a href="https://github.com/Cassiiopeia/ProKaTalk/blob/develop/docs/i18n/README.ko.md#에이전트별-설치와-업데이트">설치 표 보기 ↗</a></p></li>
+      <li class="land"><h3>에이전트에게 이렇게 말하세요.</h3>
+        <div class="copy"><q>pro-katalk 설치하고 이 컴퓨터에서 뭐가 되는지 알려 줘</q><button type="button" data-copy="pro-katalk 설치하고 이 컴퓨터에서 뭐가 되는지 알려 줘" aria-label="이 문장 복사">복사</button></div></li>
+      <li class="land"><h3>권한만 확인하면 끝.</h3><p>Mac에서는 손쉬운 사용과 전체 디스크 접근 권한이 필요해요. 에이전트가 읽은 내용은 사용하는 AI 모델로 전달되니 공유해도 되는 방만 요청하세요.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap" id="systems">
+  <div class="head land"><h2>지원 기능</h2><p>각 운영체제에서 직접 확인한 기능은 ‘동작’으로 표시했어요. 사진과 파일은 Mac에서 attachments, Windows에서 media로 가져와요.</p></div>
+  <div class="roll"><table><thead><tr><th scope="col">기능</th><th scope="col">macOS</th><th scope="col">Windows</th></tr></thead><tbody><tr><th scope="row">채팅방 메시지 읽기 (과거 메시지 포함)</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">대화 속 사진과 파일</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr><tr><th scope="row">검증한 채팅방에 글과 파일 보내기</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">방의 사진, 동영상, 파일 내려받기</th><td data-system="macOS"><span class="state planned">계획</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">로그아웃 시 다시 로그인 (OS 키체인에 저장)</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr></tbody></table>
+  <details class="more"><summary>다른 기능 보기</summary><table><thead><tr><th scope="col">기능</th><th scope="col">macOS</th><th scope="col">Windows</th></tr></thead><tbody><tr><th scope="row">~/.pro-katalk 만들고 이 컴퓨터 점검</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">이 컴퓨터에 없는 것 점검</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">있는 기능과 OS별 진행 상태</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">로그인 없이 읽도록 카카오 사용자 ID 찾아 저장</th><td data-system="macOS"><span class="state unverified">아직 실행 안 해 봄</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr><tr><th scope="row">채팅방 목록, 검색, 오픈채팅</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr><tr><th scope="row">CSV, 엑셀 내보내기</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr><tr><th scope="row">채팅방 별칭, 이름 캐시, 제외 목록</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr><tr><th scope="row">방에 별칭을 붙이고 매번 확인 없이 보내기</th><td data-system="macOS"><span class="state unverified">아직 실행 안 해 봄</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">파일을 고치지 않고 설정 바꾸기</th><td data-system="macOS"><span class="state unverified">아직 실행 안 해 봄</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">방 열기와 방 화면 캡처</th><td data-system="macOS"><span class="state planned">계획</span></td><td data-system="Windows"><span class="state works">동작</span></td></tr><tr><th scope="row">화면에서 읽은 방 이름 캐시</th><td data-system="macOS"><span class="state works">동작</span></td><td data-system="Windows"><span class="state planned">계획</span></td></tr></tbody></table></details></div>
+</section>
+
+<section class="wrap" id="questions">
+  <h2>자주 묻는 질문</h2>
+  <div class="faq">
+  <details><summary>내 대화가 어디로 전송되나요?</summary><p>ProKaTalk은 별도 서버 없이 내 컴퓨터에서 실행돼요. 에이전트가 읽은 내용은 사용하는 AI 모델로 전달돼요. Windows에서는 방을 열 때 메시지가 읽음으로 표시돼요.</p></details>
+  <details><summary>묻지 않고 보낼 수도 있나요?</summary><p>기본적으로 한 번의 승인은 한 건에만 유효하고 10분 뒤에 만료돼요. 별칭으로 보낼 때나 직접 확인을 끈 경우에는 승인을 생략할 수 있어요.</p></details>
+  <details><summary>그동안 컴퓨터를 써도 되나요?</summary><p>Mac에서는 다른 일을 하면서 글을 보낼 수 있어요. Windows에서는 잠시 카카오톡이 앞으로 나오니 작업이 끝날 때까지 마우스와 키보드를 그대로 두세요.</p></details>
+  <details><summary>밖에서도 쓸 수 있나요?</summary><p>네. 카톡이 켜진 컴퓨터에서 에이전트를 실행해 두고, 그 에이전트에 원격으로 접속해 말하면 돼요. 그동안 컴퓨터가 켜져 있고 카카오톡에 로그인돼 있어야 해요.</p></details>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</p>
+  <p class="links"><a href="https://github.com/Cassiiopeia/ProKaTalk">소스 코드</a><a href="https://github.com/Cassiiopeia/ProKaTalk/issues">문제 알리기</a><a href="https://github.com/Cassiiopeia/ProKaTalk/releases">릴리스</a><a href="#top">맨 위로 ↑</a></p>
+  <p class="fine">카카오톡은 주식회사 카카오의 상표입니다. ProKaTalk은 독립 오픈소스 프로젝트이며 화면 예시는 가상의 대화입니다. · MIT</p>
+</div></footer>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<script>
+const sendButton = document.querySelector("[data-send]");
+const sentLine = document.querySelector(".dialog .sent");
+sendButton.hidden = false;
+sendButton.addEventListener("click", () => {
+  const isSent = sendButton.closest(".dialog").classList.toggle("is-sent");
+  sentLine.textContent = isSent ? "보냈어요" : "";
+  sendButton.textContent = isSent ? "다시 해 보기" : "보내기";
+});
+
+const feedback = document.getElementById("toast");
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const label = button.textContent;
+  let timer;
+  button.addEventListener("click", async () => {
+    let isCopied = true;
+    try { await navigator.clipboard.writeText(button.dataset.copy); } catch { isCopied = false; }
+    feedback.textContent = isCopied ? "복사됨" : "복사하지 못했어요. 글자를 직접 선택해 주세요.";
+    feedback.classList.toggle("on", !isCopied);
+    button.classList.toggle("done", isCopied);
+    button.textContent = isCopied ? "복사됨" : label;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.textContent = label;
+      button.classList.remove("done");
+      feedback.classList.remove("on");
+      feedback.textContent = "";
+    }, 3000);
+  });
+}
+
+// 스크롤로 들어오는 부분만 움직인다. 관찰 기능이 없으면 처음부터 다 보인다.
+if ("IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  document.documentElement.classList.add("motion");
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); }
+  }, {threshold: .2});
+  document.querySelectorAll(".land").forEach(element => observer.observe(element));
+}
+</script></body></html>

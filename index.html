@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProKaTalk: KakaoTalk? Just say the word.</title>
+<meta name="description" content="Your AI agent reads your KakaoTalk, finds the photo and sends the reply. Connect it once and run it from anywhere. Free and open source for Mac and Windows.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ProKaTalk: KakaoTalk? Just say the word.">
+<meta property="og:description" content="Your AI agent reads your KakaoTalk, finds the photo and sends the reply. Connect it once and run it from anywhere. Free and open source for Mac and Windows.">
+<meta property="og:image" content="https://cassiiopeia.github.io/ProKaTalk/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://cassiiopeia.github.io/ProKaTalk/">
+<link rel="alternate" hreflang="ko" href="https://cassiiopeia.github.io/ProKaTalk/ko.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fee500'/%3E%3Cpath d='M7 10h18M7 15h18M7 20h11l-4 4' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.copy button,[data-send]{display:none}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#top">Skip to the content</a>
+<header class="wrap bar">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</a>
+  <nav class="links" aria-label="On this page"><a href="#use">How it works</a><a href="#systems">Compatibility</a><a href="#questions">FAQ</a></nav>
+  <nav class="side" aria-label="Language and source"><a href="ko.html" lang="ko" hreflang="ko">한국어</a><a class="pill ink" href="#start">Get started</a></nav>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="pitch">
+    <p class="tag"><i></i>Free and open source · Mac and Windows</p>
+    <h1>KakaoTalk?<br><em>Just say<svg viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q128 -3 248 10Q173 9 123 20"/></svg></em> the word.</h1>
+    <p class="lead">Hand your KakaoTalk to your AI agent. It tells you what the group decided, finds the photo and sends the reply.</p>
+    <div class="actions">
+      <a class="pill yellow" href="#start">Connect it free <span aria-hidden="true">↗</span></a>
+      <a class="plain" href="#use">See how <span aria-hidden="true">↓</span></a>
+    </div>
+    <ul class="perks"><li>One-minute install</li><li>Connect once, use it anywhere</li><li>Asks before it sends</li></ul>
+  </div>
+
+  <div class="demo">
+    <input type="radio" name="mode" id="mode-summary" checked>
+    <input type="radio" name="mode" id="mode-photo">
+    <input type="radio" name="mode" id="mode-reply">
+    <div class="stage">
+      <figure class="room" aria-label="A made-up KakaoTalk group chat">
+        <div class="room-top">
+          <svg class="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <strong>Weekend plans <span>8</span></strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </div>
+        <div class="talk">
+          <p class="day"><span>Friday, December 19</span></p>
+          <div class="msg" style="--i:1"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>Mina</b><p><span class="bubble">Lunch this Saturday?</span><time>7:02 PM</time></p></div></div>
+          <div class="msg" style="--i:2"><img src="images/joon.webp" alt="" width="40" height="40"><div><b>Joon</b><p><span class="bubble">Yes! Noodles by the lake?</span><time>7:05 PM</time></p></div></div>
+          <div class="msg photo" style="--i:3"><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>Seoyun</b><p><span class="shot"><img src="images/noodles.webp" alt="" width="160" height="160"></span><time>7:11 PM</time></p><p><span class="bubble">This place is so good</span></p></div></div>
+          <div class="msg" style="--i:4"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>Mina</b><p><span class="bubble">12:30! Tell me by tonight</span><time>9:40 PM</time></p></div></div>
+          <p class="unread"><span>296 unread messages</span></p>
+          <div class="mine"><p><span class="count">1</span><time>9:41 PM</time><span class="bubble">I’m in! See you Saturday.</span></p></div>
+        </div>
+        <div class="room-input" aria-hidden="true"><i>+</i><span></span><i class="send">#</i></div>
+      </figure>
+
+      <div class="agent" aria-live="polite">
+        <span class="tape" aria-hidden="true"></span>
+        <p class="who"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>Agent</p>
+        <div class="panel summary"><q>What did Weekend plans decide?</q><ol><li>Saturday at 12:30</li><li>Noodles by the lake</li><li>Reply by tonight</li></ol></div>
+        <div class="panel photo"><q>Save the noodle photo Seoyun posted</q><p class="file"><img src="images/noodles.webp" alt="" width="44" height="44"><span><b>noodles.jpg</b>Saved to your Downloads folder.</span></p></div>
+        <div class="panel reply"><q>Tell them I’m in</q><p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You approved it, so I sent it to Weekend plans.</p></div>
+      </div>
+      <span class="badge" aria-hidden="true">300+</span>
+      <svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2v12M20 26v12M2 20h12M26 20h12"/></svg>
+    </div>
+    <fieldset class="modes">
+      <legend>Ask the agent</legend>
+      <label for="mode-summary">Sum it up</label>
+      <label for="mode-photo">Find the photo</label>
+      <label for="mode-reply">Reply for me</label>
+    </fieldset>
+  </div>
+</section>
+
+<section id="use" class="band sky">
+  <div class="wrap">
+    <div class="head land"><h2>Stop scrolling. Start asking.</h2><p>Name the room. Your agent does the reading, finding and sending.</p></div>
+    <div class="cards">
+      <article class="card land"><img class="icon" src="images/pages.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>What did Team Lunch talk about today?</span></p><p class="answer"><span>Lunch is at 12:30 on the second floor. Mina posted a menu poll.</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/folder.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>Find the receipt Mina sent</span></p><p class="answer"><span>I saved the receipt photo to your computer.</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/key.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>Tell Weekend plans I’m 10 minutes late</span></p><p class="answer"><span>Send “10 minutes late” to Weekend plans?</span></p></div>
+        <p class="chips"><span class="state works">macOS</span><span class="state works">Windows</span></p></article>
+      <article class="card land"><img class="icon" src="images/label.webp" alt="" width="64" height="64">
+        <div class="mini"><p class="ask"><span>From now on, “lunch” means Team Lunch</span></p><p class="answer"><span>Got it. “lunch” now goes straight to Team Lunch.</span></p></div>
+        <p class="chips"><span class="state unverified">macOS: not yet run</span><span class="state works">Windows</span></p></article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap chapter" id="remote">
+  <div class="words land">
+    <h2>Connect once. Run it from anywhere.</h2>
+    <p>ProKaTalk runs on the computer where KakaoTalk is open. Reach that computer’s agent remotely and you can just say it from your phone, in a meeting or on the train.</p>
+    <small>On Windows, KakaoTalk comes to the front while it works. The PC nobody is using does the best job.</small>
+  </div>
+  <div class="desk land" aria-hidden="true">
+    <div class="window">
+      <p class="window-top"><i></i><i></i><i></i><span>Chats</span></p>
+      <ul>
+        <li class="active"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>Weekend plans</b><span>12:30! Tell me by tonight</span></div><em>296</em></li>
+        <li><img src="images/joon.webp" alt="" width="40" height="40"><div><b>Team Lunch</b><span>Posted a menu poll</span></div><em>42</em></li>
+        <li><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>Family</b><span>12 photos</span></div><em>8</em></li>
+      </ul>
+      <p class="reading"><span class="dots"><i></i><i></i><i></i></span>Agent is reading</p>
+    </div>
+    <div class="phone">
+      <small>In a meeting, on my phone</small>
+      <p><span class="bubble">Sum up Weekend plans</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="safety">
+  <div class="wrap chapter flip">
+    <div class="words land">
+      <h2>It always asks before it sends.</h2>
+      <p>Your agent never sends on its own. It shows you the room and the message first, and sends only after your yes.</p>
+      <ul class="checks"><li>It types only when exactly one room matches.</li><li>One yes covers one message, for ten minutes.</li><li>There is no ProKaTalk server. What it reads goes only to your agent’s AI model.</li></ul>
+    </div>
+    <div class="dialog land">
+      <p class="dialog-title">Send to Weekend plans?</p>
+      <p class="preview"><span class="bubble">I’m in! See you Saturday.</span></p>
+      <p class="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No other room with this name · room checked</p>
+      <div class="buttons"><span class="cancel">Cancel</span><button type="button" class="send" data-send hidden>Send</button></div>
+      <p class="sent" role="status"></p>
+      <small>This demo uses a made-up chat. Nothing is sent.</small>
+    </div>
+  </div>
+</section>
+
+<section class="band yellow" id="start">
+  <div class="wrap">
+    <div class="head land"><h2>Connected in a minute.</h2><p>All you need is a Mac or Windows PC signed in to KakaoTalk, Node.js and Python 3.10 or later.</p></div>
+    <ol class="steps">
+      <li class="land"><h3>Add the skill in your terminal.</h3>
+        <div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="Copy the install command">Copy</button></div>
+        <p class="other">Codex, omp, pi, Qwen Code, Gemini CLI, Antigravity and Claude Code plugins each have their own install and update command. <a href="https://github.com/Cassiiopeia/ProKaTalk#install-and-update-in-your-agent">See the install table ↗</a></p></li>
+      <li class="land"><h3>Then tell your agent:</h3>
+        <div class="copy"><q>Set up pro-katalk and tell me what works on this computer.</q><button type="button" data-copy="Set up pro-katalk and tell me what works on this computer." aria-label="Copy this request">Copy</button></div></li>
+      <li class="land"><h3>Allow the permissions. Done.</h3><p>On Mac, allow Accessibility and Full Disk Access. Your AI model receives what your agent reads. Only request chats you’re comfortable sharing.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap" id="systems">
+  <div class="head land"><h2>Compatibility</h2><p>“Works” means we tested it on that system. To get photos and files, your agent uses attachments on Mac and media on Windows.</p></div>
+  <div class="roll"><table><thead><tr><th scope="col">Feature</th><th scope="col">macOS</th><th scope="col">Windows</th></tr></thead><tbody><tr><th scope="row">Read a chat&#x27;s messages, older ones included</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Photos and files in chats</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr><tr><th scope="row">Send text and files to a verified chat</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Download a room&#x27;s photos, videos and files</th><td data-system="macOS"><span class="state planned">planned</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Log in again when logged out, login saved in the OS keychain</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr></tbody></table>
+  <details class="more"><summary>Other features</summary><table><thead><tr><th scope="col">Feature</th><th scope="col">macOS</th><th scope="col">Windows</th></tr></thead><tbody><tr><th scope="row">Create ~/.pro-katalk, then check this computer</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Check what is missing on this computer</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">List every feature and how far each OS has got</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Find and save the Kakao user id so chats can be read without login</th><td data-system="macOS"><span class="state unverified">not yet run</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr><tr><th scope="row">List chats, search, open chats</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr><tr><th scope="row">Export to CSV and Excel</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr><tr><th scope="row">Chat aliases, name cache and exclude list</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr><tr><th scope="row">Name rooms, then send to them without confirming each time</th><td data-system="macOS"><span class="state unverified">not yet run</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Change settings by asking, without editing files</th><td data-system="macOS"><span class="state unverified">not yet run</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Open a room and take pictures of its window</th><td data-system="macOS"><span class="state planned">planned</span></td><td data-system="Windows"><span class="state works">works</span></td></tr><tr><th scope="row">Cached room names from the app screen</th><td data-system="macOS"><span class="state works">works</span></td><td data-system="Windows"><span class="state planned">planned</span></td></tr></tbody></table></details></div>
+</section>
+
+<section class="wrap" id="questions">
+  <h2>FAQ</h2>
+  <div class="faq">
+  <details><summary>Does it send my chats anywhere?</summary><p>ProKaTalk runs on your computer without its own server. Your AI model receives what your agent reads. On Windows, opening a room marks messages as read.</p></details>
+  <details><summary>Can it send something without asking me?</summary><p>By default an approval covers one message and expires after ten minutes. Sending to an alias or turning off confirmation can skip this step.</p></details>
+  <details><summary>Can I keep using my computer meanwhile?</summary><p>On a Mac, text is sent in the background. On Windows, KakaoTalk comes to the front for a moment. Leave the mouse and keyboard alone until it’s done.</p></details>
+  <details><summary>Can I use it when I’m away?</summary><p>Yes. Keep your agent running on the computer where KakaoTalk is open, and talk to that agent remotely. The computer has to stay on and signed in to KakaoTalk.</p></details>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</p>
+  <p class="links"><a href="https://github.com/Cassiiopeia/ProKaTalk">Source code</a><a href="https://github.com/Cassiiopeia/ProKaTalk/issues">Report a problem</a><a href="https://github.com/Cassiiopeia/ProKaTalk/releases">Releases</a><a href="#top">Back to top ↑</a></p>
+  <p class="fine">KakaoTalk is a trademark of Kakao Corp. ProKaTalk is an independent open source project, and the chats shown are made up. · MIT</p>
+</div></footer>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<script>
+const sendButton = document.querySelector("[data-send]");
+const sentLine = document.querySelector(".dialog .sent");
+sendButton.hidden = false;
+sendButton.addEventListener("click", () => {
+  const isSent = sendButton.closest(".dialog").classList.toggle("is-sent");
+  sentLine.textContent = isSent ? "Sent" : "";
+  sendButton.textContent = isSent ? "Try again" : "Send";
+});
+
+const feedback = document.getElementById("toast");
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const label = button.textContent;
+  let timer;
+  button.addEventListener("click", async () => {
+    let isCopied = true;
+    try { await navigator.clipboard.writeText(button.dataset.copy); } catch { isCopied = false; }
+    feedback.textContent = isCopied ? "Copied" : "Couldn’t copy. Select the text instead.";
+    feedback.classList.toggle("on", !isCopied);
+    button.classList.toggle("done", isCopied);
+    button.textContent = isCopied ? "Copied" : label;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.textContent = label;
+      button.classList.remove("done");
+      feedback.classList.remove("on");
+      feedback.textContent = "";
+    }, 3000);
+  });
+}
+
+// 스크롤로 들어오는 부분만 움직인다. 관찰 기능이 없으면 처음부터 다 보인다.
+if ("IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  document.documentElement.classList.add("motion");
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); }
+  }, {threshold: .2});
+  document.querySelectorAll(".land").forEach(element => observer.observe(element));
+}
+</script></body></html>

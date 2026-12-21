@@ -12,118 +12,184 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="en" href="https://cassiiopeia.github.io/ProKaTalk/">
 <link rel="alternate" hreflang="ko" href="https://cassiiopeia.github.io/ProKaTalk/ko.html">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffda17'/%3E%3Cpath d='M7 10h18M7 15h18M7 20h11l-4 4' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fee500'/%3E%3Cpath d='M7 10h18M7 15h18M7 20h11l-4 4' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="printer.css">
-<noscript><style>
-  .keys,.copy button { display:none }
-  .plate { margin-bottom:4cqw }
-  .scene .photos img { animation:none }
-</style></noscript>
+<noscript><style>.copy button,[data-send]{display:none}</style></noscript>
 </head>
 <body>
 <a class="skip" href="#top">{{skip}}</a>
-<header class="wrap">
-  <a class="name" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ffda17"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="currentColor" stroke-width="3" fill="none"/></svg>ProKaTalk</a>
-  <nav aria-label="{{nav_label}}"><a href="#use">{{nav_use}}</a><a href="#systems">{{systems_title}}</a><a href="#questions">{{questions_title}}</a></nav>
-  <nav aria-label="{{nav_links}}"><a href="{{other_page}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a class="pill" href="#start">{{nav_start}} ↗</a></nav>
+<header class="wrap bar">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</a>
+  <nav class="links" aria-label="{{nav_label}}"><a href="#use">{{nav_use}}</a><a href="#systems">{{systems_title}}</a><a href="#questions">{{questions_title}}</a></nav>
+  <nav class="side" aria-label="{{nav_links}}"><a href="{{other_page}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a class="pill ink" href="#start">{{nav_start}}</a></nav>
 </header>
+
 <main id="top">
 <section class="hero wrap">
   <div class="pitch">
-    <h1>{{hero_title}}<br><span>{{hero_result}}</span></h1>
-    <p>{{hero_lead}}</p>
+    <p class="tag"><i></i>{{tag}}</p>
+    <h1>{{hero_1}}<br><em>{{hero_2}}<svg viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q128 -3 248 10Q173 9 123 20"/></svg></em> {{hero_3}}</h1>
+    <p class="lead">{{hero_lead}}</p>
     <div class="actions">
-      <a class="pill" href="#start">{{nav_start}} <span aria-hidden="true">↓</span></a>
-      <a href="https://github.com/Cassiiopeia/ProKaTalk">GitHub ↗</a>
+      <a class="pill yellow" href="#start">{{cta}} <span aria-hidden="true">↗</span></a>
+      <a class="plain" href="#use">{{example}} <span aria-hidden="true">↓</span></a>
     </div>
-    <small>{{hero_note}}</small>
+    <ul class="perks"><li>{{perk_1}}</li><li>{{perk_2}}</li><li>{{perk_3}}</li></ul>
   </div>
-  {{part:printer}}
+
+  <div class="demo">
+    <input type="radio" name="mode" id="mode-summary" checked>
+    <input type="radio" name="mode" id="mode-photo">
+    <input type="radio" name="mode" id="mode-reply">
+    <div class="stage">
+      <figure class="room" aria-label="{{chat_label}}">
+        <div class="room-top">
+          <svg class="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <strong>{{room}} <span>{{members}}</span></strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </div>
+        <div class="talk">
+          <p class="day"><span>{{day}}</span></p>
+          <div class="msg" style="--i:1"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>{{mina}}</b><p><span class="bubble">{{message_1}}</span><time>{{time_1}}</time></p></div></div>
+          <div class="msg" style="--i:2"><img src="images/joon.webp" alt="" width="40" height="40"><div><b>{{joon}}</b><p><span class="bubble">{{message_2}}</span><time>{{time_2}}</time></p></div></div>
+          <div class="msg photo" style="--i:3"><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>{{seoyun}}</b><p><span class="shot"><img src="images/noodles.webp" alt="" width="160" height="160"></span><time>{{time_3}}</time></p><p><span class="bubble">{{message_3}}</span></p></div></div>
+          <div class="msg" style="--i:4"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>{{mina}}</b><p><span class="bubble">{{message_4}}</span><time>{{time_4}}</time></p></div></div>
+          <p class="unread"><span>{{unread}}</span></p>
+          <div class="mine"><p><span class="count">1</span><time>{{time_5}}</time><span class="bubble">{{my_reply}}</span></p></div>
+        </div>
+        <div class="room-input" aria-hidden="true"><i>+</i><span></span><i class="send">#</i></div>
+      </figure>
+
+      <div class="agent" aria-live="polite">
+        <span class="tape" aria-hidden="true"></span>
+        <p class="who"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>{{agent}}</p>
+        <div class="panel summary"><q>{{ask_summary}}</q><ol><li>{{summary_1}}</li><li>{{summary_2}}</li><li>{{summary_3}}</li></ol></div>
+        <div class="panel photo"><q>{{ask_photo}}</q><p class="file"><img src="images/noodles.webp" alt="" width="44" height="44"><span><b>{{photo_file}}</b>{{photo_saved}}</span></p></div>
+        <div class="panel reply"><q>{{ask_reply}}</q><p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{reply_done}}</p></div>
+      </div>
+      <span class="badge" aria-hidden="true">300+</span>
+      <svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2v12M20 26v12M2 20h12M26 20h12"/></svg>
+    </div>
+    <fieldset class="modes">
+      <legend>{{modes_label}}</legend>
+      <label for="mode-summary">{{mode_summary}}</label>
+      <label for="mode-photo">{{mode_photo}}</label>
+      <label for="mode-reply">{{mode_reply}}</label>
+    </fieldset>
+  </div>
 </section>
-<div class="courier" aria-hidden="true"><i></i></div>
-<section id="use">
+
+<section id="use" class="band sky">
   <div class="wrap">
-    <div class="scene">
-      <h2>{{photo_title}}</h2>
-      <p>{{photo_text}}</p>
-      <div class="photos" aria-hidden="true">
-        <img src="images/cat.webp" alt="">
-        <img src="images/sea.webp" alt="">
-        <img src="images/desk.webp" alt="">
-        <img src="images/noodles.webp" alt="">
-        <img src="images/trail.webp" alt="">
-        <img src="images/me.webp" alt="">
-        <img src="images/seoyun.webp" alt="">
-        <img src="images/mina.webp" alt="">
-        <img src="images/joon.webp" alt="">
-        <img src="images/receipt.webp" alt="">
-      </div>
-      <div class="finder">
-        <button type="button" class="pill" data-find hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>{{find}}</span></button>
-        <div class="found" role="status">{{photo_found}}</div>
-      </div>
-    </div>
-    <div class="scene" id="safety">
-      <h2>{{safety_title}}</h2>
-      <p>{{reply_text}}</p>
-      <div class="draft">
-        <div><small>{{room}}</small><strong>{{message}}</strong></div>
-        <button class="pill" type="button" data-confirm hidden>{{yes}}</button>
-        <span role="status"></span>
-      </div>
-      <small>{{safety_intro}}</small>
+    <div class="head land"><h2>{{use_title}}</h2><p>{{use_lead}}</p></div>
+    <div class="cards">
+      <article class="card land"><h3><img class="icon" src="images/pages.webp" alt="" width="56" height="56">{{card_1_title}}</h3>
+        <div class="mini"><p class="ask"><span>{{card_1_ask}}</span></p><p class="answer"><span>{{card_1_answer}}</span></p></div>
+        <p class="chips">{{chips:read_messages}}</p></article>
+      <article class="card land"><h3><img class="icon" src="images/folder.webp" alt="" width="56" height="56">{{card_2_title}}</h3>
+        <div class="mini"><p class="ask"><span>{{card_2_ask}}</span></p><p class="answer"><span>{{card_2_answer}}</span></p></div>
+        <p class="chips">{{chips:attachments+room_media}}</p></article>
+      <article class="card land"><h3><img class="icon" src="images/key.webp" alt="" width="56" height="56">{{card_3_title}}</h3>
+        <div class="mini"><p class="ask"><span>{{card_3_ask}}</span></p><p class="answer"><span>{{card_3_answer}}</span></p></div>
+        <p class="chips">{{chips:send}}</p></article>
+      <article class="card land"><h3><img class="icon" src="images/label.webp" alt="" width="56" height="56">{{card_4_title}}</h3>
+        <div class="mini"><p class="ask"><span>{{card_4_ask}}</span></p><p class="answer"><span>{{card_4_answer}}</span></p></div>
+        <p class="chips">{{chips:room_aliases}}</p></article>
     </div>
   </div>
 </section>
-<section class="wrap start" id="start">
-  <div><h2>{{start_title}}</h2>
-  <p class="intro">{{start_intro}}</p></div>
-  <ol>
-    <li><h3>{{start_1}}</h3><p>{{start_1_text}}</p><div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="{{copy_install}}">{{copy}}</button></div><p>{{start_1_other}} <a href="{{start_1_other_url}}">{{start_1_other_link}}</a></p></li>
-    <li><h3>{{start_2}}</h3><p>{{start_2_text}}</p><div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}" aria-label="{{copy_request}}">{{copy}}</button></div></li>
-    <li><h3>{{start_3}}</h3><p>{{start_3_text}}</p></li>
-  </ol>
+
+<section class="wrap chapter" id="remote">
+  <div class="words land">
+    <h2>{{remote_title}}</h2>
+    <p>{{remote_lead}}</p>
+    <small>{{remote_note}}</small>
+  </div>
+  <div class="desk land" aria-hidden="true">
+    <div class="window">
+      <p class="window-top"><i></i><i></i><i></i><span>{{window_title}}</span></p>
+      <ul>
+        <li class="active"><img src="images/mina.webp" alt="" width="40" height="40"><div><b>{{room}}</b><span>{{list_1_text}}</span></div><em>296</em></li>
+        <li><img src="images/joon.webp" alt="" width="40" height="40"><div><b>{{list_2_name}}</b><span>{{list_2_text}}</span></div><em>42</em></li>
+        <li><img src="images/seoyun.webp" alt="" width="40" height="40"><div><b>{{list_3_name}}</b><span>{{list_3_text}}</span></div><em>8</em></li>
+      </ul>
+      <p class="reading"><span class="dots"><i></i><i></i><i></i></span>{{reading}}</p>
+    </div>
+    <div class="phone">
+      <small>{{phone_where}}</small>
+      <p><span class="bubble">{{phone_ask}}</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="safety">
+  <div class="wrap chapter flip">
+    <div class="words land">
+      <h2>{{safety_title}}</h2>
+      <p>{{safety_lead}}</p>
+      <ul class="checks"><li>{{safety_1}}</li><li>{{safety_2}}</li><li>{{safety_3}}</li></ul>
+    </div>
+    <div class="dialog land">
+      <p class="dialog-title">{{dialog_title}}</p>
+      <p class="preview"><span class="bubble">{{my_reply}}</span></p>
+      <p class="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{dialog_check}}</p>
+      <div class="buttons"><span class="cancel">{{dialog_cancel}}</span><button type="button" class="send" data-send hidden>{{dialog_send}}</button></div>
+      <p class="sent" role="status"></p>
+      <small>{{dialog_note}}</small>
+    </div>
+  </div>
+</section>
+
+<section class="band yellow" id="start">
+  <div class="wrap">
+    <div class="head land"><h2>{{start_title}}</h2><p>{{start_intro}}</p></div>
+    <ol class="steps">
+      <li class="land"><h3>{{start_1}}</h3>
+        <div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="{{copy_install}}">{{copy}}</button></div>
+        <p class="other">{{start_1_other}} <a href="{{start_1_other_url}}">{{start_1_other_link}} ↗</a></p></li>
+      <li class="land"><h3>{{start_2}}</h3>
+        <div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}" aria-label="{{copy_request}}">{{copy}}</button></div></li>
+      <li class="land"><h3>{{start_3}}</h3><p>{{start_3_text}}</p></li>
+    </ol>
+  </div>
 </section>
 
 <section class="wrap" id="systems">
-  <h2>{{systems_title}}</h2>
-  <p class="intro">{{systems_intro}}</p>
+  <div class="head land"><h2>{{systems_title}}</h2><p>{{systems_intro}}</p></div>
   <div class="roll"><table>{{features_main}}</table>
   <details class="more"><summary>{{features_more_title}}</summary><table>{{features_more}}</table></details></div>
 </section>
 
 <section class="wrap" id="questions">
-  <h2>{{questions_title}}</h2><div>
+  <h2>{{questions_title}}</h2>
+  <div class="faq">
   <details><summary>{{question_1}}</summary><p>{{answer_1}}</p></details>
   <details><summary>{{question_2}}</summary><p>{{answer_2}}</p></details>
-  <details><summary>{{question_3}}</summary><p>{{answer_3}}</p></details></div>
+  <details><summary>{{question_3}}</summary><p>{{answer_3}}</p></details>
+  <details><summary>{{question_4}}</summary><p>{{answer_4}}</p></details>
+  </div>
 </section>
 </main>
 
 <footer><div class="wrap">
-  <p>{{disclaimer}}</p>
-  <p><a href="https://github.com/Cassiiopeia/ProKaTalk">{{source}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk/issues">{{issues}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk/releases">{{releases}}</a><span>MIT</span></p>
+  <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</p>
+  <p class="links"><a href="https://github.com/Cassiiopeia/ProKaTalk">{{source}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk/issues">{{issues}}</a><a href="https://github.com/Cassiiopeia/ProKaTalk/releases">{{releases}}</a><a href="#top">{{back_top}} ↑</a></p>
+  <p class="fine">{{disclaimer}} · MIT</p>
 </div></footer>
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script>
-{{part:motion}}
-const confirmButton = document.querySelector("[data-confirm]");
-confirmButton.hidden = false;
-confirmButton.addEventListener("click", () => {
-  const isSent = confirmButton.parentNode.classList.toggle("sent");
-  confirmButton.nextElementSibling.textContent = isSent ? {{js:sent}} : "";
-  confirmButton.textContent = isSent ? {{js:again}} : {{js:yes}};
+const sendButton = document.querySelector("[data-send]");
+const sentLine = document.querySelector(".dialog .sent");
+sendButton.hidden = false;
+sendButton.addEventListener("click", () => {
+  const isSent = sendButton.closest(".dialog").classList.toggle("is-sent");
+  sentLine.textContent = isSent ? {{js:dialog_sent}} : "";
+  sendButton.textContent = isSent ? {{js:dialog_again}} : {{js:dialog_send}};
 });
 
-// 관찰 기능이 없는 환경에서는 결과를 바로 보여 준다.
-if ("IntersectionObserver" in window) {
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) entry.target.classList.toggle("arrive", entry.isIntersecting);
-  }, {threshold: .45});
-  document.querySelectorAll(".scene").forEach(scene => observer.observe(scene));
-}
 const feedback = document.getElementById("toast");
 for (const button of document.querySelectorAll("[data-copy]")) {
   const label = button.textContent;
@@ -143,5 +209,14 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       feedback.textContent = "";
     }, 3000);
   });
+}
+
+// 스크롤로 들어오는 부분만 움직인다. 관찰 기능이 없으면 처음부터 다 보인다.
+if ("IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  document.documentElement.classList.add("motion");
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); }
+  }, {threshold: .2});
+  document.querySelectorAll(".land").forEach(element => observer.observe(element));
 }
 </script></body></html>

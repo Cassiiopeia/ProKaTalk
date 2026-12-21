@@ -21,7 +21,7 @@ PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 # What a visitor asks about first; every other feature with a command is in the folded table.
 MAIN_FEATURES = ("read_messages", "send", "attachments", "room_media", "auto_login")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
-PLACEHOLDER = re.compile(r"\{\{(?:(js|chips|part):)?(\w+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?([\w+]+)\}\}")
 
 
 def status_label(feature, platform: str, language: str, prefix: str = "") -> str:
@@ -29,15 +29,21 @@ def status_label(feature, platform: str, language: str, prefix: str = "") -> str
     return f'<span class="state {status}">{prefix}{STATUS_LABELS[language][status]}</span>'
 
 
-def platform_chips(feature_key: str, language: str) -> str:
-    """One line per use: the systems it works on, others with their state."""
-    feature = next(feature for feature in FEATURES if feature.key == feature_key)
-    return "".join(
-        f'<span class="state works">{name}</span>'
-        if feature.status_by_platform[platform] == STATUS_WORKS
-        else status_label(feature, platform, language, f"{name}: ")
-        for platform, name in PLATFORMS
-    )
+def platform_chips(feature_keys: str, language: str) -> str:
+    """One line per use: the systems it works on, others with their state.
+
+    "attachments+room_media" is one use done by two commands: a system counts as working when either works there.
+    """
+    features = [next(feature for feature in FEATURES if feature.key == key) for key in feature_keys.split("+")]
+    chips = []
+    for platform, name in PLATFORMS:
+        working = next((feature for feature in features if feature.status_by_platform[platform] == STATUS_WORKS), None)
+        chips.append(
+            f'<span class="state works">{name}</span>'
+            if working
+            else status_label(features[0], platform, language, f"{name}: ")
+        )
+    return "".join(chips)
 
 
 def feature_rows(features, language: str, heading: str) -> str:
@@ -66,8 +72,6 @@ def render(language: str) -> str:
         kind, key = match.groups()
         if kind == "chips":
             return platform_chips(key, language)
-        if kind == "part":
-            return PLACEHOLDER.sub(fill, (SITE / "parts" / f"{key}.html").read_text(encoding="utf-8").strip())
         used.add(key)
         return json.dumps(texts[key], ensure_ascii=False) if kind == "js" else texts[key]
 
@@ -86,10 +90,11 @@ def main() -> None:
     for language, page_name in PAGE_NAMES.items():
         (output / page_name).write_text(render(language), encoding="utf-8", newline="\n")
     shutil.copy2(SITE / "style.css", output)
-    shutil.copy2(SITE / "printer.css", output)
+    shutil.copytree(SITE / "fonts", output / "fonts", dirs_exist_ok=True)
     shutil.copytree(SITE / "images", output / "images", dirs_exist_ok=True)
     for picture in PICTURES:
         shutil.copy2(ASSETS / picture, output / "assets")
+    (output / ".nojekyll").write_text("", encoding="utf-8")
 
 
 if __name__ == "__main__":

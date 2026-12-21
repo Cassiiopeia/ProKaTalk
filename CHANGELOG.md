@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.17.0  
-**Last updated:** 2026-12-21T02:08:10Z  
+**Current version:** 0.18.0  
+**Last updated:** 2026-12-21T02:10:56Z  
+
+---
+
+## [0.18.0] - 2026-12-21
+
+**PR:** #141  
+
+**Improvements**
+- project page: the opening chat animation is shorter and quieter, and the decoration next to the chat is gone
 
 ---
 

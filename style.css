@@ -82,9 +82,9 @@ h1 em path { fill: none; stroke: var(--yellow); stroke-width: 15; stroke-linecap
 
 /* The made-up chat room */
 .demo > input { position: absolute; opacity: 0; pointer-events: none; }
-.stage { position: relative; padding: 0 0 0 16%; }
+.stage { position: relative; padding: 0 0 0 4%; }
 .room {
-  position: relative; background: var(--chat); border-radius: 30px; overflow: hidden;
+  position: relative; width: 66%; background: var(--chat); border-radius: 30px; overflow: hidden;
   box-shadow: var(--shadow), 0 0 0 8px #fff, 0 0 0 9.5px var(--line);
   font-size: 14px; line-height: 1.45;
 }
@@ -109,10 +109,8 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .unread { text-align: center; margin: 4px 0; }
 .unread span { background: rgb(255 255 255 / .55); color: #3a4552; }
 .mine { display: flex; justify-content: flex-end; visibility: hidden; }
-.mine p { flex-direction: row; }
 .mine .bubble { background: var(--yellow); border-top-right-radius: 4px; }
-.mine .count { color: #e8a300; font-size: 11px; font-weight: 800; align-self: flex-end; }
-.mine p > :first-child { margin-left: auto; }
+.mine .count { color: #e8a300; font-size: 11px; font-weight: 800; }
 .mine p { display: grid; grid-template-columns: auto auto; grid-template-areas: "count bubble" "time bubble"; column-gap: 6px; align-items: end; }
 .mine .count { grid-area: count; justify-self: end; }
 .mine time { grid-area: time; }
@@ -125,9 +123,9 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 
 /* What the agent says back */
 .agent {
-  position: absolute; left: 0; bottom: 14%; width: 56%; min-width: 250px;
+  position: absolute; right: 0; top: 34%; width: 44%; min-width: 250px;
   background: #fff; border-radius: 22px; padding: 18px 20px 20px; box-shadow: var(--shadow), 0 0 0 1.5px var(--ink);
-  transform: rotate(-3deg); z-index: 2;
+  transform: rotate(3deg); z-index: 2;
 }
 .tape { position: absolute; top: -13px; left: 50%; width: 92px; height: 26px; margin-left: -46px; background: rgb(254 229 0 / .82); transform: rotate(4deg); border-radius: 3px; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
 .who { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; margin-bottom: 10px; }
@@ -143,8 +141,8 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .file b { display: block; color: var(--ink); font-size: 15px; }
 .done { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; font-size: 15px; line-height: 1.4; }
 .done svg, .verify svg { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--green); fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; padding: 3px; }
-.badge { position: absolute; right: -14px; top: -16px; z-index: 3; background: var(--red); color: #fff; font-weight: 850; font-size: 17px; padding: 7px 14px; border-radius: 999px; border: 3px solid var(--paper); transform: rotate(8deg); }
-.spark { position: absolute; left: 8%; top: 4%; width: 40px; height: 40px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.badge { position: absolute; left: calc(4% + 66% - 46px); top: -16px; z-index: 3; background: var(--red); color: #fff; font-weight: 850; font-size: 17px; padding: 7px 14px; border-radius: 999px; border: 3px solid var(--paper); transform: rotate(8deg); }
+.spark { position: absolute; right: 6%; top: 10%; width: 40px; height: 40px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 
 #mode-summary:checked ~ .stage .summary,
 #mode-photo:checked ~ .stage .photo.panel,
@@ -152,7 +150,7 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 #mode-photo:checked ~ .stage .shot { outline-width: 4px; }
 #mode-reply:checked ~ .stage .mine { visibility: visible; }
 
-.modes { border: 0; padding: 0; margin: 30px 0 0 16%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.modes { border: 0; padding: 0; margin: 30px 0 0 4%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .modes legend { float: left; font-size: 14px; font-weight: 700; color: var(--quiet); margin-right: 6px; padding: 0; }
 .modes label { cursor: pointer; padding: 9px 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: #fff; font-weight: 700; font-size: 15px; transition: transform .25s var(--spring); }
 .modes label:hover { transform: translateY(-2px); }
@@ -278,8 +276,8 @@ footer .links a { text-decoration: none; color: rgb(255 255 255 / .8); font-weig
 footer .links a:hover { color: var(--yellow); }
 footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
 
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 650; transition: transform .3s var(--spring); z-index: 20; }
-.toast.on { transform: translate(-50%, 0); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 200%); visibility: hidden; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 650; transition: transform .3s var(--spring); z-index: 20; }
+.toast.on { transform: translate(-50%, 0); visibility: visible; }
 
 /* Motion, only for people who are fine with it */
 @media (prefers-reduced-motion: no-preference) {
@@ -300,7 +298,7 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   .motion .steps .land:nth-child(3) { transition-delay: .2s; }
 }
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
-@keyframes tilt { from { opacity: 0; transform: translateY(40px) rotate(4deg); } }
+@keyframes tilt { from { opacity: 0; transform: translateY(40px) rotate(-4deg); } }
 @keyframes stamp { from { opacity: 0; transform: scale(1.6) rotate(-10deg); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes ink { from { opacity: 0; transform: translateY(8px); } }
@@ -324,8 +322,9 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   .bar .pill { padding: 10px 16px; font-size: 15px; }
   h1 { margin-top: 22px; }
   .stage { padding: 0; }
-  .agent { position: relative; left: auto; bottom: auto; width: auto; margin: -64px 14px 0 26px; transform: rotate(-2deg); }
-  .badge { right: -6px; }
+  .room { width: 100%; }
+  .agent { position: relative; right: auto; top: auto; width: auto; margin: -64px 8px 0 24px; transform: rotate(2deg); }
+  .badge { left: auto; right: -6px; }
   .spark { display: none; }
   .band { padding: 80px 0; }
   .cards { grid-template-columns: 1fr; }

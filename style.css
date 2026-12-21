@@ -31,6 +31,7 @@ body {
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 img { display: block; max-width: 100%; }
 a { color: inherit; }
@@ -324,8 +325,8 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   h1 { margin-top: 22px; }
   .stage { padding: 0; }
   .room { width: 100%; }
-  .agent { position: relative; right: auto; top: auto; width: auto; margin: -64px 8px 0 24px; transform: rotate(2deg); }
-  .badge { left: auto; right: -6px; }
+  .agent { position: relative; right: auto; top: auto; width: auto; margin: -36px 8px 0 24px; transform: rotate(2deg); }
+  .badge { left: auto; right: 6px; }
   .spark { display: none; }
   .band { padding: 80px 0; }
   .cards { grid-template-columns: 1fr; }

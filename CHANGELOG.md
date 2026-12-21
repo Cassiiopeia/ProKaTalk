@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.16.0  
-**Last updated:** 2026-12-18T01:28:08Z  
+**Current version:** 0.17.0  
+**Last updated:** 2026-12-21T02:08:10Z  
+
+---
+
+## [0.17.0] - 2026-12-21
+
+**PR:** #139  
+
+**New features**
+- new project page: a KakaoTalk-style group chat demo (sum it up, find the photo, reply for me), a bold headline, remote use, the ask-before-sending dialog, a three-step start and an FAQ, in English and Korean
+
+**Other**
+- removed the old printer, bubble and polaroid page parts and the pictures they used
 
 ---
 

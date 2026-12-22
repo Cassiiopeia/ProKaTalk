@@ -145,6 +145,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `code` | What you do |
 |---|---|
 | `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Never pick for the user |
+| `screen_locked` | Nothing can be typed on a locked screen and there is no override: only the person at the computer can unlock it. Reading from the database (`read`, `search`, `chats`) still works on macOS |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `other_device_login_dialog` | Confirming signs the other device out: ask the user, never press it yourself |

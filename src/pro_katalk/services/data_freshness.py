@@ -16,7 +16,9 @@ from pro_katalk.platform.platform_selection import (
 
 # Older than this with an unknown sign-in state is worth a warning (24 hours)
 STALE_AFTER_SECONDS = 24 * 60 * 60
-SIGN_IN_NEXT_STEP = "Before trusting 'latest': ask the user to open and sign in to KakaoTalk (or run: pro-katalk login), then read again"
+SIGN_IN_NEXT_STEP = (
+    "Before trusting 'latest': ask the user to open and sign in to KakaoTalk (or run: pro-katalk login), then read again"
+)
 
 
 def read_sign_in_state() -> bool | None:

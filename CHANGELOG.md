@@ -1,7 +1,20 @@
 # Changelog
 
-**Current version:** 0.21.0  
-**Last updated:** 2026-12-22T06:24:08Z  
+**Current version:** 0.21.1  
+**Last updated:** 2026-12-22T09:32:30Z  
+
+---
+
+## [0.21.1] - 2026-12-22
+
+**PR:** #170  
+
+**Bug fixes**
+- Reads now warn that they may be stale when KakaoTalk is not running.
+- Sending retries the chat selection with KakaoTalk in front and reports the other-device login dialog when a chat cannot be opened.
+- Saving from a media sheet keeps the right item when new ones arrive.
+- Windows history no longer drops lines that follow notice-like lines inside a message.
+- The login never types a password into a field whose focus cannot be read, and clears it on failure.
 
 ---
 

@@ -1,14 +1,37 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T06:24:08Z",
-    "currentVersion": "0.21.0",
+    "lastUpdated": "2026-12-22T09:32:30Z",
+    "currentVersion": "0.21.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 34
+    "totalReleases": 35
   },
   "releases": [
+    {
+      "version": "0.21.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 170,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Reads now warn that they may be stale when KakaoTalk is not running.\n  * Sending retries the chat selection with KakaoTalk in front and reports the other-device login dialog when a chat cannot be opened.\n  * Saving from a media sheet keeps the right item when new ones arrive.\n  * Windows history no longer drops lines that follow notice-like lines inside a message.\n  * The login never types a password into a field whose focus cannot be read, and clears it on failure.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Reads now warn that they may be stale when KakaoTalk is not running.",
+            "Sending retries the chat selection with KakaoTalk in front and reports the other-device login dialog when a chat cannot be opened.",
+            "Saving from a media sheet keeps the right item when new ones arrive.",
+            "Windows history no longer drops lines that follow notice-like lines inside a message.",
+            "The login never types a password into a field whose focus cannot be read, and clears it on failure."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.21.0",
       "project_type": "python",

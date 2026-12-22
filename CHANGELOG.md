@@ -1,7 +1,22 @@
 # Changelog
 
-**Current version:** 0.20.0  
-**Last updated:** 2026-12-22T06:07:33Z  
+**Current version:** 0.21.0  
+**Last updated:** 2026-12-22T06:24:08Z  
+
+---
+
+## [0.21.0] - 2026-12-22
+
+**PR:** #166  
+
+**New features**
+- Read room notices, Talk board posts and polls, unread messages, room members, shared links, mentions, call history and schedules (macOS).
+- Search by sender and date; reaction counts in `read`; favourite and pinned flags in `chats`.
+- Video and voice messages and file names in attachment lists.
+
+**Bug fixes**
+- Deleted and hidden messages no longer return their old text.
+- System events read as sentences instead of raw JSON, and message types have readable names.
 
 ---
 

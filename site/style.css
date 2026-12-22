@@ -325,7 +325,7 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   .stage { padding: 0; }
   .room { width: 100%; }
   .agent { position: relative; right: auto; top: auto; width: auto; margin: -36px 8px 0 24px; transform: rotate(2deg); }
-  .badge { left: auto; right: 6px; }
+  .badge { left: auto; right: 14px; top: -34px; font-size: 15px; }
   .band { padding: 80px 0; }
   .cards { grid-template-columns: 1fr; }
   .card { padding: 22px; }

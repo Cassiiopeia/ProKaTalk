@@ -36,7 +36,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("digest", "Unread messages, shared links and mentions", "안 읽은 메시지, 공유된 링크, 나를 언급한 메시지", "unread", STATUS_WORKS, STATUS_PLANNED),
     _feature("room_records", "Room members, call history and schedules", "참여자 목록, 통화 기록, 일정", "members", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "attachments", STATUS_WORKS, STATUS_PLANNED),
-    _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_PLANNED),
+    _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_UNVERIFIED),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list", "채팅방 별칭, 이름 캐시, 제외 목록", "chats", STATUS_WORKS, STATUS_PLANNED),
     _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 글과 파일 보내기", "send", STATUS_WORKS, STATUS_WORKS),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),

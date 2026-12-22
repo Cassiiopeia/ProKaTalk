@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.attachment_listing import _parse_attachment, link_expiry_milliseconds
+from pro_katalk.services.attachment_listing import ATTACHMENT_TYPE_CODES, _parse_attachment, link_expiry_milliseconds
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_reading import _chat_conditions, _open_chat_database
 
@@ -30,7 +30,8 @@ OWNER_ONLY_FILE_MODE = 0o600
 # The server answers these once it dropped the file, even when the stored expiry date is still ahead
 GONE_HTTP_STATUS_CODES = (403, 404, 410)
 PARTIAL_FILE_SUFFIX = ".part"
-ATTACHMENT_TYPE_CODES = (2, 18, 27)
+# 메시지 종류 > (파일 이름, 링크에 확장자가 없을 때 쓸 값): 3 동영상, 5 음성
+MEDIA_NAMES_BY_TYPE = {3: ("video", ".mp4"), 5: ("voice", ".m4a")}
 
 
 def _secure_link_or_refuse(link: str) -> str:
@@ -85,7 +86,7 @@ def _find_attachment(chat_selector: str, log_id: int, database: ChatDatabase) ->
     ).fetchone()
     if row is None:
         raise ProKaTalkError(
-            "attachment_not_found", "No photo or file has this log id in the chat", ["pro-katalk attachments <chat>"]
+            "attachment_not_found", "No photo, video or file has this log id in the chat", ["pro-katalk attachments <chat>"]
         )
     return row[0], _parse_attachment(row[1])
 
@@ -104,8 +105,17 @@ def _pick_item(type_code: int, attachment: dict, item_number: int) -> tuple[str,
     if item_number != 1:
         raise ProKaTalkError("attachment_item_missing", "This message has one item", ["Use --item 1"])
     size = attachment.get("s") if isinstance(attachment.get("s"), int) else None
+    link = attachment.get("url") or ""
     file_name = attachment.get("name") if type_code == 18 else None
-    return attachment.get("url") or "", size, _safe_file_name(file_name or "", _photo_name(attachment.get("mt", ""), 1))
+    return link, size, _safe_file_name(file_name or "", _default_file_name(type_code, attachment.get("mt", ""), link))
+
+
+def _default_file_name(type_code: int, mime_type: str, link: str) -> str:
+    """Videos and voice messages carry no name or mime type: the extension comes from the link"""
+    if type_code not in MEDIA_NAMES_BY_TYPE:
+        return _photo_name(mime_type, 1)
+    kind, default_extension = MEDIA_NAMES_BY_TYPE[type_code]
+    return f"{kind}-1{Path(urlparse(link).path).suffix or default_extension}"
 
 
 def _photo_name(mime_type: str, item_number: int) -> str:

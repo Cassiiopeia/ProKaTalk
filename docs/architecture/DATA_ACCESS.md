@@ -27,6 +27,13 @@ When one is missing, the result carries `permission_request` (app, sentence to a
 | `NTChatMessage` | message text, type, author, time |
 | `NTUser` | sender and direct chat names |
 | `NTOpenLink` | open chat names |
+| `NTChatRoom.extra` (`moimMetaData`) | board notices, current one marked |
+| `NTChatMessage.attachment` | files, board posts and polls (`os` parts), mentions |
+| `NTChatMeta` | old-style notices (rooms the board has none for) |
+| `NTChatLogMeta` | reaction counts |
+| `NTCallHistory`, `NTEvent` | calls, schedules made in KakaoTalk |
+
+Deleted and hidden messages keep their old text in the row (type has the 16384 bit). It is never returned and search never matches it.
 
 | Command | Result |
 |---|---|
@@ -41,11 +48,10 @@ Room names are chosen in this order: own title, open chat link name, the other p
 
 | Where | What it could give | State |
 |---|---|---|
-| `NTChatMessage.attachment`, `.localFilePath`, `.supplement` | photos, files, videos in chats | format not verified |
+| `NTChatMessage.localFilePath`, `.supplement` | local copies of files, reply metadata | format not verified |
 | `NTChatMessage.threadId`, `NTChatThread` | replies grouped by thread | not verified |
 | `NTChatFolder` | the user's chat folders | not verified |
-| `NTBookmark`, `NTCalendar`, `NTEvent` | bookmarks and schedules | not verified |
-| `NTChatMeta` | room notices | not verified |
+| `NTBookmark`, `NTCalendar` | bookmarks, subscribed calendars | not verified |
 
 Only column names were looked at for these. Check the real format before building on one.
 

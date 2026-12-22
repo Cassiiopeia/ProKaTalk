@@ -7,8 +7,10 @@ from pro_katalk.core.chat_models import label_message_type
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _chat_conditions, _open_chat_database
 
-# NTChatMessage.type that carry an attachment: 2 photo, 18 file, 27 several photos
-ATTACHMENT_TYPE_CODES = (2, 18, 27)
+# NTChatMessage.type that carry a downloadable item: 2 photo, 3 video, 5 voice, 18 file, 27 several photos
+# Deleted ones carry the deleted flag on top, so they never match
+ATTACHMENT_TYPE_CODES = (2, 3, 5, 18, 27)
+FILE_TYPE_CODE = 18
 DEFAULT_ATTACHMENT_LIMIT = 50
 
 
@@ -37,6 +39,7 @@ def _to_attachment_entry(row: tuple, now_milliseconds: int) -> dict:
         "sent_at": sent_at,
         "sender": sender_name or "(unknown)",
         "kind": label_message_type(type_code),
+        "file_name": attachment.get("name") if type_code == FILE_TYPE_CODE else None,
         "item_count": item_count,
         "size_bytes": size_bytes if isinstance(size_bytes, int) else None,
         "is_expired": isinstance(expire_milliseconds, int) and expire_milliseconds < now_milliseconds,

@@ -2,18 +2,28 @@
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
-from pro_katalk.services.chat_reading import DEFAULT_MESSAGE_LIMIT, search_messages
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.services.chat_reading import DEFAULT_MESSAGE_LIMIT
 from pro_katalk.services.data_freshness import with_freshness
+from pro_katalk.services.message_search import search_messages
 
 
 def _add_arguments(parser) -> None:
-    parser.add_argument("query", help="text to look for")
+    parser.add_argument("query", nargs="?", default="", help="text to look for (may be left out with --sender or --since)")
     parser.add_argument("--chat", help="limit to one chat (id or name part)")
+    parser.add_argument("--sender", help='name part of who wrote it, or "me"')
+    parser.add_argument("--since", help="local time, e.g. 2026-12-01 or 2026-12-01T09:30")
+    parser.add_argument("--until", help="local time, exclusive")
     parser.add_argument("--limit", type=int, default=DEFAULT_MESSAGE_LIMIT, help="newest N matches (0 or less for all)")
 
 
 def _run(arguments) -> CommandResult:
-    messages = search_messages(arguments.query, arguments.chat, arguments.limit)
+    if not (arguments.query or arguments.sender or arguments.since or arguments.until):
+        raise ProKaTalkError("search_condition_missing", "Say what to look for", ["pro-katalk search --help"])
+    messages = search_messages(
+        arguments.query, arguments.chat, arguments.limit,
+        sender=arguments.sender, since=arguments.since, until=arguments.until,
+    )
     return with_freshness(CommandResult(
         is_ok=True,
         code="messages_found",

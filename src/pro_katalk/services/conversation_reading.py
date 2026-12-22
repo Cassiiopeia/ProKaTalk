@@ -10,6 +10,7 @@ from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.attachment_listing import list_attachments
 from pro_katalk.services.chat_reading import read_chat
 from pro_katalk.services.data_freshness import with_freshness
+from pro_katalk.services.reaction_counting import with_reaction_counts
 from pro_katalk.services.room_reading import DATA_WARNING, read_history
 
 DEFAULT_READ_LIMIT = 50
@@ -26,7 +27,7 @@ def read_conversation(chat: str, limit: int, since: str | None, until: str | Non
         is_ok=True,
         code="messages_read",
         summary=f"{len(messages)} of {total} message(s), oldest first",
-        data={"chat": name, "messages": [message.to_json_dict() for message in messages], "total": total},
+        data={"chat": name, "messages": with_reaction_counts(messages), "total": total},
         hints=[DATA_WARNING],
     ))
 

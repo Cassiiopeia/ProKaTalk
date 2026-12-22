@@ -1,7 +1,29 @@
 # Changelog
 
-**Current version:** 0.18.1  
-**Last updated:** 2026-12-22T01:59:27Z  
+**Current version:** 0.19.0  
+**Last updated:** 2026-12-22T04:52:46Z  
+
+---
+
+## [0.19.0] - 2026-12-22
+
+**PR:** #151  
+
+**New features**
+- macOS: reading answers now say how current the data is, and warn when KakaoTalk is signed out.
+- `doctor` reports whether KakaoTalk is signed in.
+
+**Bug fixes**
+- An Excel export can no longer contain a live formula from a message.
+- A room with an always-confirm alias asks first, whichever alias is used.
+- macOS login types nothing when the field did not take the focus.
+- Untitled group chats can be chosen by the member names shown in the list.
+- A cut download leaves no empty file.
+- Windows history keeps message lines that look like join or leave notices.
+- Empty room names are refused; a failed upload now says the text was not sent.
+
+**Documentation**
+- The agent skill now matches what works on Windows and says how to upgrade.
 
 ---
 

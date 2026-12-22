@@ -1,14 +1,52 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T01:59:27Z",
-    "currentVersion": "0.18.1",
+    "lastUpdated": "2026-12-22T04:52:46Z",
+    "currentVersion": "0.19.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 30
+    "totalReleases": 31
   },
   "releases": [
+    {
+      "version": "0.19.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 151,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * macOS: reading answers now say how current the data is, and warn when KakaoTalk is signed out.\n  * `doctor` reports whether KakaoTalk is signed in.\n* **Bug fixes**\n  * An Excel export can no longer contain a live formula from a message.\n  * A room with an always-confirm alias asks first, whichever alias is used.\n  * macOS login types nothing when the field did not take the focus.\n  * Untitled group chats can be chosen by the member names shown in the list.\n  * A cut download leaves no empty file.\n  * Windows history keeps message lines that look like join or leave notices.\n  * Empty room names are refused; a failed upload now says the text was not sent.\n* **Documentation**\n  * The agent skill now matches what works on Windows and says how to upgrade.",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "macOS: reading answers now say how current the data is, and warn when KakaoTalk is signed out.",
+            "`doctor` reports whether KakaoTalk is signed in."
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "An Excel export can no longer contain a live formula from a message.",
+            "A room with an always-confirm alias asks first, whichever alias is used.",
+            "macOS login types nothing when the field did not take the focus.",
+            "Untitled group chats can be chosen by the member names shown in the list.",
+            "A cut download leaves no empty file.",
+            "Windows history keeps message lines that look like join or leave notices.",
+            "Empty room names are refused; a failed upload now says the text was not sent."
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "The agent skill now matches what works on Windows and says how to upgrade."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.18.1",
       "project_type": "python",

@@ -1,14 +1,31 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T13:33:56Z",
-    "currentVersion": "0.23.1",
+    "lastUpdated": "2026-12-22T13:42:11Z",
+    "currentVersion": "0.23.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 38
+    "totalReleases": 39
   },
   "releases": [
+    {
+      "version": "0.23.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 186,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n### Improvements\n- An expired photo or file says the link has expired and to save it in the KakaoTalk app.",
+      "parsed_changes": {
+        "an_expired_photo_or_file_says_the_link_has_expired_and_to_save_it_in_the_kakaotalk_app": {
+          "title": "An expired photo or file says the link has expired and to save it in the KakaoTalk app.",
+          "items": []
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.23.1",
       "project_type": "python",

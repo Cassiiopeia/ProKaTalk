@@ -1,7 +1,15 @@
 # Changelog
 
-**Current version:** 0.23.1  
-**Last updated:** 2026-12-22T13:33:56Z  
+**Current version:** 0.23.2  
+**Last updated:** 2026-12-22T13:42:11Z  
+
+---
+
+## [0.23.2] - 2026-12-22
+
+**PR:** #186  
+
+**An expired photo or file says the link has expired and to save it in the KakaoTalk app.**
 
 ---
 

@@ -42,7 +42,7 @@ def _run(arguments) -> CommandResult:
         data={"attachments": entries},
         hints=[
             "Links end about 3 days after sending for photos and videos, 14 for files (is_expired)",
-            "Download one with --save <log_id> --to <folder>",
+            "Download one with --save <log_id> --to <folder>; an expired one has to be saved in the KakaoTalk app",
         ],
     ))
 

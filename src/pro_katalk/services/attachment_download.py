@@ -141,7 +141,7 @@ def download_attachment(
         raise ProKaTalkError(
             "attachment_expired",
             "The download link has expired (photos and videos about 3 days after sending, files 14)",
-            ["It cannot be downloaded any more; open it in the KakaoTalk app"],
+            ["Ask the user to save it from the chat in the KakaoTalk app"],
         )
     maximum_bytes = load_send_preferences().maximum_file_megabytes * BYTES_PER_MEGABYTE
     if expected_bytes is not None and expected_bytes > maximum_bytes:
@@ -169,7 +169,9 @@ def download_attachment(
         _remove_leftovers(part_path, target_path)
         if error.code in GONE_HTTP_STATUS_CODES:
             raise ProKaTalkError(
-                "attachment_expired", "KakaoTalk no longer has this file; it cannot be downloaded any more", ["Nothing to retry"]
+                "attachment_expired",
+                "The download link has expired",
+                ["Ask the user to save it from the chat in the KakaoTalk app"],
             ) from None
         raise ProKaTalkError(
             "attachment_download_failed", "The download failed; it was removed", ["Run the command again"]

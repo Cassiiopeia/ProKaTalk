@@ -15,6 +15,8 @@ pro-katalk init        # first run only
 pro-katalk doctor      # what works here right now
 ```
 
+The skill and the tool update separately. If a command or field named here is missing (`usage_error`, no `data.freshness`), upgrade the way it was installed: `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+
 ## Commands
 
 | Want | Command |
@@ -102,10 +104,11 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 
 ## Windows
 
-- Sending is text only, into an open chat window, by its exact title. If the room is closed, `open` it first. If `open` says the name is ambiguous, ask the user to double-click the right one.
+- Sending goes into an open chat window, by its exact title. If the room is closed, `open` it first. If `open` says the name is ambiguous, ask the user to double-click the right one.
+- Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `rooms`, `chats`, `search`, `export`, `attachments` and login are not available, and sending files does not work: say so plainly. Read with `read`, `view` and `media`.
+- `rooms`, `chats`, `search`, `export`, `attachments` and `recover-account` are not available: say so plainly. Read with `read`, `view` and `media`. `login` works.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
 

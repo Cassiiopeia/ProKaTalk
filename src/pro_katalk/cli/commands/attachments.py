@@ -5,15 +5,23 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.attachment_download import download_attachment
 from pro_katalk.services.attachment_listing import DEFAULT_ATTACHMENT_LIMIT, list_attachments
+from pro_katalk.services.chat_reading import find_self_chat_id
 from pro_katalk.services.data_freshness import with_freshness
 
 
 def _add_arguments(parser) -> None:
-    parser.add_argument("chat", help="chat id, alias or name part")
+    parser.add_argument("chat", nargs="?", help="chat id, alias or name part (leave out with --me)")
+    parser.add_argument("--me", action="store_true", help="the chat with yourself")
     parser.add_argument("--save", type=int, metavar="LOG_ID", help="download this message's photo or file (log_id from the list)")
     parser.add_argument("--item", type=int, default=1, help="which photo of a multi-photo message, counting from 1")
     parser.add_argument("--to", help="folder for the download (needed with --save; it is created, nothing is overwritten)")
     parser.add_argument("--limit", type=int, default=DEFAULT_ATTACHMENT_LIMIT, help="newest N attachments; 0 for all")
+
+
+def _resolve_chat(arguments) -> str:
+    if arguments.me == bool(arguments.chat):
+        raise ProKaTalkError("chat_missing", "Give a chat or --me, one of them", ["pro-katalk attachments --help"])
+    return str(find_self_chat_id()) if arguments.me else arguments.chat
 
 
 def _run(arguments) -> CommandResult:
@@ -24,15 +32,18 @@ def _run(arguments) -> CommandResult:
                 "Say where to save with --to <folder>",
                 ["pro-katalk attachments <chat> --save <log_id> --to <folder>"],
             )
-        return download_attachment(arguments.chat, arguments.save, arguments.item, arguments.to)
-    entries = list_attachments(arguments.chat, arguments.limit)
+        return download_attachment(_resolve_chat(arguments), arguments.save, arguments.item, arguments.to)
+    entries = list_attachments(_resolve_chat(arguments), arguments.limit)
     expired_count = sum(1 for entry in entries if entry["is_expired"])
     return with_freshness(CommandResult(
         is_ok=True,
         code="attachments_listed",
         summary=f"{len(entries)} attachment(s), newest first; {expired_count} expired",
         data={"attachments": entries},
-        hints=["A link expires about 14 days after sending (is_expired); download one with --save <log_id> --to <folder>"],
+        hints=[
+            "Links end about 3 days after sending for photos and videos, 14 for files (is_expired)",
+            "Download one with --save <log_id> --to <folder>",
+        ],
     ))
 
 

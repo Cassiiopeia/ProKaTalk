@@ -154,6 +154,21 @@ def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = 
     return [_to_chat_summary(row, database) for row in rows]
 
 
+# NTChatRoom.type of the user's own chat (seen on macOS KakaoTalk)
+SELF_CHAT_ROOM_TYPE = 5
+
+
+def find_self_chat_id(database: ChatDatabase | None = None) -> int:
+    """The user's own chat ("chat with myself"), which has no name to search for"""
+    database = database or _open_chat_database()
+    row = database.connection.execute(
+        "SELECT chatId FROM NTChatRoom WHERE type = ? ORDER BY lastUpdatedAt DESC LIMIT 1", (SELF_CHAT_ROOM_TYPE,)
+    ).fetchone()
+    if row is None:
+        raise ProKaTalkError("chat_not_found", "No chat with yourself was found", ["Run: pro-katalk chats"])
+    return row[0]
+
+
 def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     """Alias or chat id used as is; otherwise a name part that must match exactly one chat."""
     if not chat_selector.strip():

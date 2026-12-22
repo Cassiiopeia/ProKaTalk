@@ -2,6 +2,7 @@
 
 import json
 import time
+from urllib.parse import parse_qs, urlparse
 
 from pro_katalk.core.chat_models import label_message_type
 from pro_katalk.platform.chat_database_provider import ChatDatabase
@@ -22,10 +23,22 @@ def _parse_attachment(text: str | None) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def link_expiry_milliseconds(attachment: dict, link: str) -> int | None:
+    """When the link really ends: the stored expiry or the earlier signature in the link (photos 3 days, files 14)"""
+    moments = []
+    if isinstance(attachment.get("expire"), int):
+        moments.append(attachment["expire"])
+    signed_seconds = parse_qs(urlparse(link).query).get("expires", [""])[0]
+    if signed_seconds.isdecimal():
+        moments.append(int(signed_seconds) * 1000)
+    return min(moments, default=None)
+
+
 def _to_attachment_entry(row: tuple, now_milliseconds: int) -> dict:
     chat_id, log_id, _author, type_code, _message, sent_at, sender_name, attachment_text = row
     attachment = _parse_attachment(attachment_text)
-    expire_milliseconds = attachment.get("expire")
+    first_link = attachment.get("url") or next(iter(attachment.get("imageUrls") or []), "")
+    expire_milliseconds = link_expiry_milliseconds(attachment, first_link)
     size_bytes = attachment.get("s")
     # Several photos in one message: the size list is summed, the count is the list length
     item_count = len(attachment.get("imageUrls") or []) or 1
@@ -42,7 +55,8 @@ def _to_attachment_entry(row: tuple, now_milliseconds: int) -> dict:
         "file_name": attachment.get("name") if type_code == FILE_TYPE_CODE else None,
         "item_count": item_count,
         "size_bytes": size_bytes if isinstance(size_bytes, int) else None,
-        "is_expired": isinstance(expire_milliseconds, int) and expire_milliseconds < now_milliseconds,
+        "is_expired": expire_milliseconds is not None and expire_milliseconds < now_milliseconds,
+        "expires_at": expire_milliseconds // 1000 if expire_milliseconds is not None else None,
     }
 
 

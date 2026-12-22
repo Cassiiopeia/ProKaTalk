@@ -6,7 +6,7 @@ from pro_katalk.services.data_freshness import with_freshness
 
 
 def _add_arguments(parser) -> None:
-    parser.add_argument("--chat", required=True, help="macOS: alias, chat id, or a part of the chat name. Windows: exact room title or registered alias")
+    parser.add_argument("--chat", required=True, help="macOS: alias, chat id or name part. Windows: exact room title or alias")
     parser.add_argument("--output", required=True, help="file ending in .csv or .xlsx")
     parser.add_argument("--since", help="local time, e.g. 2026-12-01")
     parser.add_argument("--until", help="local time, exclusive")

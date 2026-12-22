@@ -32,6 +32,14 @@ jobs:
         with:
           python-version: "3.13"
 
+      # A release does not reach users when lint or the send promises fail
+      - name: Lint and test before publishing
+        run: |
+          python -m pip install "$(grep -oE 'ruff==[0-9.]+' pyproject.toml)"
+          ruff check --output-format=github .
+          python -m pip install -e ".[test]"
+          python -m pytest -q
+
       # PyPI shows the README on its own page, where links into the repository would break
       - name: Point README links at the repository
         env:

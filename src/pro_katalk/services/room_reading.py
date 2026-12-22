@@ -79,7 +79,9 @@ def read_history(room_name: str, limit: int, since: str | None, until: str | Non
     messages = parse_history_export(content)
     if content.strip() and not messages:
         raise ProKaTalkError(
-            "history_format_unknown", "The exported history could not be understood", ["The Korean app is verified; post the shape of the export lines on ProKaTalk issue 48"]
+            "history_format_unknown",
+            "The exported history could not be understood",
+            ["Only the Korean app is verified; post the shape of the export lines on ProKaTalk issue 48"],
         )
     selected = [message for message in messages if _is_between(message, since_time, until_time)]
     shown = selected[-limit:] if limit > 0 else selected

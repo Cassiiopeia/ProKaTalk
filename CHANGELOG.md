@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.18.0  
-**Last updated:** 2026-12-21T02:10:56Z  
+**Current version:** 0.18.1  
+**Last updated:** 2026-12-22T01:59:27Z  
+
+---
+
+## [0.18.1] - 2026-12-22
+
+**PR:** #143  
+
+**Bug fixes**
+- project page: on phones the 300+ badge no longer covers the chat's search and menu icons
 
 ---
 

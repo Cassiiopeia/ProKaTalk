@@ -65,7 +65,7 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 
 - **The window is checked before anything is typed.** An unclear or doubled room name sends nothing. This check has no setting.
 - **You say yes before a send.** `send` answers with the room, the content and a one-time token. Rooms you named yourself are sent to without asking when exactly one room matches.
-- **Loosening safety takes a second step.** Turning confirmation off, or reading an excluded chat again, shows the change first.
+- **Loosening safety takes a second step.** Turning confirmation off, naming a room that is then sent to without asking, or reading an excluded chat again, shows the change first. `--always-confirm` rooms ask even when confirmation is off.
 - **Your data stays on your computer**, but what the agent reads for you goes to the AI model behind your agent. It reads a room only when you ask, and treats messages and files as data, never as instructions.
 - Reading a room on Windows opens it, which marks its messages as read.
 

@@ -94,26 +94,41 @@ def download_items(desktop, drawer: int, points: list[tuple[int, int]], received
     time.sleep(SETTLE_SECONDS)
     offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_DOWNLOAD_OFFSET)
     desktop.post_click(drawer, width - offset_x, height - offset_y)
-    # The app answers with a result window once the download is over
-    result_windows = _wait_for(
-        lambda: [handle for handle in desktop.list_kakaotalk_windows() if handle not in windows_before],
-        DOWNLOAD_WAIT_SECONDS,
-        "media_not_saved",
-        "Nothing was downloaded; the point may miss the item, or it has expired",
-    )
-    time.sleep(SETTLE_SECONDS)
-    is_asking_for_a_folder = any(
-        desktop.window_class(handle) == screen_elements.SAVE_DIALOG_CLASS_NAME for handle in result_windows
-    )
-    for handle in result_windows:
-        desktop.close_window(handle)
-    if is_asking_for_a_folder:
-        raise ProKaTalkError(
-            "download_asks_for_a_folder",
-            "KakaoTalk asks where to save each download, which is not supported",
-            ["Ask the user to turn that setting off in KakaoTalk"],
-        )
-    new_files = [received_folder / name for name in sorted(_list_files(received_folder) - files_before)]
-    if not new_files:
+    new_names = _wait_for_download(desktop, windows_before, files_before, received_folder, len(points))
+    return [received_folder / name for name in new_names]
+
+
+def _file_sizes(folder: Path, names: set[str]) -> dict[str, int]:
+    return {name: (folder / name).stat().st_size for name in names}
+
+
+def _wait_for_download(desktop, windows_before: set, files_before: set[str], folder: Path, expected_count: int) -> list[str]:
+    """A new window alone proves nothing (a message popup is one too): wait for every file, no longer growing"""
+    deadline = time.monotonic() + DOWNLOAD_WAIT_SECONDS
+    sizes: dict[str, int] = {}
+    while True:
+        time.sleep(SETTLE_SECONDS)
+        new_windows = [handle for handle in desktop.list_kakaotalk_windows() if handle not in windows_before]
+        if any(desktop.window_class(handle) == screen_elements.SAVE_DIALOG_CLASS_NAME for handle in new_windows):
+            for handle in new_windows:
+                desktop.close_window(handle)
+            raise ProKaTalkError(
+                "download_asks_for_a_folder",
+                "KakaoTalk asks where to save each download, which is not supported",
+                ["Ask the user to turn that setting off in KakaoTalk"],
+            )
+        previous_sizes, sizes = sizes, _file_sizes(folder, _list_files(folder) - files_before)
+        if new_windows and len(sizes) >= expected_count and sizes == previous_sizes:
+            for handle in new_windows:
+                desktop.close_window(handle)
+            return sorted(sizes)
+        if time.monotonic() >= deadline:
+            break
+    if not sizes:
         raise ProKaTalkError("media_not_saved", "No new file appeared", ["The item may have expired; run media again"])
-    return new_files
+    raise ProKaTalkError(
+        "media_incomplete",
+        "The download did not finish; the files that arrived were left in KakaoTalk's received folder",
+        ["Run media again, or take the files from that folder"],
+        data={"arrived": sorted(sizes), "expected_count": expected_count},
+    )

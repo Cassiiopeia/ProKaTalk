@@ -5,6 +5,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.attachment_download import download_attachment
 from pro_katalk.services.attachment_listing import DEFAULT_ATTACHMENT_LIMIT, list_attachments
+from pro_katalk.services.data_freshness import with_freshness
 
 
 def _add_arguments(parser) -> None:
@@ -26,13 +27,13 @@ def _run(arguments) -> CommandResult:
         return download_attachment(arguments.chat, arguments.save, arguments.item, arguments.to)
     entries = list_attachments(arguments.chat, arguments.limit)
     expired_count = sum(1 for entry in entries if entry["is_expired"])
-    return CommandResult(
+    return with_freshness(CommandResult(
         is_ok=True,
         code="attachments_listed",
         summary=f"{len(entries)} attachment(s), newest first; {expired_count} expired",
         data={"attachments": entries},
         hints=["A link expires about 14 days after sending (is_expired); download one with --save <log_id> --to <folder>"],
-    )
+    ))
 
 
 COMMAND = CommandSpec(

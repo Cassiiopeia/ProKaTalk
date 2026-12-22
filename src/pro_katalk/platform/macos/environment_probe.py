@@ -36,6 +36,7 @@ class MacosEnvironmentProbe:
             self._check_sqlcipher_module(),
             self._check_accessibility_permission(),
             self._check_app_running(),
+            self._check_signed_in(),
         ]
 
     def _check_app_installed(self) -> EnvironmentCheck:
@@ -95,6 +96,24 @@ class MacosEnvironmentProbe:
             None if is_trusted else build_permission_request(
                 "Accessibility", find_host_application_name(), is_restart_needed=False
             ),
+        )
+
+    def _check_signed_in(self) -> EnvironmentCheck:
+        try:
+            login_screen = importlib.import_module("pro_katalk.platform.macos.login_screen")
+            is_signed_in = login_screen.MacosLoginScreen().read_sign_in_state()
+        except (ImportError, ProKaTalkError):
+            is_signed_in = None
+        detail = {True: "signed in", False: "signed out: reads return old messages only", None: "cannot tell"}
+        return EnvironmentCheck(
+            "signed_in",
+            # Unknown (window closed, app locked or not running) is not a failure
+            is_signed_in is not False,
+            detail[is_signed_in],
+            "Sign in to KakaoTalk (or run: pro-katalk login); until then 'latest' answers are stale"
+            if is_signed_in is False
+            else "",
+            is_required=False,
         )
 
     def _check_app_running(self) -> EnvironmentCheck:

@@ -39,7 +39,7 @@ The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, w
 
 The second check is skipped only when all of these hold: the send names a registered alias (case and outer spaces aside), exactly one verified room has exactly its title, and `should_always_confirm` is false. Sending by the title itself still asks. A renamed room gives `chat_not_found`; duplicate titles, or another room called like the alias, give `chat_name_ambiguous`. An entry with an unknown key stops every send with `config_invalid`, so a typo cannot switch confirmation off.
 
-`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone. Dropping a `should_always_confirm` flag (replacing or removing the alias, or a second name for the same room without it) takes the same token step.
+`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone. Dropping a `should_always_confirm` flag (replacing or removing the alias, or a second name for the same room without it) takes the same token step, and so does a new name without the flag, because it makes the room send without asking. Flagged rooms ask even when confirmation is off.
 
 Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
 

@@ -15,6 +15,7 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
+from pro_katalk.platform.macos.kakaotalk_application import is_other_device_dialog_shown, other_device_login_error
 from pro_katalk.platform.macos.keyboard_and_clipboard import (
     KEY_CODE_RETURN,
     KEY_CODE_V,
@@ -48,6 +49,25 @@ def _windows_titled(application, title: str) -> list:
         if read_attribute(window, "AXIdentifier") != screen_elements.MAIN_WINDOW
         and read_attribute(window, "AXTitle") == title
     ]
+
+
+def _select_row(running_application, main_window, table, row: ChatRow) -> bool:
+    """Once in the background, then once more with KakaoTalk in front: other apps or system dialogs can block it."""
+    # The list may still be redrawing after the search: nothing is typed yet, so retrying is safe
+    select = lambda: write_attribute(table, "AXSelectedRows", [row.handle])  # noqa: E731
+    raise_window(main_window)
+    if wait_until(select, ROW_SELECT_WAIT_SECONDS):
+        return True
+    with brought_to_front(running_application):
+        raise_window(main_window)
+        return bool(wait_until(select, ROW_SELECT_WAIT_SECONDS))
+
+
+def _chat_not_opened(running_application, summary: str) -> ProKaTalkError:
+    """The other-device question can sit over a visible chat list and swallow the open"""
+    if is_other_device_dialog_shown(running_application):
+        return other_device_login_error()
+    return _nothing_sent("chat_not_opened", summary)
 
 
 def _message_input(window):
@@ -150,17 +170,15 @@ def open_chat_window(running_application, application, main_window, row: ChatRow
     if not already_open:
         # Select the row and press Return: works even when the row is scrolled out of view
         table = read_attribute(row.handle, "AXParent")
-        raise_window(main_window)
-        # The list may still be redrawing after the search: nothing is typed yet, so one retry is safe
-        if not wait_until(lambda: write_attribute(table, "AXSelectedRows", [row.handle]), ROW_SELECT_WAIT_SECONDS):
-            raise _nothing_sent("chat_not_opened", "The chat row could not be selected")
+        if not _select_row(running_application, main_window, table, row):
+            raise _chat_not_opened(running_application, "The chat row could not be selected")
         write_attribute(table, "AXFocused", True)
         time.sleep(0.3)
         press_key(running_application.processIdentifier(), KEY_CODE_RETURN)
     # Exactly one window with the requested title, or nothing is typed
     windows = wait_until(lambda: _windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
     if not windows or len(windows) != 1:
-        raise _nothing_sent("chat_not_opened", "No single window with the requested chat name opened")
+        raise _chat_not_opened(running_application, "No single window with the requested chat name opened")
     input_field = wait_until(lambda: _message_input(windows[0]), WINDOW_WAIT_SECONDS)
     if input_field is None:
         raise _nothing_sent("input_not_found", "The message input was not found")

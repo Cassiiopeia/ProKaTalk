@@ -79,6 +79,14 @@ def _write_result(result: CommandResult) -> None:
 def main(argv: list[str] | None = None) -> int:
     available_commands = discover_commands()
     parser = _build_parser(available_commands)
+    given_arguments = sys.argv[1:] if argv is None else argv
+    if not given_arguments:
+        # 처음 온 사람이 가장 먼저 치는 형태: 명령 목록 대신 시작 순서를 안내 (#173)
+        _write_result(ProKaTalkError(
+            "usage_error", "Give a command. To start, set up and check this computer with init",
+            ["pro-katalk init", "pro-katalk features", "pro-katalk --help"],
+        ).to_command_result())
+        return EXIT_CODE_USAGE_ERROR
     try:
         arguments = parser.parse_args(argv)
     except _UsageError as usage_error:

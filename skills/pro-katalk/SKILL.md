@@ -51,7 +51,7 @@ A send by a registered alias goes out at once when exactly one room has its titl
 
 - Before sending, run `alias list`. If the user's words clearly mean one alias, send by that alias. If they could mean two, or you are guessing, ask.
 - Never turn a room title or a guess into an alias send. No alias means the normal confirmation.
-- Register only when the user says so ("from now on X is this room"). Show the alias and the exact title, and run `alias add` after their yes. Copy the title from `data.candidates` or `data.chat`, emoji and styled letters included. Offer `--always-confirm` for sensitive rooms.
+- Register only when the user says so ("from now on X is this room"). Show the alias and the exact title, and run `alias add` after their yes: without `--always-confirm` it answers `change_confirmation_required`, so run it again with `--confirm <token>`. Copy the title from `data.candidates` or `data.chat`, emoji and styled letters included. Offer `--always-confirm` for sensitive rooms.
 - Never add, replace or remove an alias, or clear `should_always_confirm`, on your own, for example to get past a confirmation.
 - `alias_exists`: show both titles and use `--replace` only if the user wants the change.
 
@@ -71,7 +71,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | Start over, or a broken file (`config_invalid`) | `config reset` (keeps a copy) |
 | Room names for sending | `alias add`, `alias list`, `alias remove` |
 
-A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, and any `alias` change that drops an always-confirm flag. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
+A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, and any `alias` change that drops an always-confirm flag or makes a room send without asking. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
 
 - Do it only when the user explicitly asks for that change. Never to get a send or a read through, and never offer it because a confirmation is in the way.
 - Never edit the file yourself, and never point `PRO_KATALK_HOME` elsewhere.
@@ -135,6 +135,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
 | `another_command_running` | Wait, then run again; never run two at once |
 | `stopped_by_user` | The person used the mouse or keyboard; `data` holds what is done. Ask before running again |
+| `history_export_failed`, `media_not_available`, `media_not_saved`, `media_incomplete` | Retry once with the PC left alone; an old file may have expired. Then report |
 | `not_implemented_on_windows`, `not_implemented_on_this_platform`, `unsupported_platform` | Say it is not available on this system. On Windows read with `read`, `view`, `media` |
 
 For other send and screen errors nothing was sent: retry once, then run `doctor` and report.

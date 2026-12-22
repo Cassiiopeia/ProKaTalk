@@ -64,11 +64,25 @@ def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send):
     assert screen.sent == [("work", "hello")]
 
 
-def test_a_second_alias_does_not_get_around_always_confirm(send, capsys):
-    screen = RecordingScreen(["work"])
+def run_with_yes(capsys, *arguments):
+    """A change that loosens safety: once to see it, once with the token of the user's yes"""
+    main(list(arguments))
+    result = json.loads(capsys.readouterr().out)
+    if result["code"] == "change_confirmation_required":
+        main([*arguments, "--confirm", result["data"]["confirm_token"]])
+        result = json.loads(capsys.readouterr().out)
+    return result
+
+
+def test_a_new_name_or_setting_never_gets_around_the_question(send, capsys):
+    screen = RecordingScreen(["work", "home"])
     main(["alias", "add", "team", "work"])
-    main(["alias", "add", "boss", "work", "--always-confirm"])
-    capsys.readouterr()
+    assert json.loads(capsys.readouterr().out)["code"] == "change_confirmation_required"
+    run_with_yes(capsys, "alias", "add", "boss", "work", "--always-confirm")
+    main(["alias", "add", "boss", "home", "--replace", "--always-confirm"])
+    assert json.loads(capsys.readouterr().out)["code"] == "change_confirmation_required"
+    run_with_yes(capsys, "config", "confirmation", "off")
+    run_with_yes(capsys, "alias", "add", "team", "work")
     assert send(screen, "team", "hello")["code"] == "confirmation_required"
     assert screen.sent == []
 

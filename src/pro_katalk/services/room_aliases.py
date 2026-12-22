@@ -2,7 +2,7 @@
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.room_name_matching import reduce_to_alias_key
+from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_alias_key
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
 from pro_katalk.services.safety_loosening import check_loosening
@@ -13,11 +13,27 @@ def _stored_name(entries: dict, alias: str) -> str | None:
     return next((name for name in entries if reduce_to_alias_key(name) == key), None)
 
 
-def _check_dropping_always_confirm(names: list[str], alias: str, title: str, confirm_token: str | None) -> CommandResult | None:
-    """Every way to lose an always-confirm flag passes here: replacing, removing, or a second name for the room."""
-    if not names:
+def _check_alias_loosening(
+    entries: dict, stored_name: str | None, alias: str, title: str,
+    should_always_confirm: bool, is_confirmation_required: bool, confirm_token: str | None,
+) -> CommandResult | None:
+    """A flag may be lost (replace, second name) and an unflagged name makes a room send without asking"""
+    stops_asking = []
+    for name, entry in entries.items():
+        is_same_room = is_same_room_name(entry["title"], title)
+        is_replaced = name == stored_name and not (should_always_confirm and is_same_room)
+        if entry.get("should_always_confirm") and (is_replaced or (is_same_room and not should_always_confirm)):
+            stops_asking.append(name)
+    is_already_unasked = any(
+        not entry.get("should_always_confirm") and is_same_room_name(entry["title"], title) for entry in entries.values()
+    )
+    starts_unasked = not should_always_confirm and is_confirmation_required and not is_already_unasked
+    if not stops_asking and not starts_unasked:
         return None
-    change = {"setting": "send.room_aliases", "stops_always_asking": names, "new_alias": alias, "room_title": title}
+    change = {
+        "setting": "send.room_aliases", "stops_always_asking": stops_asking, "new_alias": alias,
+        "room_title": title, "sends_without_asking": starts_unasked,
+    }
     return check_loosening(change, confirm_token)
 
 
@@ -26,7 +42,7 @@ def add_room_alias(
 ) -> CommandResult:
     if not reduce_to_alias_key(alias) or not title:
         raise ProKaTalkError("alias_incomplete", "Give both the alias and the room title", ["pro-katalk alias --help"])
-    load_send_preferences()  # a broken file stops here instead of being rewritten
+    preferences = load_send_preferences()  # a broken file stops here instead of being rewritten
     config = read_config()
     entries = config.setdefault("send", {}).setdefault("room_aliases", {})
     stored_name = _stored_name(entries, alias)
@@ -37,15 +53,11 @@ def add_room_alias(
             ["Show the user both titles; add --replace only if they want it changed"],
             data={"alias": stored_name, "title": entries[stored_name]["title"]},
         )
-    if not should_always_confirm:
-        protected_names = [
-            name
-            for name, entry in entries.items()
-            if entry.get("should_always_confirm") and (name == stored_name or entry["title"] == title)
-        ]
-        refusal = _check_dropping_always_confirm(protected_names, alias, title, confirm_token)
-        if refusal is not None:
-            return refusal
+    refusal = _check_alias_loosening(
+        entries, stored_name, alias, title, should_always_confirm, preferences.requires_confirmation, confirm_token
+    )
+    if refusal is not None:
+        return refusal
     if stored_name is not None:
         del entries[stored_name]
     entries[alias] = {"title": title, "should_always_confirm": should_always_confirm}
@@ -55,7 +67,7 @@ def add_room_alias(
         code="alias_saved",
         summary="The alias was saved",
         data={"alias": alias, "title": title, "should_always_confirm": should_always_confirm},
-        hints=["Sends by this alias skip the confirmation unless should_always_confirm is true"],
+        hints=["Sends by this alias skip the confirmation unless the room is always-confirm"],
     )
 
 
@@ -67,7 +79,11 @@ def remove_room_alias(alias: str, confirm_token: str | None = None) -> CommandRe
     if stored_name is None:
         raise ProKaTalkError("alias_not_found", "No alias has this name; nothing was changed", ["pro-katalk alias list"])
     if entries[stored_name].get("should_always_confirm"):
-        refusal = _check_dropping_always_confirm([stored_name], "", entries[stored_name]["title"], confirm_token)
+        change = {
+            "setting": "send.room_aliases", "stops_always_asking": [stored_name],
+            "room_title": entries[stored_name]["title"],
+        }
+        refusal = check_loosening(change, confirm_token)
         if refusal is not None:
             return refusal
     del entries[stored_name]

@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.19.0  
-**Last updated:** 2026-12-22T04:52:46Z  
+**Current version:** 0.19.1  
+**Last updated:** 2026-12-22T05:44:57Z  
+
+---
+
+## [0.19.1] - 2026-12-22
+
+**PR:** #157  
+
+**Bug fixes**
+- A room marked "always confirm" now asks even when confirmation is turned off, and replacing its alias needs your yes.
+- A new room alias that sends without asking now needs your yes first.
+- On Windows, a media download is reported as saved only when every selected file arrived.
 
 ---
 

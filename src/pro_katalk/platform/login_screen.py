@@ -4,6 +4,10 @@ from typing import Protocol
 
 
 class LoginScreen(Protocol):
+    def is_app_running(self) -> bool:
+        """False only when the app is certainly not running."""
+        ...
+
     def is_login_screen_shown(self) -> bool:
         """True only when the login screen is certain: logging in elsewhere signs other devices out."""
         ...

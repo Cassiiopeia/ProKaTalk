@@ -52,6 +52,10 @@ class WindowsLoginScreen:
                 return handle, fields[0], fields[1]
         return None
 
+    def is_app_running(self) -> bool:
+        # Unused for now: Windows answers come from the app's screen, so there is no stale database
+        return bool(self._desktop.list_kakaotalk_windows())
+
     def is_login_screen_shown(self) -> bool:
         return self._login_form() is not None
 

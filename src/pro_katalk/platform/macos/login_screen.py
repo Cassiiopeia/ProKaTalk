@@ -42,6 +42,13 @@ class MacosLoginScreen:
     def _main_window(self):
         return find_main_window(running_kakaotalk())
 
+    def is_app_running(self) -> bool:
+        try:
+            running_kakaotalk()
+        except ProKaTalkError:
+            return False
+        return True
+
     def read_sign_in_state(self) -> bool | None:
         # Without the permission the windows read as empty, so nothing can be told
         if not HIServices.AXIsProcessTrusted():

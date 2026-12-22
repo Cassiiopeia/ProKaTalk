@@ -16,7 +16,7 @@ from pro_katalk.platform.platform_selection import (
 
 # Older than this with an unknown sign-in state is worth a warning (24 hours)
 STALE_AFTER_SECONDS = 24 * 60 * 60
-SIGN_IN_NEXT_STEP = "Before trusting 'latest': ask the user to sign in to KakaoTalk (or run: pro-katalk login), then read again"
+SIGN_IN_NEXT_STEP = "Before trusting 'latest': ask the user to open and sign in to KakaoTalk (or run: pro-katalk login), then read again"
 
 
 def read_sign_in_state() -> bool | None:
@@ -27,8 +27,21 @@ def read_sign_in_state() -> bool | None:
         return None
 
 
-def _describe_warning(is_signed_in: bool | None, age_seconds: float) -> str | None:
+def _is_app_closed() -> bool:
+    """Only a certain "not running" counts; anything else leaves the sign-in state to speak"""
+    try:
+        return not select_login_screen().is_app_running()
+    except ProKaTalkError:
+        return False
+
+
+def _describe_warning(is_app_closed: bool, is_signed_in: bool | None, age_seconds: float) -> str | None:
     age_hours = int(age_seconds // 3600)
+    if is_app_closed:
+        return (
+            f"KakaoTalk is not running, so this computer receives nothing: the newest message is {age_hours} hour(s) old "
+            "and newer ones may be missing"
+        )
     if is_signed_in is False:
         return (
             f"KakaoTalk is signed out, so this computer receives nothing: the newest message is {age_hours} hour(s) old "
@@ -47,11 +60,12 @@ def describe_freshness(database: ChatDatabase) -> dict | None:
     newest_time = database.connection.execute("SELECT max(lastUpdatedAt) FROM NTChatRoom").fetchone()[0]
     if not newest_time:
         return None
-    is_signed_in = read_sign_in_state()
+    is_app_closed = _is_app_closed()
+    is_signed_in = None if is_app_closed else read_sign_in_state()
     return {
         "newest_message_at": datetime.fromtimestamp(newest_time).isoformat(timespec="seconds"),
         "is_signed_in": is_signed_in,
-        "warning": _describe_warning(is_signed_in, time.time() - newest_time),
+        "warning": _describe_warning(is_app_closed, is_signed_in, time.time() - newest_time),
     }
 
 

@@ -93,6 +93,11 @@ class MacosLoginScreen:
                 write_attribute(field, "AXValue", "")
                 write_attribute(field, "AXFocused", True)
                 time.sleep(0.3)
+                # Without the focus the password would be typed into the visible email field
+                if read_attribute(field, "AXFocused") is False:
+                    for typed_field in (fields[0], password_field):
+                        write_attribute(typed_field, "AXValue", "")
+                    raise ProKaTalkError("login_field_not_focused", "The login field did not take the focus", ["Log in by hand"])
                 type_text(running.processIdentifier(), text)
             time.sleep(0.5)
             if not read_attribute(buttons[0], "AXEnabled"):

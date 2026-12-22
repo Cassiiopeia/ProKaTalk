@@ -64,6 +64,15 @@ def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send):
     assert screen.sent == [("work", "hello")]
 
 
+def test_a_second_alias_does_not_get_around_always_confirm(send, capsys):
+    screen = RecordingScreen(["work"])
+    main(["alias", "add", "team", "work"])
+    main(["alias", "add", "boss", "work", "--always-confirm"])
+    capsys.readouterr()
+    assert send(screen, "team", "hello")["code"] == "confirmation_required"
+    assert screen.sent == []
+
+
 @pytest.mark.parametrize("requested_name", ["wo rk", "wor", "work?"])
 def test_an_unclear_name_sends_nothing(send, requested_name):
     screen = RecordingScreen(["work", "work!"])

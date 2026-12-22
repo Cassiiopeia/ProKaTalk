@@ -37,29 +37,31 @@ def parse_history_export(content: str) -> list[ExportedMessage]:
     messages: list[ExportedMessage] = []
     date = ""
     can_continue = False
-    is_notice_after_message = False
+    pending_notice_count = 0  # notice-like lines right after a message, possibly its own text
     for line in content.splitlines():
         date_match = DATE_LINE.match(line)
         if date_match:
             year, month, day = (int(part) for part in date_match.groups())
             date, can_continue = f"{year:04d}-{month:02d}-{day:02d}", False
-            is_notice_after_message = False
+            pending_notice_count = 0
             continue
         message_match = MESSAGE_LINE.match(line)
         if message_match:
             sender, half, hour, minute, text = message_match.groups()
             hour_of_day = int(hour) % 12 + (12 if half == "오후" else 0)
             messages.append(ExportedMessage(date, f"{hour_of_day:02d}:{minute}", sender, text))
-            can_continue, is_notice_after_message = True, False
+            can_continue, pending_notice_count = True, 0
         elif date and NOTICE_LINE.search(line):
-            is_notice_after_message = can_continue
+            if can_continue or pending_notice_count:
+                pending_notice_count += 1
             messages.append(ExportedMessage(date, "", "", line))
             can_continue = False
-        elif is_notice_after_message:
-            # A notice is never followed by a bare line, so it was a line of the message before it
-            notice = messages.pop()
-            messages[-1].text += "\n" + notice.text + "\n" + line
-            can_continue, is_notice_after_message = True, False
+        elif pending_notice_count:
+            # A notice is never followed by a bare line, so those were lines of the message before them
+            notices = messages[-pending_notice_count:]
+            del messages[-pending_notice_count:]
+            messages[-1].text += "".join("\n" + notice.text for notice in notices) + "\n" + line
+            can_continue, pending_notice_count = True, 0
         elif can_continue:
             messages[-1].text += "\n" + line
     return messages

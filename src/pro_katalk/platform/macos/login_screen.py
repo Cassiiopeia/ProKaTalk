@@ -95,21 +95,33 @@ class MacosLoginScreen:
                 "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
             )
         running = running_kakaotalk()
+        try:
+            return self._type_and_press(running, fields[0], email, password_field, password, buttons[0])
+        finally:
+            # A typed password must not stay in the form, whatever happened
+            if self.is_login_form_still_shown():
+                write_attribute(password_field, "AXValue", "")
+
+    def is_login_form_still_shown(self) -> bool:
+        window = find_shown_main_window(running_kakaotalk())
+        return window is not None and not self._is_chat_list_in(window) and self._is_login_form_in(window)
+
+    def _type_and_press(self, running, email_field, email: str, password_field, password: str, button) -> bool:
         with brought_to_front(running):
-            for field, text in ((fields[0], email), (password_field, password)):
+            for field, text in ((email_field, email), (password_field, password)):
                 write_attribute(field, "AXValue", "")
                 write_attribute(field, "AXFocused", True)
                 time.sleep(0.3)
                 # Without the focus the password would be typed into the visible email field
-                if read_attribute(field, "AXFocused") is False:
-                    for typed_field in (fields[0], password_field):
+                if not read_attribute(field, "AXFocused"):
+                    for typed_field in (email_field, password_field):
                         write_attribute(typed_field, "AXValue", "")
                     raise ProKaTalkError("login_field_not_focused", "The login field did not take the focus", ["Log in by hand"])
                 type_text(running.processIdentifier(), text)
             time.sleep(0.5)
-            if not read_attribute(buttons[0], "AXEnabled"):
+            if not read_attribute(button, "AXEnabled"):
                 raise ProKaTalkError("login_button_disabled", "KakaoTalk did not accept the typed login", ["Log in by hand"])
-            press(buttons[0])
+            press(button)
 
         def chat_list_shown():
             current = self._main_window()

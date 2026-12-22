@@ -12,6 +12,7 @@ from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
+from pro_katalk.services.media_listing_record import remember_listing, shift_to_current_numbers
 from pro_katalk.services.screen_lock import hold_screen_lock
 
 TEMPORARY_LIFETIME_SECONDS = 3600
@@ -94,6 +95,7 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
     sheet_path = folder / f"media-sheet-{time.time_ns()}.png"
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         newer_count, wanted = _locate_range(archive, title, folder, since_time, until_time)
+        remember_listing(folder, title, since, until, wanted)
         if wanted:
             labels = [f"{message.date[5:]} {message.time}" for message in wanted]
             found = archive.capture_media_range(title, newer_count, labels, sheet_path)
@@ -159,6 +161,8 @@ def save_media_range(
     folder.mkdir(parents=True, exist_ok=True)
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         newer_count, wanted = _locate_range(archive, title, temporary_folder, since_time, until_time)
+        if numbers is not None:
+            numbers = shift_to_current_numbers(temporary_folder, title, since, until, numbers, wanted)
         chosen = sorted(set(numbers)) if numbers is not None else list(range(1, len(wanted) + 1))
         if not chosen or not all(1 <= number <= len(wanted) for number in chosen):
             raise ProKaTalkError(

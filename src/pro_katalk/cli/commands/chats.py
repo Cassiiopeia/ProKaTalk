@@ -3,6 +3,7 @@
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.services.chat_reading import DEFAULT_CHAT_LIMIT, list_chats
+from pro_katalk.services.data_freshness import with_freshness
 
 
 def _add_arguments(parser) -> None:
@@ -11,13 +12,13 @@ def _add_arguments(parser) -> None:
 
 def _run(arguments) -> CommandResult:
     chats = list_chats(arguments.limit)
-    return CommandResult(
+    return with_freshness(CommandResult(
         is_ok=True,
         code="chats_listed",
         summary=f"{len(chats)} chat(s), newest first",
         data={"chats": [chat.to_json_dict() for chat in chats]},
         next_steps=['pro-katalk read "<chat id or name part>"'],
-    )
+    ))
 
 
 COMMAND = CommandSpec(name="chats", summary="List chat rooms, newest first", run=_run, add_arguments=_add_arguments)

@@ -32,6 +32,10 @@ pro-katalk doctor      # what works here right now
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
 | Log in again | `pro-katalk login` |
 
+## Is what you read up to date? (macOS)
+
+`chats`, `read`, `search`, `export` and `attachments` read the database on this computer and carry `data.freshness` (`newest_message_at`, `is_signed_in`, `warning`). When `warning` is not null, say so **before** answering, above all for "latest" or "most recent" questions: newer messages may be missing. Ask the user to sign in (or run `login`) and read again.
+
 ## Every send needs the user's yes, unless the room is named
 
 `send` does not send at first: it answers `confirmation_required` with `data.chat`, `data.text`, `data.files` and `data.confirm_token`.

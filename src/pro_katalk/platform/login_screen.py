@@ -12,6 +12,10 @@ class LoginScreen(Protocol):
         """True when the chat list is on screen, so the app is logged in."""
         ...
 
+    def read_sign_in_state(self) -> bool | None:
+        """Signed in, signed out, or None when the screen does not tell; nothing is opened or pressed."""
+        ...
+
     def raise_if_other_device_dialog_shown(self) -> None:
         """Raises other_device_login_dialog when the app asks to log the other device out."""
         ...

@@ -2,6 +2,8 @@
 
 import time
 
+import ApplicationServices
+
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
@@ -14,6 +16,7 @@ from pro_katalk.platform.macos.accessibility import (
 )
 from pro_katalk.platform.macos.kakaotalk_application import (
     find_main_window,
+    find_shown_main_window,
     is_other_device_dialog_shown,
     other_device_login_error,
     running_kakaotalk,
@@ -39,17 +42,32 @@ class MacosLoginScreen:
     def _main_window(self):
         return find_main_window(running_kakaotalk())
 
-    def is_login_screen_shown(self) -> bool:
-        window = self._main_window()
-        if window is None or find_child(window, "AXButton", screen_elements.CHATS_TAB) is not None:
-            return False
+    def read_sign_in_state(self) -> bool | None:
+        # Without the permission the windows read as empty, so nothing can be told
+        if not ApplicationServices.AXIsProcessTrusted():
+            return None
+        window = find_shown_main_window(running_kakaotalk())
+        if window is None:
+            return None
+        if self._is_chat_list_in(window):
+            return True
+        return False if self._is_login_form_in(window) else None
+
+    def _is_chat_list_in(self, window) -> bool:
+        return find_child(window, "AXButton", screen_elements.CHATS_TAB) is not None
+
+    def _is_login_form_in(self, window) -> bool:
         title = (read_attribute(window, "AXTitle") or "").lower()
         has_logo = any(read_attribute(c, "AXIdentifier") == screen_elements.LOGIN_LOGO for c in children_of(window))
         return has_logo or any(text in title for text in screen_elements.LOGIN_WINDOW_TITLES)
 
+    def is_login_screen_shown(self) -> bool:
+        window = self._main_window()
+        return window is not None and not self._is_chat_list_in(window) and self._is_login_form_in(window)
+
     def is_chat_list_shown(self) -> bool:
         window = self._main_window()
-        return window is not None and find_child(window, "AXButton", screen_elements.CHATS_TAB) is not None
+        return window is not None and self._is_chat_list_in(window)
 
     def raise_if_other_device_dialog_shown(self) -> None:
         if is_other_device_dialog_shown(running_kakaotalk()):

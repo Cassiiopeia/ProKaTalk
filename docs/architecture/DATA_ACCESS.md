@@ -68,3 +68,7 @@ Windows has no database access here. A room is read with what KakaoTalk itself o
 | Photos, videos, files | The chat room drawer (Ctrl+J), captured without its room list; download of the item the agent points at |
 
 Limits: positions in the drawer and the main window are pixels at 100% scale times the window's DPI, so an app update can move them. Keys are real key presses, so hands off while a command runs. A room whose name matches several chats in the search cannot be opened. Opening or reading a room marks its messages as read.
+
+## Freshness (macOS)
+
+The database only grows while KakaoTalk is signed in. Every read answer carries `data.freshness` with the newest message time and the sign-in state read from the app window (nothing is opened or pressed); a signed-out app, or an unknown state with no message for 24 hours, adds a warning.

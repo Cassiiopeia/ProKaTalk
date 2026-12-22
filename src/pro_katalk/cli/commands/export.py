@@ -2,6 +2,7 @@
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.services.chat_export import export_chat
+from pro_katalk.services.data_freshness import with_freshness
 
 
 def _add_arguments(parser) -> None:
@@ -15,6 +16,6 @@ def _add_arguments(parser) -> None:
 COMMAND = CommandSpec(
     name="export",
     summary="Export one chat to CSV or Excel",
-    run=lambda a: export_chat(a.chat, a.output, a.since, a.until, a.force),
+    run=lambda a: with_freshness(export_chat(a.chat, a.output, a.since, a.until, a.force)),
     add_arguments=_add_arguments,
 )

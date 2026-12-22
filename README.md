@@ -89,7 +89,7 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 | `unread`, `links`, `mentions`: Unread messages, shared links and mentions | works | planned |
 | `members`, `calls`, `events`: Room members, call history and schedules | works | planned |
 | `attachments`: Photos and files in chats | works | planned |
-| `export`: Export to CSV and Excel | works | planned |
+| `export`: Export to CSV and Excel | works | not yet run |
 | `chats`: Chat aliases, name cache and exclude list | works | planned |
 | `send`: Send text and files to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
@@ -108,7 +108,7 @@ Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `
 - **macOS** reads the local database read-only and drives the app through Accessibility.
 - **Windows** uses KakaoTalk's own screens, chat export and chat room drawer. It does not decrypt anything. Keep your hands off the PC while a command runs; tested with the Korean app at 100% display scale.
 - **Exclude list:** macOS takes chat ids, Windows takes room titles (`config exclude`).
-- **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms` and `recover-account` are not built. `login` and sending files (through the app's own send window; `config windows-files off` stops it) work on Windows.
+- **Not on Windows:** `chats`, `search`, `attachments`, `rooms` and `recover-account` are not built. `login` and sending files (through the app's own send window; `config windows-files off` stops it) work on Windows.
 - **Settings** are changed by asking: `pro-katalk config` and `alias` write them. Nobody edits a file.
 
 ## Contributing

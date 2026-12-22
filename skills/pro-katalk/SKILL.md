@@ -130,7 +130,7 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 - Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `rooms`, `chats`, `search`, `export`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls` and `events` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `login` works.
+- `rooms`, `chats`, `search`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls` and `events` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
 
@@ -181,4 +181,4 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
-- Not on Windows yet: `chats`, `search`, `export`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls`, `events`. Photos and files from a room: `media`.
+- Not on Windows yet: `chats`, `search`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls`, `events`. Photos and files from a room: `media`.

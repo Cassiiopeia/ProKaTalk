@@ -29,7 +29,8 @@ def _to_excel_cell(text: str) -> tuple[str, bool]:
     """Text Excel accepts: control characters removed, cut at the cell limit (text, was_cut)"""
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
-    cleaned = ILLEGAL_CHARACTERS_RE.sub("", text)
+    # Checked again after cleaning: a control character in front would hide the formula sign
+    cleaned = _safe_cell(ILLEGAL_CHARACTERS_RE.sub("", text))
     return cleaned[:EXCEL_CELL_MAX_CHARACTERS], len(cleaned) > EXCEL_CELL_MAX_CHARACTERS
 
 

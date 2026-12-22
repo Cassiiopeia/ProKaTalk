@@ -167,7 +167,7 @@ def send_message(
             )
         alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
         row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_chat(screen, chat_name, preferences)
-        needs_confirmation = preferences.requires_confirmation and (alias is None or alias.should_always_confirm)
+        needs_confirmation = preferences.requires_confirmation and (alias is None or preferences.should_always_confirm_room(row.name))
         plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text), "is_alias": alias is not None}
         if is_dry_run:
             plan["needs_confirmation"] = needs_confirmation

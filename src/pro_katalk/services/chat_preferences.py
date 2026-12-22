@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from pro_katalk.core.room_name_matching import reduce_to_alias_key
+from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_alias_key
 from pro_katalk.services.config_file import invalid_config, read_config
 
 
@@ -33,6 +33,10 @@ class SendPreferences:
 
     def find_room_alias(self, name: str) -> RoomAlias | None:
         return self.room_aliases.get(reduce_to_alias_key(name))
+
+    def should_always_confirm_room(self, title: str) -> bool:
+        """A second name for a room must not get around the first one's always-confirm"""
+        return any(alias.should_always_confirm and is_same_room_name(alias.title, title) for alias in self.room_aliases.values())
 
 
 def load_chat_preferences() -> ChatPreferences:

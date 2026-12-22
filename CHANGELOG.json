@@ -1,14 +1,36 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T05:44:57Z",
-    "currentVersion": "0.19.1",
+    "lastUpdated": "2026-12-22T06:07:33Z",
+    "currentVersion": "0.20.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 32
+    "totalReleases": 33
   },
   "releases": [
+    {
+      "version": "0.20.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 164,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Improvements**\n  * Reading, searching and listing chats open the database once per command and load less of macOS, so they answer faster.\n  * `rooms` without a name lists the newest 50 rooms; `rooms --all` lists every name.\n  * Message rows no longer repeat `sent_at` and `sender_name`; use `date`, `time` and `sender`.\n  * The agent skill is shorter.",
+      "parsed_changes": {
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Reading, searching and listing chats open the database once per command and load less of macOS, so they answer faster.",
+            "`rooms` without a name lists the newest 50 rooms; `rooms --all` lists every name.",
+            "Message rows no longer repeat `sent_at` and `sender_name`; use `date`, `time` and `sender`.",
+            "The agent skill is shorter."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.19.1",
       "project_type": "python",

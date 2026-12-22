@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.19.1  
-**Last updated:** 2026-12-22T05:44:57Z  
+**Current version:** 0.20.0  
+**Last updated:** 2026-12-22T06:07:33Z  
+
+---
+
+## [0.20.0] - 2026-12-22
+
+**PR:** #164  
+
+**Improvements**
+- Reading, searching and listing chats open the database once per command and load less of macOS, so they answer faster.
+- `rooms` without a name lists the newest 50 rooms; `rooms --all` lists every name.
+- Message rows no longer repeat `sent_at` and `sender_name`; use `date`, `time` and `sender`.
+- The agent skill is shorter.
 
 ---
 

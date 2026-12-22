@@ -1,7 +1,15 @@
 # Changelog
 
-**Current version:** 0.24.0  
-**Last updated:** 2026-12-22T13:44:17Z  
+**Current version:** 0.24.1  
+**Last updated:** 2026-12-22T13:52:19Z  
+
+---
+
+## [0.24.1] - 2026-12-22
+
+**PR:** #191  
+
+**macOS: videos and voice messages listed by `attachments` can now be saved.**
 
 ---
 

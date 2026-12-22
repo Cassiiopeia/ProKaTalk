@@ -10,6 +10,11 @@ from pro_katalk.services.config_file import invalid_config, read_config
 class ChatPreferences:
     chat_id_by_alias: dict[str, int] = field(default_factory=dict)
     excluded_chat_ids: frozenset[int] = frozenset()
+    # Windows has no chat ids: exact titles of rooms that are never read or exported
+    excluded_room_titles: tuple[str, ...] = ()
+
+    def is_room_excluded(self, title: str) -> bool:
+        return any(is_same_room_name(excluded, title) for excluded in self.excluded_room_titles)
 
 
 # KakaoTalk help for PC: "개당 최대 300MB" per file (https://cs.kakao.com/helps_html/1073209399?locale=ko)
@@ -44,10 +49,14 @@ def load_chat_preferences() -> ChatPreferences:
     alias_entries = config.get("chat_aliases", {})
     excluded_entries = config.get("excluded_chat_ids", [])
     # A string here would be read letter by letter, leaving the excluded chat readable
+    title_entries = config.get("excluded_room_titles", [])
     if not isinstance(alias_entries, dict) or not isinstance(excluded_entries, list):
         raise invalid_config()
+    if not isinstance(title_entries, list) or not all(isinstance(title, str) and title for title in title_entries):
+        raise invalid_config()
     aliases = {str(alias): _parse_chat_id(chat_id) for alias, chat_id in alias_entries.items()}
-    return ChatPreferences(aliases, frozenset(_parse_chat_id(chat_id) for chat_id in excluded_entries))
+    excluded_chat_ids = frozenset(_parse_chat_id(chat_id) for chat_id in excluded_entries)
+    return ChatPreferences(aliases, excluded_chat_ids, tuple(title_entries))
 
 
 def is_chat_id_text(text: str) -> bool:

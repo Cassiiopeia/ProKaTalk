@@ -1,14 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T13:42:11Z",
-    "currentVersion": "0.23.2",
+    "lastUpdated": "2026-12-22T13:44:17Z",
+    "currentVersion": "0.24.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 39
+    "totalReleases": 40
   },
   "releases": [
+    {
+      "version": "0.24.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 188,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n### New Features\n- `--brief` on every command: one line per message or room, a fraction of the size.\n- `search` names the room of each match, and `--context N` shows the messages around it.\n- `chats ` finds rooms by title or by a person who is in them, group rooms included.\n\n### Improvements\n- The skill answers everyday questions (rooms with someone, what was agreed, a meeting summary, a photo of a day) in one or two commands and upgrades an older CLI itself.",
+      "parsed_changes": {
+        "brief__on_every_command__one_line_per_message_or_room__a_fraction_of_the_size": {
+          "title": "`--brief` on every command: one line per message or room, a fraction of the size.",
+          "items": []
+        },
+        "search__names_the_room_of_each_match__and____context_n__shows_the_messages_around_it": {
+          "title": "`search` names the room of each match, and `--context N` shows the messages around it.",
+          "items": []
+        },
+        "chats__name___finds_rooms_by_title_or_by_a_person_who_is_in_them__group_rooms_included": {
+          "title": "`chats <name>` finds rooms by title or by a person who is in them, group rooms included.",
+          "items": []
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.23.2",
       "project_type": "python",

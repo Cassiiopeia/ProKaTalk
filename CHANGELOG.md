@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.23.2  
-**Last updated:** 2026-12-22T13:42:11Z  
+**Current version:** 0.24.0  
+**Last updated:** 2026-12-22T13:44:17Z  
+
+---
+
+## [0.24.0] - 2026-12-22
+
+**PR:** #188  
+
+**`--brief` on every command: one line per message or room, a fraction of the size.**
+
+**`search` names the room of each match, and `--context N` shows the messages around it.**
+
+**`chats <name>` finds rooms by title or by a person who is in them, group rooms included.**
 
 ---
 

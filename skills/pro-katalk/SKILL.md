@@ -15,7 +15,22 @@ pro-katalk init        # first run only
 pro-katalk doctor      # what works here right now
 ```
 
-The skill and the tool update separately. If a command or field named here is missing (`usage_error`, no `data.freshness`), upgrade the way it was installed: `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+The skill updates itself, the tool does not. The folder this skill was loaded from names the plugin version (`.../pro-katalk/<version>/skills/...`). If `pro-katalk --version` is older, or a command or option here answers `usage_error`, upgrade it yourself before going on, the way it was installed: `uv tool install pro-katalk@latest` (an `upgrade` keeps an exact pin), `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+
+## Personal assistant questions (macOS)
+
+Add `--brief` to every read: one line per message or room, a fraction of the size. Start narrow (`--since`, `--limit`, one chat) and widen only when the answer is not there. Never load a whole room list or months of a chat to find one thing.
+
+| The user asks | One or two calls |
+|---|---|
+| "Which rooms am I in with X?" | `chats "X" --brief` (title or member; several people or rooms match: ask which) |
+| "What did I agree to do with X?" (약속) | `chats "X" --brief`, then `search "<word>" --chat <chat_id> --context 3 --brief`. Try the words people use (약속, 보자, 만나, 몇 시, 장소, a weekday or date); if nothing hits, `read <chat_id> --since <date> --brief` |
+| "Summarize the meeting talk of last week" | `chats "<room>" --brief`, `read <chat_id> --since <date> --until <date> --limit 0 --brief` |
+| "The photo X sent on <day>" | `attachments <chat_id> --brief`, pick by `date` and `sender`, `attachments <chat_id> --save <log_id> --to <folder>` |
+| "Who sent the link / file about Y?" | `search "Y" --context 2 --brief`, `links --since <date> --brief` |
+| "What is unread?" | `unread --per-room 10 --brief` |
+
+In the answer, keep what the chat says apart from what you infer: quote the date and who said it, call it agreed only when both sides said so, and turn relative words ("tomorrow", "금요일") into a date counted from that message's date.
 
 ## Commands
 
@@ -42,15 +57,15 @@ The skill and the tool update separately. If a command or field named here is mi
 | The user asks | Command |
 |---|---|
 | "What did I miss?", unread summary (안 읽은 거 요약) | `unread` (`--limit` rooms, `--per-room` messages) |
-| Room list, favourites, pinned (`is_favorite`, `is_pinned`), how many members | `chats` |
+| Room list, favourites, pinned (`is_favorite`, `is_pinned`), how many members | `chats --brief` (`chats "<name>"` for rooms by title or member) |
 | Messages of a room, today, last week | `read "<chat>" --since ...` (`reaction_count` shows reactions) |
-| Find a word; what one person wrote; a day | `search "<word>"`, `search --sender "<name or me>"`, `search --since ... --until ...` (add `--chat`) |
+| Find a word; what one person wrote; a day | `search "<word>"`, `search --sender "<name or me>"`, `search --since ... --until ...` (add `--chat`; `--context N` for the lines around) |
 | Room notice (공지), earlier notices | `notices [chat]`, `notices [chat] --all` |
 | Board posts and polls (톡게시판, 게시글, 투표) | `posts [chat]` (`--since`, `--query`) |
 | Who is in the room, is someone there | `members "<chat>"` (`--name`) |
 | Shared links | `links [chat]` |
 | Messages that mention me | `mentions [chat]` |
-| Photos, videos, voice messages, files (with names) | `attachments "<chat>"` (`--save <log_id> --to <folder>`) |
+| Photos, videos, voice messages, files (with names) | `attachments "<chat>"` (`--me` for the self chat; `--save <log_id> --to <folder>`) |
 | Calls, missed calls | `calls [chat]` |
 | Schedules made in KakaoTalk | `events` (schedules posted to a board are in `posts`) |
 

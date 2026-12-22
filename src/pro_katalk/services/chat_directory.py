@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pro_katalk.core.chat_models import UNKNOWN_SENDER_NAME, UNNAMED_CHAT_NAME
 from pro_katalk.core.local_time import parse_time_range
+from pro_katalk.core.room_name_matching import does_room_name_contain
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_reading import (
     CHAT_SUMMARY_SQL,
@@ -45,6 +46,12 @@ class ChatDirectory:
             row = self.database.connection.execute(USER_NAME_SQL, (user_id,)).fetchone()
             self._user_names[user_id] = (row[0] if row else None) or UNKNOWN_SENDER_NAME
         return self._user_names[user_id]
+
+
+def find_user_ids(database: ChatDatabase, name_part: str) -> list[int]:
+    """Everyone whose friend name, display name or nickname contains the text"""
+    rows = database.connection.execute("SELECT userId, friendNickName, displayName, nickName FROM NTUser").fetchall()
+    return sorted({row[0] for row in rows if any(name and does_room_name_contain(name, name_part) for name in row[1:])})
 
 
 def build_filter(

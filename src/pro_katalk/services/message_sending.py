@@ -147,6 +147,9 @@ def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > open it > send files, then text. None = self chat."""
+    # An empty name matches every room, so it could send to the only open one
+    if chat_name is not None and not chat_name.strip():
+        raise ProKaTalkError("chat_missing", "The room name is empty; nothing was sent", ["pro-katalk send --help"])
     if not text and not file_paths:
         raise ProKaTalkError("nothing_to_send", "Give a text, --file, or both", ["pro-katalk send --help"])
     resolved_paths = [str(Path(path).expanduser().resolve()) for path in file_paths]
@@ -178,7 +181,13 @@ def send_message(
             consume_confirmation(confirm_token, row.name, text, resolved_paths)
         with screen.open_chat(row) as chat:
             if resolved_paths:
-                chat.send_files(resolved_paths)
+                try:
+                    chat.send_files(resolved_paths)
+                except ProKaTalkError as error:
+                    if text:
+                        error.data["text_state"] = "not_sent"
+                        error.next_steps.append("The text was not sent")
+                    raise
             if text:
                 try:
                     chat.send_text(text)

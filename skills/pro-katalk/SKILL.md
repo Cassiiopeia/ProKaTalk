@@ -28,7 +28,7 @@ The skill and the tool update separately. If a command or field named here is mi
 | Send after the user said yes | the same command plus `--confirm <token>` |
 | Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
 | Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias remove "<alias>"` |
-| Find a room, with its kind | `pro-katalk rooms "<part>"`; first time or after changes: `rooms --refresh` (about a minute) |
+| Find a room, with its kind | `pro-katalk rooms "<part>"` (no part: newest 50, `--all` for every name); first time or after changes: `rooms --refresh` (about a minute) |
 | Read and search (needs Full Disk Access) | `pro-katalk chats`, `read "<chat>"`, `search "<text>"` |
 | Read one chat, both systems | `pro-katalk read "<chat>"` (`--limit N`, `0` for all; `--since`, `--until` local time) |
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
@@ -118,43 +118,27 @@ Spaces, punctuation, emoji and special font styles (small capitals, bold) in a r
 
 ## When something fails
 
+Every failure carries `summary` and `next`: do what `next` says, asking the user when it is their choice. These codes need more than that:
+
 | `code` | What you do |
 |---|---|
 | `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Never pick for the user |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
-| `app_locked_or_logged_out` | Ask the user to log in to KakaoTalk or unlock it, then run again. Nothing was typed |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
-| `other_device_login_dialog` | KakaoTalk asks to log the other device out. Confirming signs that device out: ask the user, never press it yourself |
-| `login_state_unknown` | Neither login screen nor chat list is shown. Wait, then run again once |
-| `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered` | Ask the user to finish device verification or log in by hand. Do not retry in a loop |
-| `login_attempted_recently` | Stop. One attempt per hour protects the account |
-| `kakaotalk_folder_blocked` | Full Disk Access is off: follow **Ask the user for a permission**. Sending still works meanwhile |
-| `account_id_unknown` | Run `pro-katalk recover-account` (about a minute, no login) |
-| `screen_locked` | Ask the user to unlock the computer |
+| `other_device_login_dialog` | Confirming signs the other device out: ask the user, never press it yourself |
+| `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered`, `login_attempted_recently` | One attempt per hour protects the account: do not retry in a loop, ask the user to finish by hand |
+| `kakaotalk_folder_blocked`, `accessibility_not_granted` | Follow **Ask the user for a permission** (sending still works without Full Disk Access) |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
-| `confirmation_required` | Show the room and content, ask, then add `--confirm <token>` |
-| `confirmation_invalid` | Run the command again without `--confirm` and ask again |
-| `change_confirmation_required` | See **Settings** |
-| `config_invalid` | Tell the user; `config reset` only if they ask to start over |
-| `self_chat_name_missing`, `files_not_supported_on_windows`, `rooms_not_listable_on_windows` | Tell the user what `next` says; do not work around it |
-| `upload_failed`, `send_not_confirmed` | The message may be in the chat as failed. Tell the user; check the chat before sending again, so nothing is sent twice |
+| `confirmation_required`, `confirmation_invalid`, `change_confirmation_required` | Show the room and content (or `data.change`), ask, then `--confirm <token>`; an invalid token means run again without it |
+| `upload_failed`, `send_not_confirmed`, `partly_sent` | Part may be in the chat: check it before sending again, never resend `data.sent_files` |
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |
-| `chat_input_not_focused`, `chat_not_opened`, `input_not_found`, `file_dialog_missing` | Nothing was sent. Wait a moment and retry once; then report |
-| `partly_sent` | The files in `data.sent_files` went out, the text did not (`data.text_state` `unknown`: check the chat). Never send those files again; send only the text if the user still wants it |
-| `another_command_running` | Another command is using KakaoTalk. Wait for it, then run again; never run two at once |
-| `accessibility_not_granted` | Follow **Ask the user for a permission** |
-| `self_chat_window_open` | Ask the user to close the window with their own name, then run again |
-| `self_chat_not_found`, `search_box_not_found`, `main_window_hidden`, `search_not_available`, `chat_not_readable` | Nothing was done. Do what `next` says, retry once, then report |
-| `text_not_entered`, `unexpected_file_dialog`, `file_dialog_not_found` | Nothing was sent. Retry once, then report |
 | `chat_excluded` | The user excluded this chat. Do not read it unless they ask to (`config include`) |
-| `nothing_to_send`, `file_not_found`, `file_too_large`, `attachment_expired` (link older than about 14 days, cannot be downloaded any more), `attachment_host_refused`, `attachment_not_found`, `attachment_item_missing`, `attachment_incomplete`, `attachment_download_failed` (run it again), `destination_missing`, `chat_missing`, `chat_and_me`, `alias_incomplete`, `invalid_time`, `unsupported_format`, `output_exists`, `output_folder_missing`, `media_point_outside`, `media_number_invalid`, `setting_invalid`, `login_incomplete`, `terminal_required`, `usage_error` | Fix the command as `summary` and `next` say, asking the user when it is their choice |
-| `alias_not_found`, `setting_not_found`, `room_cache_empty` | Nothing has that name or nothing is cached yet. Follow `next` |
-| `stopped_by_user` | The person used the mouse or keyboard, so it stopped and closed the drawer; `data` holds what is done. Ask before running again |
+| `another_command_running` | Wait, then run again; never run two at once |
+| `stopped_by_user` | The person used the mouse or keyboard; `data` holds what is done. Ask before running again |
 | `history_export_failed`, `media_not_available`, `media_not_saved`, `media_incomplete` | Retry once with the PC left alone; an old file may have expired. Then report |
-| `history_format_unknown`, `download_asks_for_a_folder` | Tell the user what `next` says |
-| `database_not_found`, `database_key_rejected`, `account_id_not_found`, `account_hash_not_found`, `platform_uuid_not_found`, `sqlcipher_missing`, `excel_support_missing`, `keyring_missing` | Run `doctor`, then tell the user what is missing |
 | `not_implemented_on_windows`, `not_implemented_on_this_platform`, `unsupported_platform` | Say it is not available on this system. On Windows read with `read`, `view`, `media` |
-| `unexpected_error` | Run `doctor`, check the chat before retrying, report |
+
+For other send and screen errors nothing was sent: retry once, then run `doctor` and report.
 
 ## Ask the user for a permission
 

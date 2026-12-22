@@ -78,7 +78,7 @@ class MacosEnvironmentProbe:
 
     def _check_accessibility_permission(self) -> EnvironmentCheck:
         try:
-            application_services = importlib.import_module("ApplicationServices")
+            application_services = importlib.import_module("HIServices")
         except ImportError:
             return EnvironmentCheck(
                 "accessibility_permission",

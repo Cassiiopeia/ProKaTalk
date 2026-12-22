@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from functools import lru_cache
 
 PBKDF2_ITERATION_COUNT = 100_000
 PBKDF2_OUTPUT_BYTES = 128
@@ -11,6 +12,8 @@ DATABASE_FILE_NAME_HEX_OFFSET = 28
 KEY_SALT_START_RATIO = 0.3
 
 
+# PBKDF2 10만 회: 한 명령 안에서 DB를 여러 번 열어도 1번만 계산 (메모리에만 보관)
+@lru_cache(maxsize=4)
 def _derive_hex(password: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac(
         "sha256", password.encode(), salt.encode(), PBKDF2_ITERATION_COUNT, dklen=PBKDF2_OUTPUT_BYTES

@@ -13,6 +13,8 @@ from pro_katalk.services.screen_lock import hold_screen_lock
 CACHE_FEATURE_NAME = "cache"
 CACHE_FILE_NAME = "room_names.json"
 OWNER_ONLY_FILE_MODE = 0o600
+# 검색어 없이 부르면 최근 순 50개만 (방 1천 개면 70KB가 그대로 AI에 들어감)
+DEFAULT_ROOM_LIMIT = 50
 
 
 def _cache_path():
@@ -40,7 +42,7 @@ def refresh_room_cache() -> list[dict]:
     return rooms
 
 
-def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
+def list_rooms(query: str | None, should_refresh: bool, should_list_all: bool = False) -> CommandResult:
     rooms = refresh_room_cache() if should_refresh else load_cached_rooms()
     if not rooms:
         return CommandResult(
@@ -51,15 +53,21 @@ def list_rooms(query: str | None, should_refresh: bool) -> CommandResult:
         )
     matched_rooms = [room for room in rooms if not query or does_room_name_contain(room["name"], query)]
     name_counts = Counter(room["name"] for room in rooms)
+    shown_rooms = matched_rooms if query or should_list_all else matched_rooms[:DEFAULT_ROOM_LIMIT]
+    is_truncated = len(shown_rooms) < len(matched_rooms)
+    hints = ["Names come from the cache; use --refresh after joining or renaming rooms"]
+    if is_truncated:
+        hints.append('Only the newest rooms are listed: narrow with rooms "<part>", or rooms --all for every name')
     return CommandResult(
         is_ok=True,
         code="rooms_listed",
-        summary=f"{len(matched_rooms)} of {len(rooms)} room(s)",
+        summary=f"{len(shown_rooms)} of {len(rooms)} room(s)",
         data={
-            "rooms": matched_rooms,
+            "rooms": shown_rooms,
+            "is_truncated": is_truncated,
             "count_by_kind": dict(Counter(room["kind"] for room in matched_rooms)),
             # Sending to one of these is refused until it is renamed
             "duplicate_names": sorted({r["name"] for r in matched_rooms if name_counts[r["name"]] > 1}),
         },
-        hints=["Names come from the cache; use --refresh after joining or renaming rooms"],
+        hints=hints,
     )

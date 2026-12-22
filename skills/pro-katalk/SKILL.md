@@ -180,5 +180,5 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Send only when the user asked, to the room they named.
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
-- Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; links last about 14 days; never overwrites).
+- Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; `--me` is the chat with yourself; never overwrites). Photo and video links last about 3 days, files 14: on `attachment_expired` tell the user the link has expired and to save it from the chat in the KakaoTalk app.
 - Not on Windows yet: `chats`, `search`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls`, `events`. Photos and files from a room: `media`.

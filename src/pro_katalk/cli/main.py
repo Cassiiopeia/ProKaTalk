@@ -7,6 +7,7 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import NoReturn
 
 from pro_katalk.cli.command_discovery import discover_commands
+from pro_katalk.core.brief_output import shorten
 from pro_katalk.core.command_result import EXIT_CODE_USAGE_ERROR, CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.feature_catalog import find_feature_for_command, is_unavailable_on
@@ -52,6 +53,9 @@ def _build_parser(available_commands) -> argparse.ArgumentParser:
     for command in available_commands.values():
         command_parser = subparsers.add_parser(command.name, help=_help_summary(command, platform_name))
         command.add_arguments(command_parser)
+        command_parser.add_argument(
+            "--brief", action="store_true", help="short answer: one line per message or room, no empty values"
+        )
     return parser
 
 
@@ -69,11 +73,16 @@ def _run_command(command, arguments: argparse.Namespace) -> CommandResult:
         ).to_command_result()
 
 
-def _write_result(result: CommandResult) -> None:
+def _write_result(result: CommandResult, is_brief: bool = False) -> None:
     # ensure_ascii=False keeps Korean chat and room names readable for people and agents
     # A piped Windows console defaults to a legacy code page that cannot hold emoji
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.stdout.write(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2) + "\n")
+    if is_brief:
+        # 한 줄에 항목 하나: 들여쓰기 없이도 읽히도록 목록 항목 사이만 줄바꿈
+        text = json.dumps({**result.to_json_dict(), "data": shorten(result.data)}, ensure_ascii=False, separators=(",\n", ":"))
+    else:
+        text = json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2)
+    sys.stdout.write(text + "\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -96,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as usage_exit:
         return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
     result = _run_command(available_commands[arguments.command_name], arguments)
-    _write_result(result)
+    _write_result(result, arguments.brief)
     return result.exit_code
 
 

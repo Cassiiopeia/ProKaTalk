@@ -10,22 +10,51 @@ UNNAMED_CHAT_NAME = "(unnamed)"
 UNKNOWN_SENDER_NAME = "(unknown)"
 OWN_SENDER_NAME = "me"
 
+# Set on top of the original type when a message was deleted or hidden; the old text stays in the row
+DELETED_TYPE_FLAG = 16384
+DELETED_TYPE_LABEL = "deleted"
+DELETED_MESSAGE_TEXT = "(deleted message)"
+SYSTEM_EVENT_TYPE = 0
+
 # NTChatMessage.type > readable label; text messages keep their own text
 MESSAGE_TYPE_LABELS = {
+    0: "system",
     1: "text",
     2: "photo",
-    12: "system",
+    3: "video",
+    4: "contact",
+    5: "voice",
+    6: "emoticon",
+    12: "emoticon",
+    14: "poll",
+    16: "location",
+    17: "profile",
     18: "file",
     20: "emoticon",
+    23: "search-result",
+    24: "post",
+    25: "emoticon",
     26: "reply",
     27: "multi-photo",
-    71: "feed",
-    72: "feed",
+    51: "call",
+    52: "live-talk",
+    71: "link-card",
+    72: "notification",
+    73: "card-list",
+    97: "post",
+    98: "post",
+    100: "card",
 }
 TEXT_MESSAGE_TYPES = (1, 26)
 
 
+def is_deleted_type(type_code: int) -> bool:
+    return type_code >= DELETED_TYPE_FLAG
+
+
 def label_message_type(type_code: int) -> str:
+    if is_deleted_type(type_code):
+        return DELETED_TYPE_LABEL
     return MESSAGE_TYPE_LABELS.get(type_code, f"type-{type_code}")
 
 
@@ -37,6 +66,8 @@ class ChatSummary:
     member_count: int
     unread_count: int
     last_updated_at: int  # epoch seconds
+    is_favorite: bool = False
+    is_pinned: bool = False
 
     def to_json_dict(self) -> dict:
         return asdict(self)

@@ -1,0 +1,29 @@
+"""calls: voice and video call history."""
+
+from pro_katalk.cli.command_spec import CommandSpec
+from pro_katalk.cli.listing_arguments import add_listing_arguments
+from pro_katalk.core.command_result import CommandResult
+from pro_katalk.services.data_freshness import with_freshness
+from pro_katalk.services.room_records import list_calls
+
+
+def _add_arguments(parser) -> None:
+    add_listing_arguments(parser)
+
+def _run(arguments) -> CommandResult:
+    calls = list_calls(arguments.chat, arguments.limit, arguments.since, arguments.until)
+    return with_freshness(CommandResult(
+        is_ok=True,
+        code="calls_listed",
+        summary=f"{len(calls)} call(s), newest first",
+        data={"calls": calls},
+    ))
+
+
+COMMAND = CommandSpec(
+    name="calls",
+    summary="List call history",
+    run=_run,
+    add_arguments=_add_arguments,
+    feature_key="room_records",
+)

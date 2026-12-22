@@ -1,4 +1,4 @@
-"""Read-only chat queries: list chats, read one chat's messages, search messages across chats."""
+"""Read-only chat queries: list chats and read one chat's messages."""
 
 import plistlib
 
@@ -6,23 +6,26 @@ from pro_katalk.core.chat_models import (
     CHAT_KIND_DIRECT,
     CHAT_KIND_GROUP,
     CHAT_KIND_OPEN,
+    DELETED_MESSAGE_TEXT,
     OWN_SENDER_NAME,
+    SYSTEM_EVENT_TYPE,
     UNKNOWN_SENDER_NAME,
     UNNAMED_CHAT_NAME,
     ChatMessage,
     ChatSummary,
+    is_deleted_type,
     label_message_type,
 )
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.room_name_matching import does_room_name_contain
+from pro_katalk.core.system_events import describe_system_event
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
-SEARCH_LIKE_ESCAPE_CHARACTER = "\\"
 AMBIGUOUS_CHAT_CANDIDATE_LIMIT = 10
 # Member names shown for a group without a title
 UNTITLED_GROUP_NAME_LIMIT = 4
@@ -34,7 +37,7 @@ SELECT r.chatId, r.linkId, r.directChatMemberUserId, r.activeMembersCount, r.cou
        r.lastUpdatedAt,
        coalesce(nullif(r.chatName, ''), nullif(l.linkName, ''), nullif(u.friendNickName, ''),
                 nullif(u.displayName, ''), nullif(u.nickName, '')) AS room_name,
-       r.displayMemberIds
+       r.displayMemberIds, r.favorite, r.pin
 FROM NTChatRoom r
 LEFT JOIN NTOpenLink l ON l.linkId = r.linkId AND r.linkId != 0
 LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = r.directChatMemberUserId)
@@ -95,7 +98,8 @@ def _member_names_label(database: ChatDatabase, member_ids_plist: bytes | None) 
 
 
 def _to_chat_summary(row: tuple, database: ChatDatabase) -> ChatSummary:
-    chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at, room_name, member_ids = row
+    chat_id, link_id, direct_member_user_id, member_count, unread_count, last_updated_at = row[:6]
+    room_name, member_ids, is_favorite, pin_order = row[6:]
     kind = _classify_chat_kind(link_id or 0, direct_member_user_id or 0)
     if not room_name and kind == CHAT_KIND_GROUP:
         room_name = _member_names_label(database, member_ids)
@@ -106,6 +110,9 @@ def _to_chat_summary(row: tuple, database: ChatDatabase) -> ChatSummary:
         member_count=member_count or 0,
         unread_count=unread_count or 0,
         last_updated_at=last_updated_at or 0,
+        is_favorite=bool(is_favorite),
+        # -1 means not pinned, 0 and up is the pin order
+        is_pinned=pin_order is not None and pin_order >= 0,
     )
 
 
@@ -118,9 +125,18 @@ def _to_chat_message(row: tuple, own_user_id: int) -> ChatMessage:
         sender_name=OWN_SENDER_NAME if is_own_message else (sender_name or UNKNOWN_SENDER_NAME),
         is_own_message=is_own_message,
         type_label=label_message_type(type_code),
-        text=message_text or "",
+        text=_readable_text(type_code, message_text),
         sent_at=sent_at or 0,
     )
+
+
+def _readable_text(type_code: int, message_text: str | None) -> str:
+    """A deleted message keeps its old text in the row: never return it. System events are stored as JSON"""
+    if is_deleted_type(type_code):
+        return DELETED_MESSAGE_TEXT
+    if type_code == SYSTEM_EVENT_TYPE:
+        return describe_system_event(message_text)
+    return message_text or ""
 
 
 def _sqlite_limit(limit: int) -> int:
@@ -136,11 +152,6 @@ def list_chats(limit: int = DEFAULT_CHAT_LIMIT, database: ChatDatabase | None = 
         (*excluded_parameters, _sqlite_limit(limit)),
     ).fetchall()
     return [_to_chat_summary(row, database) for row in rows]
-
-
-def _escape_like_pattern(text: str) -> str:
-    escape = SEARCH_LIKE_ESCAPE_CHARACTER
-    return text.replace(escape, escape * 2).replace("%", escape + "%").replace("_", escape + "_")
 
 
 def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
@@ -247,23 +258,3 @@ def stream_messages(chat_selector: str, since: str | None = None, until: str | N
     condition, parameters = _chat_conditions(chat_selector, since, until, database)
     cursor = database.connection.execute(f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.sentAt, m.logId", parameters)
     return (_to_chat_message(row, database.own_user_id) for row in cursor)
-
-
-def search_messages(
-    query: str,
-    chat_selector: str | None = None,
-    limit: int = DEFAULT_MESSAGE_LIMIT,
-    database: ChatDatabase | None = None,
-) -> list[ChatMessage]:
-    database = database or _open_chat_database()
-    excluded_condition, excluded_parameters = exclusion_condition("m.chatId")
-    conditions = ["m.message LIKE ? ESCAPE ?", excluded_condition]
-    parameters: list = [f"%{_escape_like_pattern(query)}%", SEARCH_LIKE_ESCAPE_CHARACTER, *excluded_parameters]
-    if chat_selector is not None:
-        conditions.append("m.chatId = ?")
-        parameters.append(resolve_chat_id(chat_selector, database))
-    rows = database.connection.execute(
-        f"{MESSAGE_SQL} WHERE {' AND '.join(conditions)} ORDER BY m.sentAt DESC LIMIT ?",
-        (*parameters, _sqlite_limit(limit)),
-    ).fetchall()
-    return [_to_chat_message(row, database.own_user_id) for row in rows]

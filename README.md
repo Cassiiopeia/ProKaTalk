@@ -57,6 +57,9 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 |---|---|
 | "What came up in Team Lunch today?" | `read` |
 | "Show me the photos from that room" / "Get the file Mina sent" | `view`, `media` (Windows) |
+| "What did I miss?" | `unread` |
+| "What is the notice in that room?" / "What was posted on the board?" | `notices`, `posts` |
+| "Who is in the room?" / "Find the links shared this week" | `members`, `links` |
 | "Tell them I'm in" | `send`, after you say yes |
 | "From now on 'lunch' means that room" | `alias add` |
 | "Stop asking me before sending" | `config confirmation off`, after you confirm the change |
@@ -82,6 +85,9 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
+| `notices`, `posts`: Room notices, Talk board posts and polls | works | planned |
+| `unread`, `links`, `mentions`: Unread messages, shared links and mentions | works | planned |
+| `members`, `calls`, `events`: Room members, call history and schedules | works | planned |
 | `attachments`: Photos and files in chats | works | planned |
 | `export`: Export to CSV and Excel | works | planned |
 | `chats`: Chat aliases, name cache and exclude list | works | planned |

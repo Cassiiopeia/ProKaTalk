@@ -1,6 +1,7 @@
 """The options of read, shared with its older names."""
 
 from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.conversation_reading import DEFAULT_READ_LIMIT, list_photo_messages, read_conversation
 
 
@@ -17,7 +18,9 @@ def add_reading_arguments(parser) -> None:
 
 
 def run_reading(arguments) -> CommandResult:
-    chat = arguments.chat or arguments.chat_option
+    chat = arguments.chat if arguments.chat is not None else arguments.chat_option
+    if not chat.strip():
+        raise ProKaTalkError("chat_missing", "The chat name is empty", ["pro-katalk read --help"])
     if arguments.photos:
         return list_photo_messages(chat, arguments.limit, arguments.since, arguments.until)
     return read_conversation(chat, arguments.limit, arguments.since, arguments.until)

@@ -145,6 +145,8 @@ def _escape_like_pattern(text: str) -> str:
 
 def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     """Alias or chat id used as is; otherwise a name part that must match exactly one chat."""
+    if not chat_selector.strip():
+        raise ProKaTalkError("chat_missing", "The chat name is empty", ["Run: pro-katalk chats"])
     preferences = load_chat_preferences()
     chat_id = preferences.chat_id_by_alias.get(chat_selector)
     if chat_id is None and is_chat_id_text(chat_selector):
@@ -163,6 +165,9 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     ).fetchall()
     matched_rows = _match_chat_names(rows, chat_selector)
     if not matched_rows:
+        # Untitled groups carry no name in the table: match the member names that chats lists
+        matched_rows = _match_chat_names(_name_untitled_groups(rows, database), chat_selector)
+    if not matched_rows:
         raise ProKaTalkError("chat_not_found", "No chat name contains that text", ["Run: pro-katalk chats"])
     if len(matched_rows) > 1:
         raise ProKaTalkError(
@@ -172,6 +177,15 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
             data={"candidates": [{"chat_id": row[0], "name": row[6]} for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]},
         )
     return matched_rows[0][0]
+
+
+def _name_untitled_groups(rows: list[tuple], database: ChatDatabase) -> list[tuple]:
+    """Summary rows of the untitled groups with the listed member names filled in"""
+    named_rows = []
+    for row in rows:
+        if not row[6] and _classify_chat_kind(row[1] or 0, row[2] or 0) == CHAT_KIND_GROUP:
+            named_rows.append((*row[:6], _member_names_label(database, row[7]), *row[7:]))
+    return named_rows
 
 
 def _match_chat_names(rows: list[tuple], chat_selector: str) -> list[tuple]:
@@ -245,7 +259,7 @@ def search_messages(
     excluded_condition, excluded_parameters = exclusion_condition("m.chatId")
     conditions = ["m.message LIKE ? ESCAPE ?", excluded_condition]
     parameters: list = [f"%{_escape_like_pattern(query)}%", SEARCH_LIKE_ESCAPE_CHARACTER, *excluded_parameters]
-    if chat_selector:
+    if chat_selector is not None:
         conditions.append("m.chatId = ?")
         parameters.append(resolve_chat_id(chat_selector, database))
     rows = database.connection.execute(

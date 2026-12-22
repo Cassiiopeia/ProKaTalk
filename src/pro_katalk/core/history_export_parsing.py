@@ -37,21 +37,29 @@ def parse_history_export(content: str) -> list[ExportedMessage]:
     messages: list[ExportedMessage] = []
     date = ""
     can_continue = False
+    is_notice_after_message = False
     for line in content.splitlines():
         date_match = DATE_LINE.match(line)
         if date_match:
             year, month, day = (int(part) for part in date_match.groups())
             date, can_continue = f"{year:04d}-{month:02d}-{day:02d}", False
+            is_notice_after_message = False
             continue
         message_match = MESSAGE_LINE.match(line)
         if message_match:
             sender, half, hour, minute, text = message_match.groups()
             hour_of_day = int(hour) % 12 + (12 if half == "오후" else 0)
             messages.append(ExportedMessage(date, f"{hour_of_day:02d}:{minute}", sender, text))
-            can_continue = True
+            can_continue, is_notice_after_message = True, False
         elif date and NOTICE_LINE.search(line):
+            is_notice_after_message = can_continue
             messages.append(ExportedMessage(date, "", "", line))
             can_continue = False
+        elif is_notice_after_message:
+            # A notice is never followed by a bare line, so it was a line of the message before it
+            notice = messages.pop()
+            messages[-1].text += "\n" + notice.text + "\n" + line
+            can_continue, is_notice_after_message = True, False
         elif can_continue:
             messages[-1].text += "\n" + line
     return messages

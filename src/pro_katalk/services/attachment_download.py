@@ -4,6 +4,7 @@ Checks before any request (known message, link not expired, size limit, KakaoTal
 """
 
 import contextlib
+import http.client
 import mimetypes
 import os
 import re
@@ -173,12 +174,16 @@ def download_attachment(
         raise ProKaTalkError(
             "attachment_download_failed", "The download failed; it was removed", ["Run the command again"]
         ) from None
-    except (OSError, urllib.error.URLError) as error:
+    except (OSError, urllib.error.URLError, http.client.HTTPException) as error:
         # The message is left out on purpose: it can carry the link
         _remove_leftovers(part_path, target_path)
         raise ProKaTalkError(
             "attachment_download_failed", "The download failed; it was removed", ["Run the command again"]
         ) from error
+    except BaseException:
+        # Ctrl+C included: no empty or half file under the real name
+        _remove_leftovers(part_path, target_path)
+        raise
     return CommandResult(
         is_ok=True,
         code="attachment_saved",

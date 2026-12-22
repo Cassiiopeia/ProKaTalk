@@ -1,6 +1,6 @@
 {
   "name": "pro-katalk",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "Read and send KakaoTalk through your AI agent on your own Mac or Windows PC: list rooms, read, search and export chats, send text, photos and files. Sends wait for your yes by default.",
   "author": {
     "name": "Cassiiopeia",

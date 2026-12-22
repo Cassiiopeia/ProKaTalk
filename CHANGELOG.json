@@ -1,14 +1,31 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T09:32:30Z",
-    "currentVersion": "0.21.1",
+    "lastUpdated": "2026-12-22T09:58:13Z",
+    "currentVersion": "0.22.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 35
+    "totalReleases": 36
   },
   "releases": [
+    {
+      "version": "0.22.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 175,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n### New features\n- Windows: `export` writes one room to CSV or Excel from the app's own history export (not yet run on a real Windows PC).\n- Windows: `config exclude \"\"` keeps a room out of open, read, view, media and export.\n- Windows: English date dividers and AM/PM or 24-hour times in the chat export are read (not yet checked against a real English PC).",
+      "parsed_changes": {
+        "windows___config_exclude___room_title____keeps_a_room_out_of_open__read__view__media_and_export": {
+          "title": "Windows: `config exclude \"<room title>\"` keeps a room out of open, read, view, media and export.",
+          "items": []
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.21.1",
       "project_type": "python",

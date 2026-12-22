@@ -1,7 +1,15 @@
 # Changelog
 
-**Current version:** 0.21.1  
-**Last updated:** 2026-12-22T09:32:30Z  
+**Current version:** 0.22.0  
+**Last updated:** 2026-12-22T09:58:13Z  
+
+---
+
+## [0.22.0] - 2026-12-22
+
+**PR:** #175  
+
+**Windows: `config exclude "<room title>"` keeps a room out of open, read, view, media and export.**
 
 ---
 

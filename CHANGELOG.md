@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.22.0  
-**Last updated:** 2026-12-22T09:58:13Z  
+**Current version:** 0.23.0  
+**Last updated:** 2026-12-22T10:07:27Z  
+
+---
+
+## [0.23.0] - 2026-12-22
+
+**PR:** #179  
+
+**Improvements**
+- Running pro-katalk without a command now says where to start
 
 ---
 

@@ -1,14 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T09:58:13Z",
-    "currentVersion": "0.22.0",
+    "lastUpdated": "2026-12-22T10:07:27Z",
+    "currentVersion": "0.23.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 36
+    "totalReleases": 37
   },
   "releases": [
+    {
+      "version": "0.23.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-22",
+      "pr_number": 179,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* Improvements\n  * Running pro-katalk without a command now says where to start",
+      "parsed_changes": {
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Running pro-katalk without a command now says where to start"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.22.0",
       "project_type": "python",

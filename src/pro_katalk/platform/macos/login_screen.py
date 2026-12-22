@@ -2,7 +2,7 @@
 
 import time
 
-import ApplicationServices
+import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼움
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.macos import screen_elements
@@ -44,7 +44,7 @@ class MacosLoginScreen:
 
     def read_sign_in_state(self) -> bool | None:
         # Without the permission the windows read as empty, so nothing can be told
-        if not ApplicationServices.AXIsProcessTrusted():
+        if not HIServices.AXIsProcessTrusted():
             return None
         window = find_shown_main_window(running_kakaotalk())
         if window is None:

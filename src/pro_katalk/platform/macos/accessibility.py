@@ -2,7 +2,7 @@
 
 import time
 
-import ApplicationServices
+import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼움
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.permission_request import build_permission_request
@@ -12,24 +12,24 @@ WAIT_STEP_SECONDS = 0.2
 
 
 def read_attribute(element, name: str):
-    error, value = ApplicationServices.AXUIElementCopyAttributeValue(element, name, None)
+    error, value = HIServices.AXUIElementCopyAttributeValue(element, name, None)
     return value if error == 0 else None
 
 
 def write_attribute(element, name: str, value) -> bool:
-    return ApplicationServices.AXUIElementSetAttributeValue(element, name, value) == 0
+    return HIServices.AXUIElementSetAttributeValue(element, name, value) == 0
 
 
 def press(element) -> bool:
-    return ApplicationServices.AXUIElementPerformAction(element, "AXPress") == 0
+    return HIServices.AXUIElementPerformAction(element, "AXPress") == 0
 
 
 def raise_window(window) -> None:
-    ApplicationServices.AXUIElementPerformAction(window, "AXRaise")
+    HIServices.AXUIElementPerformAction(window, "AXRaise")
 
 
 def application_element(process_identifier: int):
-    return ApplicationServices.AXUIElementCreateApplication(process_identifier)
+    return HIServices.AXUIElementCreateApplication(process_identifier)
 
 
 def children_of(element, role: str | None = None) -> list:
@@ -56,7 +56,7 @@ def wait_until(find, timeout_seconds: float):
 
 def ensure_accessibility_permission() -> None:
     """Without it the windows read as empty, which would look like being logged out."""
-    if ApplicationServices.AXIsProcessTrusted():
+    if HIServices.AXIsProcessTrusted():
         return
     application_name = find_host_application_name()
     raise ProKaTalkError(

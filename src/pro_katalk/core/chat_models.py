@@ -55,4 +55,6 @@ class ChatMessage:
     def to_json_dict(self) -> dict:
         """date, time and sender are the keys every system answers with."""
         moment = datetime.fromtimestamp(self.sent_at)
-        return {**asdict(self), "date": f"{moment:%Y-%m-%d}", "time": f"{moment:%H:%M}", "sender": self.sender_name}
+        # sent_at·sender_name은 date/time·sender와 같은 값이라 싣지 않음 (메시지 50개면 출력의 1/4)
+        fields = {key: value for key, value in asdict(self).items() if key not in ("sent_at", "sender_name")}
+        return {**fields, "date": f"{moment:%Y-%m-%d}", "time": f"{moment:%H:%M}", "sender": self.sender_name}

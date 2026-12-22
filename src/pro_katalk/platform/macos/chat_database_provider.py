@@ -37,6 +37,8 @@ def _import_sqlcipher():
 
 class MacosChatDatabaseProvider:
     platform_name = PLATFORM_MACOS
+    # 읽기 전용 연결은 한 명령 동안 재사용 (본문 조회 + 최신성 확인이 각각 열면 SQLCipher 키 계산이 두 번)
+    _connections_by_path: dict[str, object] = {}
 
     def open_chat_database(self) -> ChatDatabase:
         account_id = load_saved_account_id()
@@ -55,7 +57,10 @@ class MacosChatDatabaseProvider:
                 "No chat database for this account on this Mac",
                 ["Run doctor", "If the saved id is for another account, run: pro-katalk recover-account"],
             )
-        connection = self._open_with_key(str(database_path), derive_database_key_hex(platform_uuid, account_id))
+        connection = self._connections_by_path.get(str(database_path))
+        if connection is None:
+            connection = self._open_with_key(str(database_path), derive_database_key_hex(platform_uuid, account_id))
+            self._connections_by_path[str(database_path)] = connection
         return ChatDatabase(connection=connection, own_user_id=account_id)
 
     def _open_with_key(self, database_path: str, key_hex: str):

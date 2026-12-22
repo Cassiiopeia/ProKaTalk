@@ -1,7 +1,15 @@
 # Changelog
 
-**Current version:** 0.23.0  
-**Last updated:** 2026-12-22T10:07:27Z  
+**Current version:** 0.23.1  
+**Last updated:** 2026-12-22T13:33:56Z  
+
+---
+
+## [0.23.1] - 2026-12-22
+
+**PR:** #183  
+
+**macOS: `attachments --me` lists and saves from the chat with yourself.**
 
 ---
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pro-katalk"
-version = "0.23.0"
+version = "0.23.1"
 description = "Agent-friendly CLI to read and send in the KakaoTalk desktop app (macOS and Windows)"
 readme = "README.md"
 license = { text = "MIT" }

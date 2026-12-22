@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.attachment_listing import _parse_attachment
+from pro_katalk.services.attachment_listing import _parse_attachment, link_expiry_milliseconds
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_reading import _chat_conditions, _open_chat_database
 
@@ -136,12 +136,12 @@ def download_attachment(
     database = database or _open_chat_database()
     type_code, attachment = _find_attachment(chat_selector, log_id, database)
     link, expected_bytes, file_name = _pick_item(type_code, attachment, item_number)
-    expire_milliseconds = attachment.get("expire")
-    if isinstance(expire_milliseconds, int) and expire_milliseconds < time.time() * 1000:
+    expire_milliseconds = link_expiry_milliseconds(attachment, link)
+    if expire_milliseconds is not None and expire_milliseconds < time.time() * 1000:
         raise ProKaTalkError(
             "attachment_expired",
-            "The download link has expired (about 14 days after sending)",
-            ["It cannot be downloaded any more"],
+            "The download link has expired (photos and videos about 3 days after sending, files 14)",
+            ["It cannot be downloaded any more; open it in the KakaoTalk app"],
         )
     maximum_bytes = load_send_preferences().maximum_file_megabytes * BYTES_PER_MEGABYTE
     if expected_bytes is not None and expected_bytes > maximum_bytes:

@@ -10,6 +10,8 @@ DEFAULT_CONFIG: dict = {
     "chat_aliases": {},
     # Chat ids that reading, searching and exporting skip
     "excluded_chat_ids": [],
+    # Windows only: room titles that reading and exporting skip (no chat ids there)
+    "excluded_room_titles": [],
     "export": {"default_format": "csv"},
     "send": {
         # Ask the user before every send. Off only when the user asks (config confirmation off); the window check always runs

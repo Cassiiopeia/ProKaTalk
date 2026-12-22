@@ -11,7 +11,7 @@ from pro_katalk.core.history_export_parsing import ExportedMessage, count_drawer
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
-from pro_katalk.services.chat_preferences import load_send_preferences
+from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.media_listing_record import remember_listing, shift_to_current_numbers
 from pro_katalk.services.screen_lock import hold_screen_lock
 
@@ -23,7 +23,13 @@ MODEL_NOTICE = "Reading this sends the content to the AI model; opening a room a
 def _resolve_title(room_name: str) -> str:
     """A registered alias stands for its exact title; anything else is taken as the exact title."""
     alias = load_send_preferences().find_room_alias(room_name)
-    return alias.title if alias else room_name
+    title = alias.title if alias else room_name
+    # Checked here so open, view, read, media and export cannot skip it
+    if load_chat_preferences().is_room_excluded(title):
+        raise ProKaTalkError(
+            "chat_excluded", "The user excluded this room from reading", ['pro-katalk config include "<room>"']
+        )
+    return title
 
 
 def _temporary_files(folder: Path) -> list[Path]:

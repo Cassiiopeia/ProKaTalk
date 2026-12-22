@@ -5,6 +5,9 @@ import copy
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
+from pro_katalk.core.room_name_matching import is_same_room_name
+from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
 from pro_katalk.services.safety_loosening import check_loosening
@@ -41,6 +44,7 @@ def show_settings() -> CommandResult:
             "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
             "chat_aliases": chat_preferences.chat_id_by_alias,
             "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
+            "excluded_room_titles": list(chat_preferences.excluded_room_titles),
         },
     )
 
@@ -81,17 +85,47 @@ def set_windows_file_sending(is_on: bool) -> CommandResult:
     return _saved(f"File sending on Windows was turned {state_text}", {"should_try_windows_file_sending": is_on})
 
 
-def exclude_chat(chat_id_text: str) -> CommandResult:
+def exclude_chat(chat_text: str) -> CommandResult:
+    """A chat id on macOS; a room title on Windows, which has no ids"""
+    if current_platform_name() == PLATFORM_WINDOWS:
+        return _exclude_room_title(chat_text)
     config = _read_valid_config()
-    excluded = sorted(load_chat_preferences().excluded_chat_ids | {_parse_chat_id(chat_id_text)})
+    excluded = sorted(load_chat_preferences().excluded_chat_ids | {_parse_chat_id(chat_text)})
     config["excluded_chat_ids"] = excluded
     write_config(config)
     return _saved("The chat is now excluded from reading", {"excluded_chat_ids": excluded})
 
 
-def include_chat(chat_id_text: str, confirm_token: str | None) -> CommandResult:
+def _exclude_room_title(title: str) -> CommandResult:
+    if not title.strip():
+        raise ProKaTalkError("setting_invalid", "A room title cannot be empty", ['pro-katalk config exclude "<room>"'])
     config = _read_valid_config()
-    chat_id = _parse_chat_id(chat_id_text)
+    titles = list(load_chat_preferences().excluded_room_titles)
+    if not load_chat_preferences().is_room_excluded(title):
+        titles.append(title)
+    config["excluded_room_titles"] = titles
+    write_config(config)
+    return _saved("The room is now excluded from reading", {"excluded_room_titles": titles})
+
+
+def _include_room_title(title: str, confirm_token: str | None) -> CommandResult:
+    config = _read_valid_config()
+    preferences = load_chat_preferences()
+    if not preferences.is_room_excluded(title):
+        raise ProKaTalkError("setting_not_found", "This room is not excluded; nothing was changed", ["pro-katalk config show"])
+    refusal = check_loosening({"setting": "excluded_room_titles", "readable_again": title}, confirm_token)
+    if refusal is not None:
+        return refusal
+    config["excluded_room_titles"] = [kept for kept in preferences.excluded_room_titles if not is_same_room_name(kept, title)]
+    write_config(config)
+    return _saved("The room can be read again", {"excluded_room_titles": config["excluded_room_titles"]})
+
+
+def include_chat(chat_text: str, confirm_token: str | None) -> CommandResult:
+    if current_platform_name() == PLATFORM_WINDOWS:
+        return _include_room_title(chat_text, confirm_token)
+    config = _read_valid_config()
+    chat_id = _parse_chat_id(chat_text)
     excluded = load_chat_preferences().excluded_chat_ids
     if chat_id not in excluded:
         raise ProKaTalkError("setting_not_found", "This chat is not excluded; nothing was changed", ["pro-katalk config show"])

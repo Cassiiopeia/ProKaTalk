@@ -107,6 +107,7 @@ Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `
 
 - **macOS** reads the local database read-only and drives the app through Accessibility.
 - **Windows** uses KakaoTalk's own screens, chat export and chat room drawer. It does not decrypt anything. Keep your hands off the PC while a command runs; tested with the Korean app at 100% display scale.
+- **Exclude list:** macOS takes chat ids, Windows takes room titles (`config exclude`).
 - **Not on Windows:** `chats`, `search`, `export`, `attachments`, `rooms` and `recover-account` are not built. `login` and sending files (through the app's own send window; `config windows-files off` stops it) work on Windows.
 - **Settings** are changed by asking: `pro-katalk config` and `alias` write them. Nobody edits a file.
 

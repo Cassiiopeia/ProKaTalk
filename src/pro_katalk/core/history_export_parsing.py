@@ -4,7 +4,13 @@ import re
 from dataclasses import dataclass
 
 DATE_LINE = re.compile(r"^-{5,} (\d{4})년 (\d{1,2})월 (\d{1,2})일.*-{5,}$")
-MESSAGE_LINE = re.compile(r"^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] ?(.*)$")
+MONTH_NAMES = (
+    "January February March April May June July August September October November December"
+).split()
+# "--------------- Saturday, July 22, 2023 ---------------" (shape from public parsers, not seen on a real English PC)
+ENGLISH_DATE_LINE = re.compile(rf"^-{{5,}} \w+, ({'|'.join(MONTH_NAMES)}) (\d{{1,2}}), (\d{{4}}) -{{5,}}$")
+# "[sender] [time] text", time as 오전/오후 h:mm, h:mm AM/PM or 24-hour HH:MM
+MESSAGE_LINE = re.compile(r"^\[(.+?)\] \[(오전 |오후 )?(\d{1,2}):(\d{2})( ?[AP]M)?\] ?(.*)$")
 # A photo message is only these words in the export; several photos carry their number
 PHOTO_TEXT = re.compile(r"^사진(?: (\d+)장)?$")
 NOTICE_LINE = re.compile(r"^.+님이 (?:들어왔습니다|나갔습니다|.+님을 (?:초대했습니다|내보냈습니다))\.$")
@@ -32,6 +38,26 @@ def count_drawer_items(text: str) -> int:
     return 1 if text.strip() == "동영상" else count_photos(text)
 
 
+def _read_date_line(line: str) -> str | None:
+    """YYYY-MM-DD when the line is a date divider in Korean or English"""
+    korean = DATE_LINE.match(line)
+    if korean:
+        year, month, day = (int(part) for part in korean.groups())
+    else:
+        english = ENGLISH_DATE_LINE.match(line)
+        if not english:
+            return None
+        year, month, day = int(english[3]), MONTH_NAMES.index(english[1]) + 1, int(english[2])
+    return f"{year:04d}-{month:02d}-{day:02d}"
+
+
+def _to_hour_of_day(hour: str, korean_half: str | None, english_half: str | None) -> int:
+    half = (korean_half or english_half or "").strip()
+    if not half:
+        return int(hour)  # 24-hour clock
+    return int(hour) % 12 + (12 if half in ("오후", "PM") else 0)
+
+
 def parse_history_export(content: str) -> list[ExportedMessage]:
     """Oldest first. Lines before the first date or message are the file's header."""
     messages: list[ExportedMessage] = []
@@ -39,16 +65,15 @@ def parse_history_export(content: str) -> list[ExportedMessage]:
     can_continue = False
     pending_notice_count = 0  # notice-like lines right after a message, possibly its own text
     for line in content.splitlines():
-        date_match = DATE_LINE.match(line)
-        if date_match:
-            year, month, day = (int(part) for part in date_match.groups())
-            date, can_continue = f"{year:04d}-{month:02d}-{day:02d}", False
+        divider_date = _read_date_line(line)
+        if divider_date:
+            date, can_continue = divider_date, False
             pending_notice_count = 0
             continue
         message_match = MESSAGE_LINE.match(line)
         if message_match:
-            sender, half, hour, minute, text = message_match.groups()
-            hour_of_day = int(hour) % 12 + (12 if half == "오후" else 0)
+            sender, korean_half, hour, minute, english_half, text = message_match.groups()
+            hour_of_day = _to_hour_of_day(hour, korean_half, english_half)
             messages.append(ExportedMessage(date, f"{hour_of_day:02d}:{minute}", sender, text))
             can_continue, pending_notice_count = True, 0
         elif date and NOTICE_LINE.search(line):

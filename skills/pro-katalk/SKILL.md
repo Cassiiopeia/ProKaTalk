@@ -58,7 +58,7 @@ Not on this computer, so say so instead of guessing: board comments, poll vote c
 
 ## Is what you read up to date? (macOS)
 
-Every command that reads the database (`chats`, `read`, `search`, `notices`, `posts`, `unread` and the rest) reads the database on this computer and carry `data.freshness` (`newest_message_at`, `is_signed_in`, `warning`). When `warning` is not null, say so **before** answering, above all for "latest" or "most recent" questions: newer messages may be missing. Ask the user to sign in (or run `login`) and read again.
+Every command that reads the database (`chats`, `read`, `search`, `notices`, `posts`, `unread` and the rest) reads the database on this computer and carry `data.freshness` (`newest_message_at`, `is_signed_in`, `warning`). When `warning` is not null, say so **before** answering, above all for "latest" or "most recent" questions: newer messages may be missing (KakaoTalk not running or signed out receives nothing). Ask the user to open and sign in to KakaoTalk (or run `login`) and read again.
 
 ## Every send needs the user's yes, unless the room is named
 

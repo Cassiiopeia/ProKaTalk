@@ -9,28 +9,32 @@ from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS
 PURPOSE = "send"
 
 
-def _shown(room_name: str, text: str | None, file_paths: list[str]) -> list:
+def _shown(room_name: str, text: str | None, file_paths: list[str], room_key: int | None) -> list:
     """What the token stands for: a changed room, text or file needs a new yes."""
     files = [[path, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] for path in file_paths]
-    return [room_name, text, files]
+    return [room_name, room_key, text, files]
 
 
-def request_confirmation(room_name: str, text: str | None, file_paths: list[str]) -> CommandResult:
+def request_confirmation(
+    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, room: dict | None
+) -> CommandResult:
     """Nothing is sent: answer with what would be, and the token that sends it."""
-    token = issue_token(PURPOSE, _shown(room_name, text, file_paths))
+    token = issue_token(PURPOSE, _shown(room_name, text, file_paths, room_key))
     return CommandResult(
         is_ok=False,
         code="confirmation_required",
         summary="Nothing was sent: the user has to confirm the room and the content first",
         data={
             "chat": room_name,
+            # kind, member count and last message: how the user tells rooms of one title apart
+            "room": room,
             "text": text,
             "files": file_paths,
             "confirm_token": token,
             "expires_in_seconds": CONFIRMATION_LIFETIME_SECONDS,
         },
         next_steps=[
-            "Show the user the room and the content, and wait for their yes",
+            "Show the user the room (with its kind, member count and last message) and the content; wait for their yes",
             f"Then run the same send command with --confirm {token}",
         ],
         hints=[
@@ -40,9 +44,11 @@ def request_confirmation(room_name: str, text: str | None, file_paths: list[str]
     )
 
 
-def consume_confirmation(token: str, room_name: str, text: str | None, file_paths: list[str]) -> None:
+def consume_confirmation(
+    token: str, room_name: str, text: str | None, file_paths: list[str], room_key: int | None
+) -> None:
     """Accept a token once, for the same room and content, or raise."""
-    if not claim_token(PURPOSE, token, _shown(room_name, text, file_paths)):
+    if not claim_token(PURPOSE, token, _shown(room_name, text, file_paths, room_key)):
         raise ProKaTalkError(
             "confirmation_invalid",
             "The confirmation is unknown, used, expired or for something else; nothing was sent",

@@ -7,7 +7,7 @@ import pytest
 
 from pro_katalk.cli.main import main
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room
-from pro_katalk.services import login, message_sending
+from pro_katalk.services import chat_selection, login, message_sending
 
 
 class RecordingScreen:
@@ -47,6 +47,8 @@ def send(monkeypatch, capsys, tmp_path):
 
     def run(screen, *arguments):
         monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
+        # never read this computer's real chats
+        monkeypatch.setattr(chat_selection, "load_room_directory", lambda: None)
         main(["send", *arguments])
         return json.loads(capsys.readouterr().out)
 

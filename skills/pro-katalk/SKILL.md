@@ -42,7 +42,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 | Check the room without sending | add `--dry-run` |
 | Send after the user said yes | the same command plus `--confirm <token>` |
 | Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
-| Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias remove "<alias>"` |
+| Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias add "<alias>" --me` (the user's own chat), `alias remove "<alias>"` |
 | Find a room, with its kind | `pro-katalk rooms "<part>"` (no part: newest 50, `--all` for every name); first time or after changes: `rooms --refresh` (about a minute) |
 | Read and search (needs Full Disk Access) | `pro-katalk chats`, `read "<chat>"`, `search "<text>"` |
 | Answer a question about a chat | see **Which command answers** |
@@ -79,7 +79,7 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 
 `send` does not send at first: it answers `confirmation_required` with `data.chat`, `data.text`, `data.files` and `data.confirm_token`.
 
-1. Show the user the room name and the content exactly as returned, and ask.
+1. Show the user the room name (with `data.room`: kind, members, last message, when present) and the content exactly as returned, and ask.
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
 
 ## Named rooms
@@ -159,7 +159,8 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 
 | `code` | What you do |
 |---|---|
-| `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Never pick for the user |
+| `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Two rooms with one title cannot be told apart: the user renames one (or uses `--me` for their own chat). Never pick for the user |
+| `chat_search_not_filtered` | Nothing was sent: run again with the Mac left alone |
 | `screen_locked` | Nothing can be typed on a locked screen and there is no override: only the person at the computer can unlock it. Reading from the database (`read`, `search`, `chats`) still works on macOS |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |

@@ -13,35 +13,42 @@ def _stored_name(entries: dict, alias: str) -> str | None:
     return next((name for name in entries if reduce_to_alias_key(name) == key), None)
 
 
+def _is_same_target(entry: dict, title: str, is_self_chat: bool) -> bool:
+    if is_self_chat or entry.get("is_self_chat"):
+        return bool(entry.get("is_self_chat")) == is_self_chat
+    return is_same_room_name(entry["title"], title)
+
+
 def _check_alias_loosening(
-    entries: dict, stored_name: str | None, alias: str, title: str,
+    entries: dict, stored_name: str | None, alias: str, title: str, is_self_chat: bool,
     should_always_confirm: bool, is_confirmation_required: bool, confirm_token: str | None,
 ) -> CommandResult | None:
     """A flag may be lost (replace, second name) and an unflagged name makes a room send without asking"""
     stops_asking = []
     for name, entry in entries.items():
-        is_same_room = is_same_room_name(entry["title"], title)
+        is_same_room = _is_same_target(entry, title, is_self_chat)
         is_replaced = name == stored_name and not (should_always_confirm and is_same_room)
         if entry.get("should_always_confirm") and (is_replaced or (is_same_room and not should_always_confirm)):
             stops_asking.append(name)
     is_already_unasked = any(
-        not entry.get("should_always_confirm") and is_same_room_name(entry["title"], title) for entry in entries.values()
+        not entry.get("should_always_confirm") and _is_same_target(entry, title, is_self_chat) for entry in entries.values()
     )
     starts_unasked = not should_always_confirm and is_confirmation_required and not is_already_unasked
     if not stops_asking and not starts_unasked:
         return None
     change = {
         "setting": "send.room_aliases", "stops_always_asking": stops_asking, "new_alias": alias,
-        "room_title": title, "sends_without_asking": starts_unasked,
+        "room_title": "(your own chat)" if is_self_chat else title, "sends_without_asking": starts_unasked,
     }
     return check_loosening(change, confirm_token)
 
 
 def add_room_alias(
-    alias: str, title: str, should_always_confirm: bool, should_replace: bool, confirm_token: str | None = None
+    alias: str, title: str, should_always_confirm: bool, should_replace: bool, confirm_token: str | None = None,
+    is_self_chat: bool = False,
 ) -> CommandResult:
-    if not reduce_to_alias_key(alias) or not title:
-        raise ProKaTalkError("alias_incomplete", "Give both the alias and the room title", ["pro-katalk alias --help"])
+    if not reduce_to_alias_key(alias) or bool(title) == is_self_chat:
+        raise ProKaTalkError("alias_incomplete", "Give the alias and either the room title or --me", ["pro-katalk alias --help"])
     preferences = load_send_preferences()  # a broken file stops here instead of being rewritten
     config = read_config()
     entries = config.setdefault("send", {}).setdefault("room_aliases", {})
@@ -51,22 +58,24 @@ def add_room_alias(
             "alias_exists",
             "This alias already points to a room; nothing was changed",
             ["Show the user both titles; add --replace only if they want it changed"],
-            data={"alias": stored_name, "title": entries[stored_name]["title"]},
+            data={"alias": stored_name, "title": entries[stored_name].get("title", "(your own chat)")},
         )
     refusal = _check_alias_loosening(
-        entries, stored_name, alias, title, should_always_confirm, preferences.requires_confirmation, confirm_token
+        entries, stored_name, alias, title, is_self_chat, should_always_confirm, preferences.requires_confirmation,
+        confirm_token,
     )
     if refusal is not None:
         return refusal
     if stored_name is not None:
         del entries[stored_name]
-    entries[alias] = {"title": title, "should_always_confirm": should_always_confirm}
+    target = {"is_self_chat": True} if is_self_chat else {"title": title}
+    entries[alias] = {**target, "should_always_confirm": should_always_confirm}
     write_config(config)
     return CommandResult(
         is_ok=True,
         code="alias_saved",
         summary="The alias was saved",
-        data={"alias": alias, "title": title, "should_always_confirm": should_always_confirm},
+        data={"alias": alias, **target, "should_always_confirm": should_always_confirm},
         hints=["Sends by this alias skip the confirmation unless the room is always-confirm"],
     )
 
@@ -81,7 +90,7 @@ def remove_room_alias(alias: str, confirm_token: str | None = None) -> CommandRe
     if entries[stored_name].get("should_always_confirm"):
         change = {
             "setting": "send.room_aliases", "stops_always_asking": [stored_name],
-            "room_title": entries[stored_name]["title"],
+            "room_title": entries[stored_name].get("title", "(your own chat)"),
         }
         refusal = check_loosening(change, confirm_token)
         if refusal is not None:

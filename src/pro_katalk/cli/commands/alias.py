@@ -10,6 +10,7 @@ def _add_arguments(parser) -> None:
     parser.add_argument("action", choices=["add", "list", "remove"])
     parser.add_argument("alias", nargs="?", help="what the user calls the room")
     parser.add_argument("title", nargs="?", help="exact room title (add only)")
+    parser.add_argument("--me", action="store_true", help="the alias means your own chat (add only, no title)")
     parser.add_argument("--always-confirm", action="store_true", help="ask before every send to this room")
     parser.add_argument("--replace", action="store_true", help="point an existing alias to another room")
     parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to dropping an always-confirm flag")
@@ -22,7 +23,9 @@ def _run(arguments) -> CommandResult:
         raise ProKaTalkError("alias_incomplete", "Give the alias", ["pro-katalk alias --help"])
     if arguments.action == "remove":
         return remove_room_alias(arguments.alias, arguments.confirm)
-    return add_room_alias(arguments.alias, arguments.title or "", arguments.always_confirm, arguments.replace, arguments.confirm)
+    return add_room_alias(
+        arguments.alias, arguments.title or "", arguments.always_confirm, arguments.replace, arguments.confirm, arguments.me
+    )
 
 
 COMMAND = CommandSpec(

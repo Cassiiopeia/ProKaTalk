@@ -19,13 +19,14 @@ class ChatPreferences:
 
 # KakaoTalk help for PC: "개당 최대 300MB" per file (https://cs.kakao.com/helps_html/1073209399?locale=ko)
 DEFAULT_MAXIMUM_FILE_MEGABYTES = 300
-ROOM_ALIAS_KEYS = {"title", "should_always_confirm"}
+ROOM_ALIAS_KEYS = {"title", "is_self_chat", "should_always_confirm"}
 
 
 @dataclass(frozen=True)
 class RoomAlias:
-    title: str  # the room's exact title, emoji and styled letters included
+    title: str  # the room's exact title, emoji and styled letters included; "" for the self chat
     should_always_confirm: bool = False
+    is_self_chat: bool = False  # found by the self chat badge, so a shared title does not matter
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,9 @@ class SendPreferences:
     def should_always_confirm_room(self, title: str) -> bool:
         """A second name for a room must not get around the first one's always-confirm"""
         return any(alias.should_always_confirm and is_same_room_name(alias.title, title) for alias in self.room_aliases.values())
+
+    def should_always_confirm_self(self) -> bool:
+        return any(alias.should_always_confirm and alias.is_self_chat for alias in self.room_aliases.values())
 
 
 def load_chat_preferences() -> ChatPreferences:
@@ -107,9 +111,11 @@ def _parse_room_aliases(entries) -> dict[str, RoomAlias]:
     for name, entry in entries.items():
         if not isinstance(entry, dict) or not set(entry) <= ROOM_ALIAS_KEYS:
             raise invalid_config()
-        title, should_always_confirm = entry.get("title"), entry.get("should_always_confirm", False)
+        title, should_always_confirm = entry.get("title", ""), entry.get("should_always_confirm", False)
+        is_self_chat = entry.get("is_self_chat", False)
         key = reduce_to_alias_key(name)
-        if not key or key in aliases or not isinstance(title, str) or not title or not isinstance(should_always_confirm, bool):
+        is_valid_target = isinstance(title, str) and isinstance(is_self_chat, bool) and bool(title) != is_self_chat
+        if not key or key in aliases or not is_valid_target or not isinstance(should_always_confirm, bool):
             raise invalid_config()
-        aliases[key] = RoomAlias(title, should_always_confirm)
+        aliases[key] = RoomAlias(title, should_always_confirm, is_self_chat)
     return aliases

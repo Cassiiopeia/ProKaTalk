@@ -1,0 +1,161 @@
+"""Which one room a send means: a title, a registered alias or the chat with yourself, or nothing at all."""
+
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_comparison_key, reduce_to_letters
+from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
+from pro_katalk.services.chat_preferences import RoomAlias, SendPreferences
+from pro_katalk.services.room_cache import load_cached_room_names
+from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, load_room_directory
+
+CANDIDATE_LIMIT = 5
+# Shortest search that still narrows the list when the typed name finds nothing
+FALLBACK_QUERY_LENGTH = 2
+
+
+@dataclass(frozen=True)
+class PickedRoom:
+    row: ChatRow
+    identity: RoomIdentity | None  # None when the database cannot tell which room this is
+    alias: RoomAlias | None
+    should_always_confirm: bool
+
+
+def _find_rows(screen: ChatScreen, chat_name: str) -> list[ChatRow]:
+    """Rows to choose from: the search hits, or a shorter search when none has the same letters."""
+    letters = reduce_to_letters(chat_name)
+    rows = screen.search_chat_rows(chat_name)
+    has_matching_name = any(is_same_room_name(chat_name, row.name) for row in rows)
+    if not has_matching_name and len(letters) >= FALLBACK_QUERY_LENGTH:
+        # KakaoTalk search is literal: a missing space or an extra mark finds nothing
+        rows = screen.search_chat_rows(letters[:FALLBACK_QUERY_LENGTH])
+    return rows
+
+
+def _find_matching_names(rows: list[ChatRow], chat_name: str) -> list[str]:
+    """Every name with the same comparison key, on screen or cached: the screen search cannot find styled letters."""
+    screen_names = [row.name for row in rows if is_same_room_name(chat_name, row.name)]
+    cached_names = [name for name in load_cached_room_names() if is_same_room_name(chat_name, name)]
+    # The same room is in both lists; two rooms sharing one name show up twice within a list
+    return screen_names + [name for name in cached_names if name not in screen_names]
+
+
+def _match_rows(screen: ChatScreen, chat_name: str, rows: list[ChatRow]) -> tuple[list[ChatRow], list[str]]:
+    """Exact names first, else the one name with the same letters. Returns matched rows and ambiguous names.
+
+    Without the full room list only exact names count: a room that is not open could be the one meant.
+    """
+    exact_rows = [row for row in rows if row.name == chat_name]
+    if exact_rows:
+        return exact_rows, [row.name for row in exact_rows]
+    if not screen.can_list_unopened_rooms:
+        return [], []
+    names = _find_matching_names(rows, chat_name)
+    if len(names) != 1:
+        return [], names
+    matched_rows = [row for row in rows if row.name == names[0]]
+    # Search again with the real spelling when only the cache knew it
+    matched_rows = matched_rows or [row for row in screen.search_chat_rows(names[0]) if row.name == names[0]]
+    return matched_rows, [row.name for row in matched_rows]
+
+
+def _closest_names(names: list[str], chat_name: str) -> list[str]:
+    key = reduce_to_comparison_key(chat_name)
+
+    def closeness(name: str) -> float:
+        return SequenceMatcher(None, key, reduce_to_comparison_key(name)).ratio()
+
+    return sorted(set(names), key=closeness, reverse=True)[:CANDIDATE_LIMIT]
+
+
+def _pick_titled_chat(screen: ChatScreen, chat_name: str, preferences: SendPreferences) -> ChatRow:
+    rows = _find_rows(screen, chat_name)
+    matched_rows, matched_names = _match_rows(screen, chat_name, rows)
+    if len(matched_rows) == 1:
+        return matched_rows[0]
+    if len(matched_names) > 1:
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            f"{len(matched_names)} chats match this name; nothing was sent",
+            ["Ask the user which one, then send with the exact name"],
+            data={"candidates": matched_names},
+        )
+    cached_names = load_cached_room_names()
+    raise ProKaTalkError(
+        "chat_not_found",
+        "No chat has this name; nothing was sent",
+        ["Ask the user which candidate they mean, then send with that name"]
+        + ([] if cached_names else [screen.missing_room_next_step]),
+        data={"candidates": _closest_names(cached_names or [row.name for row in rows], chat_name)},
+    )
+
+
+def _pick_aliased_chat(screen: ChatScreen, chat_name: str, alias: RoomAlias) -> ChatRow:
+    """The one room with exactly the alias's title, and no other room that is called like the alias itself."""
+    rival_names = [name for name in _find_matching_names(screen.search_chat_rows(chat_name), chat_name) if name != alias.title]
+    # Searched last: a searching screen can only open rows of its latest search
+    rows = [row for row in _find_rows(screen, alias.title) if row.name == alias.title]
+    if len(rows) > 1 or (rows and rival_names):
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            "More than one room could be meant; nothing was sent",
+            ["Ask the user which one. If another room is called like this alias, rename the alias"],
+            data={"candidates": [row.name for row in rows] + rival_names},
+        )
+    if not rows:
+        raise ProKaTalkError(
+            "chat_not_found",
+            "No room has the title saved for this alias; nothing was sent",
+            [screen.missing_room_next_step, "If the room was renamed: ask the user, then pro-katalk alias add --replace"],
+            data={"alias": chat_name, "title": alias.title},
+        )
+    return rows[0]
+
+
+def _refuse_shared_title(directory: RoomDirectory, names: list[str]) -> RoomIdentity | None:
+    """The screen can show one of two rooms of one title: the database counts them all"""
+    rooms = {room.chat_id: room for name in names for room in directory.find_named(name)}
+    if len(rooms) > 1:
+        next_steps = ["Ask the user which room they mean; rooms with one title cannot be told apart on screen"]
+        if any(room.kind == "self" for room in rooms.values()):
+            next_steps.append("For the chat with yourself: pro-katalk send --me, or an alias added with --me")
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            f"{len(rooms)} chats have this title; nothing was sent",
+            next_steps,
+            data={"candidates": [{"name": room.name, **room.to_shown_dict()} for room in rooms.values()]},
+        )
+    return next(iter(rooms.values()), None)
+
+
+def _pick_self_chat(screen: ChatScreen, preferences: SendPreferences) -> ChatRow:
+    row = screen.find_self_chat_row(preferences.self_chat_name)
+    if row is None:
+        next_step = "Pin it, then run again" if screen.can_list_unopened_rooms else screen.missing_room_next_step
+        raise ProKaTalkError("self_chat_not_found", "The self chat was not found; nothing was sent", [next_step])
+    return row
+
+
+def pick_room(screen: ChatScreen, chat_name: str | None, preferences: SendPreferences) -> PickedRoom:
+    """Self chat (None or a self alias) > alias > title; a title shared by two rooms is refused"""
+    alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
+    directory = load_room_directory()
+    if chat_name is None or (alias and alias.is_self_chat):
+        row = _pick_self_chat(screen, preferences)
+        identity = directory.find_self() if directory else None
+    else:
+        if directory:
+            # Before anything moves on screen: the database already knows a shared title
+            _refuse_shared_title(directory, [alias.title if alias else chat_name])
+        row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_titled_chat(screen, chat_name, preferences)
+        names = [row.name, *([alias.title] if alias else [chat_name])]
+        identity = _refuse_shared_title(directory, names) if directory else None
+    if chat_name is None or (alias and alias.is_self_chat):
+        should_always_confirm = preferences.should_always_confirm_self()
+        if chat_name is None:
+            should_always_confirm = should_always_confirm or preferences.should_always_confirm_room(row.name)
+    else:
+        should_always_confirm = preferences.should_always_confirm_room(row.name)
+    return PickedRoom(row, identity, alias, should_always_confirm)

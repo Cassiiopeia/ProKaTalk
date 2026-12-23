@@ -1,6 +1,6 @@
 # ProKaTalk
 
-> CLI and agent skill to read and send in the KakaoTalk desktop app on macOS and Windows (search and export: macOS only). Every command prints one JSON object (ok, code, summary, data, next, hints). Install the skill with `npx skills add Cassiiopeia/ProKaTalk`.
+> ProKaTalk (Korean: 프로카톡): CLI and agent skill to read and send in the KakaoTalk desktop app on macOS and Windows (search and export: macOS only). Every command prints one JSON object (ok, code, summary, data, next, hints). Install the skill with `npx skills add Cassiiopeia/ProKaTalk`.
 
 Ask the tool instead of reading docs: `pro-katalk doctor` checks this computer read-only and says what to run next. `pro-katalk --help` lists commands.
 

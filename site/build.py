@@ -18,6 +18,9 @@ SITE = Path(__file__).resolve().parent
 ASSETS = SITE.parent / "assets"
 PICTURES = ("demo.gif", "demo.png", "social-preview.png")
 PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
+SITE_URL = "https://cassiiopeia.github.io/ProKaTalk/"
+# index.html is served at the folder URL, so that is its canonical address
+PAGE_URLS = {ENGLISH: SITE_URL, KOREAN: SITE_URL + "ko.html"}
 # What a visitor asks about first; every other feature with a command is in the folded table.
 MAIN_FEATURES = ("read_messages", "send", "attachments", "room_media", "auto_login")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
@@ -105,6 +108,7 @@ def render(language: str) -> str:
     texts["features_more"] = feature_rows(others, language, texts["features_heading"])
     texts["agent_installs"] = agent_installs(texts)
     texts["lang"] = language
+    texts["page_url"] = PAGE_URLS[language]
 
     def fill(match: re.Match) -> str:
         kind, key = match.groups()
@@ -120,6 +124,19 @@ def render(language: str) -> str:
     return page
 
 
+def sitemap() -> str:
+    """Both language pages, each naming the other, so a search engine can find them without a link."""
+    alternates = "".join(
+        f'<xhtml:link rel="alternate" hreflang="{language}" href="{url}"/>' for language, url in PAGE_URLS.items()
+    )
+    urls = "".join(f"<url><loc>{url}</loc>{alternates}</url>\n" for url in PAGE_URLS.values())
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+        f"{urls}</urlset>\n"
+    )
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -132,6 +149,7 @@ def main() -> None:
     shutil.copytree(SITE / "images", output / "images", dirs_exist_ok=True)
     for picture in PICTURES:
         shutil.copy2(ASSETS / picture, output / "assets")
+    (output / "sitemap.xml").write_text(sitemap(), encoding="utf-8", newline="\n")
     (output / ".nojekyll").write_text("", encoding="utf-8")
 
 

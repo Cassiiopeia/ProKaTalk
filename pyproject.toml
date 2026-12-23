@@ -5,11 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "pro-katalk"
 version = "0.24.2"
-description = "Agent-friendly CLI to read and send in the KakaoTalk desktop app (macOS and Windows)"
+description = "Agent-friendly CLI to read and send in the KakaoTalk desktop app (macOS and Windows). 프로카톡: 카카오톡 · 카톡 스킬"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-keywords = ["kakaotalk", "cli", "agent", "agent-skills", "automation", "accessibility"]
+keywords = ["kakaotalk", "cli", "agent", "agent-skills", "automation", "accessibility", "kakaotalk-cli", "kakaotalk-skill", "kakao", "프로카톡", "카카오톡", "카톡"]
 classifiers = [
   "Environment :: Console",
   "License :: OSI Approved :: MIT License",

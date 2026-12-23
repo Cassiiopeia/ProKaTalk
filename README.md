@@ -82,7 +82,7 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 | `init`: Create ~/.pro-katalk, then check this computer | works | works |
 | `doctor`: Check what is missing on this computer | works | works |
 | `features`: List every feature and how far each OS has got | works | works |
-| `recover-account`: Find and save the Kakao user id so chats can be read without login | not yet run | planned |
+| `recover-account`: Find and save the Kakao user id so chats can be read without login | works | planned |
 | `read`: Read a chat's messages, older ones included | works | works |
 | `chats`: List chats, search, open chats | works | planned |
 | `notices`, `posts`: Room notices, Talk board posts and polls | works | planned |
@@ -93,7 +93,7 @@ The tests run in CI on macOS, Windows and Linux (Python 3.10 and 3.13). Real Kak
 | `chats`: Chat aliases, name cache and exclude list | works | planned |
 | `send`: Send text and files to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
-| `config`: Change settings by asking, without editing files | not yet run | works |
+| `config`: Change settings by asking, without editing files | works | works |
 | `view`: Open a room and take pictures of its window | planned | works |
 | `media`: Download a room's photos, videos and files | planned | works |
 | `rooms`: Cached room names from the app screen | works | planned |

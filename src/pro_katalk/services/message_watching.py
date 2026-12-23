@@ -4,14 +4,14 @@ import os
 import time
 from dataclasses import dataclass
 
-from pro_katalk.core.chat_models import SYSTEM_EVENT_TYPE
+from pro_katalk.core.chat_models import SYSTEM_EVENT_TYPE, cut_long_text
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, find_self_chat_id, resolve_chat_id
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
 from pro_katalk.services.room_filters import list_quiet_chat_ids, list_room_positions
-from pro_katalk.services.watch_state import WatchState, load_watch_state, save_watch_state
+from pro_katalk.services.watch_state import ALL_ROOMS_WAIT, WatchState, load_watch_state, save_watch_state
 
 FILE_CHECK_SECONDS = 1.0
 # A burst is returned once: wait for this long without another message, but never past the longest wait
@@ -21,8 +21,10 @@ BURST_LONGEST_SECONDS = 6.0
 SIGN_IN_CHECK_SECONDS = 60.0
 # One odd reading of the app must not end a long wait: the warning has to come back this much later
 SIGN_IN_RECHECK_SECONDS = 10.0
-# More than this per room is left for the next run, which returns at once
+# More than this is left for the next run, which returns at once. One answer stays readable whatever arrived
 MESSAGES_PER_ROOM_LIMIT = 50
+MESSAGES_PER_ANSWER_LIMIT = 100
+MESSAGE_TEXT_LIMIT = 200
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,15 @@ class WatchRequest:
     timeout_seconds: float = 30 * 60
     should_include_own: bool = False
     should_include_muted_and_channels: bool = False
+
+
+@dataclass(frozen=True)
+class WatchOutcome:
+    rooms: list[dict]  # empty when nothing is reported
+    remaining_rooms: int = 0  # rooms and messages left for the next run
+    remaining_messages: int = 0
+    missed_rooms: int = 0  # arrived while no run was waiting; counted, not shown
+    missed_messages: int = 0
 
 
 @dataclass(frozen=True)
@@ -73,18 +84,46 @@ class MessageWatch:
             )
         return row[0]
 
-    def start(self) -> None:
-        """Remember where each watched room is now, so a restart misses nothing that came after"""
+    def _waits(self) -> list[str]:
+        if self.request.reply_to_selector:
+            return []
+        return [str(chat_id) for chat_id in self.named_chat_ids] or [ALL_ROOMS_WAIT]
+
+    def start(self) -> WatchOutcome | None:
+        """Remember where each watched room is now. After a long break: move to now and count what came between"""
         positions = list_room_positions(self.database)
+        now = time.time()
+        missed = None
         if not self.named_chat_ids:
+            newest = max((log_id for _, log_id in positions), default=0)
             if self.state.all_rooms_start_log_id is None:
-                self.state.all_rooms_start_log_id = max((log_id for _, log_id in positions), default=0)
+                self.state.all_rooms_start_log_id = newest
+            elif not self.state.is_resumable(ALL_ROOMS_WAIT, now):
+                missed = self._count_missed(self._watched_rooms())
+                self.state.all_rooms_start_log_id = newest
         else:
+            # A reply is waited for however long the break was: it starts after the user's own last message
+            stale_chat_ids = set() if self.request.reply_to_selector else {
+                chat_id for chat_id in self.named_chat_ids
+                if chat_id in self.state.reported_log_id_by_chat_id and not self.state.is_resumable(str(chat_id), now)
+            }
+            if stale_chat_ids:
+                missed = self._count_missed([room for room in self._watched_rooms() if room.chat_id in stale_chat_ids])
             for chat_id, newest_log_id in positions:
-                if chat_id in self.named_chat_ids and chat_id not in self.state.reported_log_id_by_chat_id:
-                    # Waiting for a reply starts right after the user's own last message
+                if chat_id in stale_chat_ids:
+                    self.state.mark_reported(chat_id, newest_log_id)
+                elif chat_id in self.named_chat_ids and chat_id not in self.state.reported_log_id_by_chat_id:
                     self.state.mark_reported(chat_id, self.reply_after_log_id or newest_log_id)
+        self.save_alive()
+        return missed
+
+    def save_alive(self) -> None:
+        self.state.mark_alive(self._waits(), time.time())
         save_watch_state(self.state)
+
+    def _count_missed(self, rooms: list["WatchedRoom"]) -> WatchOutcome | None:
+        counts = [count for count in (self._count_messages(room) for room in rooms) if count]
+        return WatchOutcome([], missed_rooms=len(counts), missed_messages=sum(counts)) if counts else None
 
     def _watched_rooms(self) -> list[WatchedRoom]:
         """Rooms holding something newer than what was reported"""
@@ -107,35 +146,51 @@ class MessageWatch:
                 rooms.append(WatchedRoom(chat_id, newest_log_id, after_log_id, should_include_own))
         return rooms
 
+    def _message_condition(self, room: WatchedRoom) -> tuple[str, list]:
+        condition = "m.chatId = ? AND m.logId > ? AND m.type != ?"
+        parameters = [room.chat_id, room.after_log_id, SYSTEM_EVENT_TYPE]
+        if not room.should_include_own:
+            condition += " AND m.authorId != ?"
+            parameters.append(self.database.own_user_id)
+        return condition, parameters
+
+    def _count_messages(self, room: WatchedRoom) -> int:
+        condition, parameters = self._message_condition(room)
+        return self.database.connection.execute(
+            f"SELECT count(*) FROM NTChatMessage m WHERE {condition}", parameters
+        ).fetchone()[0]
+
     def find_new_messages(self) -> list[tuple[int, list[tuple]]]:
-        """(chat id, rows oldest first) for each room with something to report"""
+        """(chat id, rows oldest first), newest rooms first, within the limit of one answer"""
         found = []
-        for room in self._watched_rooms():
-            condition = "m.chatId = ? AND m.logId > ? AND m.type != ?"
-            parameters = [room.chat_id, room.after_log_id, SYSTEM_EVENT_TYPE]
-            if not room.should_include_own:
-                condition += " AND m.authorId != ?"
-                parameters.append(self.database.own_user_id)
+        room_left = MESSAGES_PER_ANSWER_LIMIT
+        for room in sorted(self._watched_rooms(), key=lambda room: room.newest_log_id, reverse=True):
+            if room_left <= 0:
+                break
+            condition, parameters = self._message_condition(room)
             rows = self.database.connection.execute(
-                f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.logId LIMIT ?", (*parameters, MESSAGES_PER_ROOM_LIMIT)
+                f"{MESSAGE_SQL} WHERE {condition} ORDER BY m.logId LIMIT ?",
+                (*parameters, min(MESSAGES_PER_ROOM_LIMIT, room_left)),
             ).fetchall()
             if rows:
                 found.append((room.chat_id, rows))
+                room_left -= len(rows)
         return found
 
-    def report(self, found: list[tuple[int, list[tuple]]]) -> list[dict]:
+    def report(self, found: list[tuple[int, list[tuple]]]) -> WatchOutcome:
         directory = ChatDirectory(self.database)
         rooms = []
         for chat_id, rows in found:
             self.state.mark_reported(chat_id, rows[-1][1])
+            messages = [_to_chat_message(row, self.database.own_user_id).to_json_dict() for row in rows]
             rooms.append({
                 "chat_id": chat_id,
                 "chat": directory.room_name(chat_id),
-                "messages": [_to_chat_message(row, self.database.own_user_id).to_json_dict() for row in rows],
-                "has_more": len(rows) == MESSAGES_PER_ROOM_LIMIT,
+                "messages": [cut_long_text(message, MESSAGE_TEXT_LIMIT) for message in messages],
             })
-        save_watch_state(self.state)
-        return rooms
+        remaining = [count for count in (self._count_messages(room) for room in self._watched_rooms()) if count]
+        self.save_alive()
+        return WatchOutcome(rooms, remaining_rooms=len(remaining), remaining_messages=sum(remaining))
 
 
 def _file_signature(paths) -> tuple:
@@ -171,11 +226,13 @@ def _collect_burst(watch: MessageWatch, found: list) -> list:
             found, count, changed_at = latest, latest_count, time.monotonic()
 
 
-def watch_for_messages(request: WatchRequest) -> list[dict] | None:
-    """New messages grouped by room, or None when the time ran out"""
+def watch_for_messages(request: WatchRequest) -> WatchOutcome | None:
+    """What arrived (or was missed during a break), or None when the time ran out"""
     database = open_database()
     watch = MessageWatch(request, database, load_watch_state())
-    watch.start()
+    missed = watch.start()
+    if missed:
+        return missed
     deadline = time.monotonic() + request.timeout_seconds
     next_sign_in_check_at = time.monotonic()
     was_stale = False
@@ -196,7 +253,9 @@ def watch_for_messages(request: WatchRequest) -> list[dict] | None:
                     "not_receiving", freshness["warning"], [SIGN_IN_NEXT_STEP], data={"freshness": freshness}
                 )
             was_stale = freshness is not None
+            watch.save_alive()
             next_sign_in_check_at = now + (SIGN_IN_RECHECK_SECONDS if was_stale else SIGN_IN_CHECK_SECONDS)
         if now >= deadline:
+            watch.save_alive()
             return None
         time.sleep(min(FILE_CHECK_SECONDS, max(deadline - now, 0)))

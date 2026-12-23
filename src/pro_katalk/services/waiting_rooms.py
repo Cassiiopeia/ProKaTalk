@@ -2,7 +2,7 @@
 
 import time
 
-from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, SYSTEM_EVENT_TYPE
+from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, SYSTEM_EVENT_TYPE, cut_long_text
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import (
     CHAT_SUMMARY_SQL,
@@ -17,6 +17,8 @@ from pro_katalk.services.room_filters import list_quiet_chat_ids
 DEFAULT_WAITING_DAYS = 7
 DEFAULT_WAITING_LIMIT = 15
 SECONDS_PER_DAY = 24 * 60 * 60
+# Enough to see what is being asked; read shows the whole message
+LAST_TEXT_LIMIT = 200
 
 
 def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
@@ -48,7 +50,7 @@ def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
         if not message.is_own_message and _to_chat_summary(row, database).kind != CHAT_KIND_DIRECT:
             if not _has_own_message_since(database, chat_id, since):
                 continue
-        target.append({"chat_id": chat_id, "chat": directory.room_name(chat_id), "last": message.to_json_dict()})
+        target.append({"chat_id": chat_id, "chat": directory.room_name(chat_id), "last": cut_long_text(message.to_json_dict(), LAST_TEXT_LIMIT)})
     return awaiting_them, awaiting_me
 
 

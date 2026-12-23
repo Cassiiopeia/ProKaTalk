@@ -48,6 +48,14 @@ MESSAGE_TYPE_LABELS = {
 TEXT_MESSAGE_TYPES = (1, 26)
 
 
+def cut_long_text(message_fields: dict, maximum_characters: int) -> dict:
+    """The same message with a long text cut and marked; read shows it whole"""
+    text = message_fields["text"]
+    if len(text) <= maximum_characters:
+        return message_fields
+    return {**message_fields, "text": f"{text[:maximum_characters]}… (cut)"}
+
+
 def is_deleted_type(type_code: int) -> bool:
     return type_code >= DELETED_TYPE_FLAG
 

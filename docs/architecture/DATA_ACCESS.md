@@ -46,7 +46,7 @@ Room names are chosen in this order: own title, open chat link name, the other p
 
 ## Waiting for new messages
 
-`watch` polls the size and change time of the database file and its `-wal` file once a second and runs a query only when they changed. It keeps the newest reported message number of each room in `work/watch/reported.json`; no content is stored. `waiting` reads the last message of each recently active room.
+`watch` polls the size and change time of the database file and its `-wal` file once a second and runs a query only when they changed. It keeps the newest reported message number of each room in `work/watch/reported.json`; no content is stored. A run started within 15 minutes of the last one continues from that position; later it starts from now and answers `missed_while_away` with counts only. One answer holds at most 100 messages (50 per room, texts cut at 200 characters). `waiting` reads the last message of each recently active room.
 
 **No read receipts.** `NTChatRoom.watermarkKeys` / `watermarkValues` look like each member's read position, but on the Mac checked (KakaoTalk 26.10.0) they exist for 127 of 878 rooms and, in direct chats, cover a message the other person had already answered only about two times in three. ProKaTalk therefore says "answered" or "not answered yet" and never "read".
 

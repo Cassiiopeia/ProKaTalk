@@ -36,7 +36,7 @@ def _temporary_files(folder: Path) -> list[Path]:
     return [path for path in folder.glob("*") if path.is_file()] if folder.is_dir() else []
 
 
-def _prepare_folder() -> Path:
+def prepare_temporary_folder() -> Path:
     """Leftovers of an earlier reading do not stay around."""
     folder = resolve_temporary_folder()
     folder.mkdir(parents=True, exist_ok=True)
@@ -68,7 +68,7 @@ def _is_between(message: ExportedMessage, since: datetime | None, until: datetim
 def read_history(room_name: str, limit: int, since: str | None, until: str | None = None) -> CommandResult:
     title = _resolve_title(room_name)
     since_time, until_time = parse_time_range(since, until)
-    export_path = _prepare_folder() / f"history-{time.time_ns()}.txt"
+    export_path = prepare_temporary_folder() / f"history-{time.time_ns()}.txt"
     try:
         with hold_screen_lock(), select_room_archive_provider().connect() as archive:
             archive.open_room(title)
@@ -99,7 +99,7 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
     started = time.monotonic()
     title = _resolve_title(room_name)
     since_time, until_time = parse_time_range(since, until)
-    folder = _prepare_folder()
+    folder = prepare_temporary_folder()
     sheet_path = folder / f"media-sheet-{time.time_ns()}.png"
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         newer_count, wanted = _locate_range(archive, title, folder, since_time, until_time)
@@ -164,7 +164,7 @@ def save_media_range(
     started = time.monotonic()
     title = _resolve_title(room_name)
     since_time, until_time = parse_time_range(since, until)
-    temporary_folder = _prepare_folder()
+    temporary_folder = prepare_temporary_folder()
     folder = Path(destination_folder).expanduser().resolve() if destination_folder else temporary_folder
     folder.mkdir(parents=True, exist_ok=True)
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
@@ -220,7 +220,7 @@ def _select_drawer_items(
 
 def view_room(room_name: str, pages: int) -> CommandResult:
     title = _resolve_title(room_name)
-    folder = _prepare_folder()
+    folder = prepare_temporary_folder()
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         paths = archive.capture_chat(title, max(pages, 1), folder)
@@ -236,7 +236,7 @@ def view_room(room_name: str, pages: int) -> CommandResult:
 
 def list_media(room_name: str, tab: str, page: int) -> CommandResult:
     title = _resolve_title(room_name)
-    folder = _prepare_folder()
+    folder = prepare_temporary_folder()
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)
         path = archive.capture_media(title, tab, max(page, 1), folder)
@@ -255,7 +255,7 @@ def list_media(room_name: str, tab: str, page: int) -> CommandResult:
 
 def save_media(room_name: str, tab: str, page: int, x: int, y: int, destination_folder: str | None) -> CommandResult:
     title = _resolve_title(room_name)
-    folder = Path(destination_folder).expanduser().resolve() if destination_folder else _prepare_folder()
+    folder = Path(destination_folder).expanduser().resolve() if destination_folder else prepare_temporary_folder()
     folder.mkdir(parents=True, exist_ok=True)
     with hold_screen_lock(), select_room_archive_provider().connect() as archive:
         archive.open_room(title)

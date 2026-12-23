@@ -47,7 +47,7 @@ def list_links(chat_selector: str | None, limit: int, since: str | None, until: 
     return links
 
 
-def _mentions_user(attachment_text: str | None, user_id: int) -> bool:
+def mentions_user(attachment_text: str | None, user_id: int) -> bool:
     try:
         mentions = json.loads(attachment_text or "")["mentions"]
         return any(mention.get("user_id") == user_id for mention in mentions)
@@ -62,7 +62,7 @@ def list_mentions(chat_selector: str | None, limit: int, since: str | None, unti
     for chat_id, log_id, author_id, sent_at, message_text, attachment_text in _text_messages(
         database, chat_selector, since, until, "attachment LIKE '%\"mentions\"%'"
     ):
-        if not _mentions_user(attachment_text, database.own_user_id):
+        if not mentions_user(attachment_text, database.own_user_id):
             continue
         mentions.append({**_entry(directory, chat_id, log_id, author_id, sent_at), "text": message_text or ""})
         if 0 < limit <= len(mentions):

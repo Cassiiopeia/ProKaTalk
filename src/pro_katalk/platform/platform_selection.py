@@ -44,7 +44,18 @@ def select_environment_probe() -> EnvironmentProbe:
     )
 
 
+# Set for a run on made-up data (briefing --demo): every reader then gets that database
+_replacement_chat_database_provider: ChatDatabaseProvider | None = None
+
+
+def replace_chat_database_provider(provider: ChatDatabaseProvider | None) -> None:
+    global _replacement_chat_database_provider
+    _replacement_chat_database_provider = provider
+
+
 def select_chat_database_provider() -> ChatDatabaseProvider:
+    if _replacement_chat_database_provider is not None:
+        return _replacement_chat_database_provider
     return _create_adapter(
         "chat_database_provider",
         {PLATFORM_MACOS: "MacosChatDatabaseProvider", PLATFORM_WINDOWS: "WindowsChatDatabaseProvider"},

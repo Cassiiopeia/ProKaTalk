@@ -5,6 +5,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, build_filter, find_user_ids, open_database
 from pro_katalk.services.chat_reading import DEFAULT_MESSAGE_LIMIT, MESSAGE_SQL, _sqlite_limit, _to_chat_message
+from pro_katalk.services.reply_source import add_reply_sources
 
 SEARCH_LIKE_ESCAPE_CHARACTER = "\\"
 
@@ -85,4 +86,4 @@ def describe_matches(matches: list[ChatMessage], context_count: int, database: C
             if context_count > 0:
                 entry["is_match"] = key in match_keys
             entries.append(entry)
-    return entries
+    return add_reply_sources(database, entries)

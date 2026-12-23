@@ -2,7 +2,7 @@
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
-from pro_katalk.services.room_reading import open_room
+from pro_katalk.services.room_window import open_room
 
 
 def _add_arguments(parser) -> None:
@@ -14,6 +14,6 @@ def _run(arguments) -> CommandResult:
 
 
 COMMAND = CommandSpec(
-    name="open", summary="Open a closed room",
+    name="open", summary="Open a closed room (marks it as read; read only looks)",
     run=_run, add_arguments=_add_arguments, feature_key="room_reading",
 )

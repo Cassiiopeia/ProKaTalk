@@ -39,7 +39,8 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
 
 
 def send_message(
-    chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None
+    chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
+    is_ask_only: bool = False,
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > open it > send files, then text. None = self chat."""
     # An empty name matches every room, so it could send to the only open one
@@ -67,7 +68,10 @@ def send_message(
         row, identity = picked.row, picked.identity
         is_alias = picked.alias is not None
         # always-confirm rooms ask even when confirmation is off
-        needs_confirmation = picked.should_always_confirm or (preferences.requires_confirmation and not is_alias)
+        # --ask: the draft of a proposed reply gets its token and is never sent without the user's yes
+        needs_confirmation = (
+            is_ask_only or picked.should_always_confirm or (preferences.requires_confirmation and not is_alias)
+        )
         room = identity.to_shown_dict() if identity else None
         plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text), "is_alias": is_alias}
         if room:

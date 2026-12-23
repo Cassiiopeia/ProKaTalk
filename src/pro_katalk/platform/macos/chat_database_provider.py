@@ -61,7 +61,11 @@ class MacosChatDatabaseProvider:
         if connection is None:
             connection = self._open_with_key(str(database_path), derive_database_key_hex(platform_uuid, account_id))
             self._connections_by_path[str(database_path)] = connection
-        return ChatDatabase(connection=connection, own_user_id=account_id)
+        return ChatDatabase(
+            connection=connection,
+            own_user_id=account_id,
+            file_paths=(str(database_path), f"{database_path}-wal"),
+        )
 
     def _open_with_key(self, database_path: str, key_hex: str):
         sqlcipher3 = _import_sqlcipher()

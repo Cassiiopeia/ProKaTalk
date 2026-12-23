@@ -107,6 +107,11 @@
 <section id="use" class="band sky">
   <div class="wrap">
     <div class="head land"><h2>{{use_title}}</h2><p>{{use_lead}}</p></div>
+    <figure class="clip land">
+      <picture><source media="(max-width: 760px)" srcset="assets/{{clip_picture_tall}}" width="480" height="853">
+        <img src="assets/{{clip_picture}}" alt="{{clip_alt}}" width="880" height="495"></picture>
+      <figcaption>{{clip_note}} <a href="{{clip_url}}">{{clip_link}} ↗</a></figcaption>
+    </figure>
     <div class="cards">
       <article class="card land"><h3><img class="icon" src="images/pages.webp" alt="" width="56" height="56">{{card_1_title}}</h3>
         <div class="mini"><p class="ask"><span>{{card_1_ask}}</span></p><p class="answer"><span>{{card_1_answer}}</span></p></div>

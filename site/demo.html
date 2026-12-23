@@ -1,50 +1,201 @@
 <!doctype html>
-<!-- The source of the demo pictures in assets/: every room, name and message here is made up.
+<!-- The source of the demo clips and pictures (the assistant conversation of issue #209): every room, name
+     and message here is made up. It uses the parts of the site (style.css, images/, fonts/).
+     ?lang=en|ko &layout=wide|tall &step=1..9 &typed=0..1.
      Render with: python site/render_demo.py -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>ProKaTalk demo (made-up data)</title>
+<link rel="stylesheet" href="style.css">
 <style>
-  body { margin: 0; width: 1100px; height: 700px; overflow: hidden; background: #0f172a;
-         font: 20px/1.45 "Segoe UI", -apple-system, "Malgun Gothic", sans-serif; color: #e2e8f0; }
-  .window { margin: 28px; height: 644px; border: 1px solid #334155; border-radius: 16px; background: #020617; overflow: hidden; }
-  .bar { padding: 12px 20px; background: #111827; color: #94a3b8; font-size: 16px; }
-  .bar b { color: #c7d2fe; }
-  .talk { padding: 22px 26px; }
-  .you, .agent, .run, .card { margin: 0 0 14px; }
-  .you { margin-left: auto; width: fit-content; max-width: 70%; padding: 10px 18px; border-radius: 16px; background: #4f46e5; color: #fff; }
-  .agent { max-width: 82%; }
-  .run { font: 17px/1.5 Consolas, "SF Mono", monospace; color: #94a3b8; }
-  .run em { font-style: normal; color: #22d3ee; }
-  .card { max-width: 82%; padding: 12px 18px; border: 1px solid #6366f1; border-radius: 12px; background: #1e1b4b; }
-  .card small { display: block; color: #a5b4fc; font-size: 15px; }
-  ul { margin: 6px 0 0; padding-left: 22px; }
-  [data-from] { display: none; }
+  /* 장면마다 정지 화면을 찍으므로 사이트의 등장 애니메이션은 끔 */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  body { width: 1280px; height: 720px; overflow: hidden; background: var(--paper); }
+  .screen { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 24px; height: 100%; padding: 30px 56px 40px; }
+  .headline { font-size: 52px; line-height: 1.2;
+              letter-spacing: -.04em; font-weight: 850; text-align: center; }
+  .headline mark { background: linear-gradient(transparent 62%, var(--yellow) 62%); color: inherit; }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 44px; min-height: 0; }
+
+  /* 카카오톡 쪽: 방 목록 또는 대화방 */
+  .stage-area { min-height: 0; display: flex; flex-direction: column; }
+  .stage-area .window, .stage-area .room { flex: 1; min-height: 0; width: auto; transform: none; display: flex; flex-direction: column; }
+  .stage-area .window-top { font-size: 22px; padding: 16px 24px; }
+  .window ul { flex: 1; overflow: hidden; }
+  .window li { grid-template-columns: 62px 1fr auto; gap: 18px; padding: 13px 24px; }
+  .window li img, .window li .face { width: 62px; height: 62px; border-radius: 22px; }
+  .window li .face { display: grid; place-items: center; background: var(--chat); font-size: 30px; }
+  .window li b { font-size: 24px; }
+  .window li span { font-size: 20px; }
+  .window li em { font-size: 19px; padding: 3px 13px; }
+  .window li.done { background: #f1f8f3; }
+  .window li.done em { background: var(--green); }
+  .calm li em:not(.check) { background: #c9c6bd; }
+  .room { box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: 24px; }
+  .room-top { padding: 18px 24px 12px; }
+  .room-top strong { font-size: 27px; }
+  .stage-area .talk { flex: 1; align-content: end; padding: 8px 24px 26px; gap: 16px; }
+  .msg { grid-template-columns: 58px 1fr; gap: 14px; }
+  .msg > img { width: 58px; height: 58px; border-radius: 21px; }
+  .msg b { font-size: 19px; }
+  .bubble { font-size: 25px; padding: 13px 20px; border-radius: 22px; max-width: 13em; line-height: 1.4; }
+  time { font-size: 16px; }
+  .mine { visibility: visible; }
+
+  /* 비서가 나오기 전 첫 장면은 방 목록이 화면 전체 */
+  .is-hook .stage-area { grid-column: 1 / -1; }
+  .day span { font-size: 17px; }
+  .shot { width: 190px; }
+  /* 가로 화면은 높이가 낮아 사진까지 넣으면 보낸 말풍선이 잘림 */
+  body:not(.tall) .shot, body:not(.tall) .shot + time { display: none; }
+
+  /* 비서 쪽 */
+  .assistant { min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 30px; padding: 22px 26px 28px;
+               box-shadow: var(--shadow), 0 0 0 1.5px var(--ink); }
+  .assistant .who { font-size: 22px; margin: 0 0 18px; gap: 12px; }
+  .assistant .who svg { width: 40px; height: 40px; }
+  .lines { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px; font-size: 27px; line-height: 1.45; }
+  .say { align-self: flex-start; max-width: 100%; background: #f4f2ec; border-radius: 24px; border-top-left-radius: 6px; padding: 18px 24px; }
+  .mine-say { align-self: flex-end; background: var(--yellow); border-radius: 24px; border-top-right-radius: 6px; padding: 14px 26px; font-weight: 700; }
+  .items { margin: 12px 0; display: grid; gap: 10px; counter-reset: item; }
+  .items li { counter-increment: item; display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; background: #fff; border-radius: 16px; padding: 12px 16px; font-size: 25px; }
+  .items li::before { content: counter(item); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); font-size: 21px; font-weight: 800; }
+  .items i { display: block; font-style: normal; font-size: 20px; color: var(--quiet); }
+  .quote { background: linear-gradient(transparent 60%, var(--yellow) 60%); font-weight: 750; }
+  .assistant .dots { align-self: flex-start; padding: 16px 20px; gap: 9px; border-radius: 18px; }
+  .assistant .dots i { width: 13px; height: 13px; }
+  .ok { color: #135c33; font-weight: 800; }
+
+  .end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 48px; text-align: center; background: var(--yellow); }
+  .end svg { width: 110px; height: 110px; }
+  .end h1 { margin: 0; font-size: 80px; letter-spacing: -.045em; }
+  .end p { margin: 0; font-size: 36px; font-weight: 700; }
+  .end code { margin-top: 10px; background: var(--ink); color: #fff; border-radius: 18px; padding: 16px 26px; font-size: 25px; }
+  .end small { font-size: 20px; color: #3b3a2c; }
+
+  body.tall { width: 720px; height: 1280px; }
+  .tall .screen { padding: 40px 30px 36px; gap: 26px; }
+  .tall .headline { font-size: 50px; min-height: 124px; display: grid; place-content: center; }
+  .tall .body { display: flex; flex-direction: column; gap: 24px; }
+  .tall .stage-area { flex: 1 1 0; }
+  .tall .assistant { flex: none; }
+  .tall .lines { flex: none; }
+  .tall .lines, .tall .items li { font-size: 30px; }
+  .tall .bubble { font-size: 30px; }
+  .tall .items i { font-size: 24px; }
+  .tall .window li b { font-size: 28px; }
+  .tall .window li span { font-size: 23px; }
+  .tall .end h1 { font-size: 72px; }
+  .tall .end code { font-size: 22px; }
+
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="window">
-  <div class="bar"><b>Your agent</b> · ProKaTalk skill · made-up demo data</div>
-  <div class="talk">
-    <div class="you" data-from="1">Read “Team Lunch” and tell me what was decided.</div>
-    <div class="run" data-from="2">$ pro-katalk read "Team Lunch" --since 2026-03-02<br>→ <em>messages_read</em> · 14 messages</div>
-    <div class="agent" data-from="2">Decided:
-      <ul><li>Friday 12:30, the noodle place</li><li>Mina books a table for 5</li><li>Joon still needs your yes or no</li></ul>
+<div class="screen">
+  <h2 class="headline" data-text="headline"></h2>
+  <div class="body">
+    <div class="stage-area">
+      <div class="window" data-show="1-6 8">
+        <p class="window-top"><i></i><i></i><i></i><span data-text="chats"></span></p>
+        <ul data-text="list"></ul>
+      </div>
+      <figure class="room" data-show="7">
+        <div class="room-top"><strong data-text="mina"></strong></div>
+        <div class="talk" data-text="talk"></div>
+      </figure>
     </div>
-    <div class="you" data-from="3">Tell them I'm in.</div>
-    <div class="run" data-from="4">$ pro-katalk send "Team Lunch" "I'm in for Friday!"<br>→ <em>confirmation_required</em> · nothing sent yet</div>
-    <div class="card" data-from="4"><small>Send this to “Team Lunch”?</small>I'm in for Friday!</div>
-    <div class="you" data-from="5">Yes.</div>
-    <div class="run" data-from="5">$ pro-katalk send "Team Lunch" "I'm in for Friday!" --confirm …<br>→ <em>sent</em></div>
+    <div class="assistant" data-show="2-8">
+      <p class="who"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg><span data-text="who"></span></p>
+      <div class="lines">
+        <div class="say" data-show="2-3" data-text="offer"></div>
+        <div class="mine-say" data-show="3-4" data-text="yes"></div>
+        <span class="dots" data-show="4"><i></i><i></i><i></i></span>
+        <div class="say" data-show="5-6" data-text="briefing"></div>
+        <div class="mine-say" data-show="6-7" data-text="reply" data-typed></div>
+        <div class="say" data-show="7" data-text="sent"></div>
+        <div class="say" data-show="8" data-text="calm"></div>
+      </div>
+    </div>
   </div>
 </div>
+<div class="end" data-show="9" data-text="end"></div>
 <script>
-  const scene = Number(new URLSearchParams(location.search).get("scene") || 5);
-  // Each scene shows itself and what came before; older lines leave once the screen would overflow
-  for (const element of document.querySelectorAll("[data-from]")) {
-    const from = Number(element.dataset.from);
-    if (from <= scene && !(scene >= 4 && from === 1) && !(scene === 5 && from === 2)) element.style.display = "block";
+  const logo = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#191919"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#fee500" stroke-width="3" fill="none"/></svg>';
+  const row = (face, name, last, badge, state = "") =>
+    `<li class="${state}">${face.length > 2 ? `<img src="images/${face}.webp" alt="">` : `<i class="face">${face}</i>`}<div><b>${name}</b><span>${last}</span></div><em class="${state ? "check" : ""}">${badge}</em></li>`;
+  const texts = {
+    en: {
+      headlines: ["<mark>300+</mark> unread. Now what?", "Your assistant asks first", "It picks what’s urgent", "See the reply. Say send.", "Sent.", "Urgent replies, <mark>done</mark>."],
+      chats: "Chats", who: "ProKaTalk assistant", mina: "Mina",
+      rooms: { mina: ["Mina", "Does Saturday 12:30 work?"], study: ["Study group", "Notice: due tonight 11:59"], weekend: ["Weekend plans", "Photos from last week"], lunch: ["Team Lunch", "Menu poll is up"], family: ["Family", "Dinner on Sunday?"], club: ["Running club", "See you at the park"], alumni: ["Class of ’19", "Haha true"] },
+      offer: "KakaoTalk is connected. Shall I check what you need to answer and what is coming today?",
+      yes: "Yes",
+      briefing: 'Two things are urgent.<ol class="items"><li><div><b>Mina</b> asked if Saturday 12:30 works.<i>Yesterday 21:40, not answered yet</i></div></li><li><div><b>Study group</b>: assignment due tonight 11:59.</div></li></ol>Reply to 1 with <span class="quote">“Sounds good, see you then”</span>?',
+      reply: "Send it like that",
+      sent: '<span class="ok">✓ Sent to Mina</span>',
+      calm: "Nothing else is urgent. The assignment is due tonight at 11:59.",
+      mineLast: "Sounds good, see you then",
+      day: "Today", earlier: "Lunch this Saturday? This place is great", time0: "9:38 PM",
+      question: "Does Saturday 12:30 work?", time1: "9:40 PM", time2: "8:12 AM",
+      end: `${logo}<h1>ProKaTalk</h1><p>Your KakaoTalk assistant.<br>It shows the message before it sends.</p><code>npx skills add Cassiiopeia/ProKaTalk</code><small>Made-up chats · the assistant runs on macOS</small>`,
+    },
+    ko: {
+      headlines: ["안 읽은 카톡 <mark>300+</mark>, 뭐부터?", "비서가 먼저 물어봐요", "급한 것만 골라 줘요", "답장을 보고, 한마디면 전송", "보냈어요", "급한 답장, <mark>끝</mark>."],
+      chats: "채팅", who: "ProKaTalk 비서", mina: "민아",
+      rooms: { mina: ["민아", "토요일 12시 30분 괜찮아?"], study: ["스터디방", "공지: 과제 마감 오늘 23:59"], weekend: ["주말 모임", "지난주 사진 올렸어"], lunch: ["팀 점심방", "메뉴 투표 올렸어요"], family: ["가족", "일요일 저녁 어때?"], club: ["러닝 크루", "공원에서 봐요"], alumni: ["19학번", "ㅋㅋㅋ 맞아"] },
+      offer: "카톡 연결됐어요. 지금 답장해야 할 것과 오늘 챙길 일을 볼까요?",
+      yes: "응",
+      briefing: '급한 것 2개예요.<ol class="items"><li><div><b>민아</b>가 토요일 12시 30분 괜찮은지 물었어요.<i>어제 21:40, 아직 답 전</i></div></li><li><div><b>스터디방</b> 과제 마감이 오늘 23:59예요.</div></li></ol>1번에 <span class="quote">“좋아요, 그때 봐요”</span>라고 답할까요?',
+      reply: "그렇게 보내",
+      sent: '<span class="ok">✓ 민아에게 보냈어요</span>',
+      calm: "다른 급한 건 없어요. 과제 마감은 오늘 밤 23:59예요.",
+      mineLast: "좋아요, 그때 봐요",
+      day: "오늘", earlier: "토요일에 점심 어때? 여기 진짜 맛있어", time0: "오후 9:38",
+      question: "토요일 12시 30분 괜찮아?", time1: "오후 9:40", time2: "오전 8:12",
+      end: `${logo}<h1>프로카톡</h1><p>내 카톡 비서.<br>보낼 말은 먼저 보여 줘요.</p><code>npx skills add Cassiiopeia/ProKaTalk</code><small>지어낸 대화 · 비서 기능은 macOS</small>`,
+    },
+  };
+  // 장면 번호 > 위쪽 제목 순번
+  const headlineByStep = { 1: 0, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3, 7: 4, 8: 5, 9: 5 };
+  const query = new URLSearchParams(location.search);
+  const lang = query.get("lang") === "ko" ? "ko" : "en";
+  const step = Number(query.get("step") || 5);
+  const typed = Number(query.get("typed") || 1);
+  const text = texts[lang];
+  document.documentElement.lang = lang;
+  if (query.get("layout") === "tall") document.body.classList.add("tall");
+
+  const { rooms } = text;
+  const isReplied = step >= 8;
+  // span 하나로 감싸야 세로 화면의 가운데 정렬에서 강조 부분이 줄로 갈라지지 않음
+  text.headline = `<span>${text.headlines[headlineByStep[step]]}</span>`;
+  text.list = (isReplied
+    ? row("mina", rooms.mina[0], text.mineLast, "✓", "done")
+    : row("mina", rooms.mina[0], rooms.mina[1], "1"))
+    + row("📚", rooms.study[0], rooms.study[1], "24") + row("joon", rooms.weekend[0], rooms.weekend[1], "300+")
+    + row("🍜", rooms.lunch[0], rooms.lunch[1], "42") + row("seoyun", rooms.family[0], rooms.family[1], "12")
+    + row("🏃", rooms.club[0], rooms.club[1], "31") + row("🎓", rooms.alumni[0], rooms.alumni[1], "87");
+  text.talk = `<p class="day"><span>${text.day}</span></p>`
+    + `<div class="msg"><img src="images/mina.webp" alt=""><div><b>${text.mina}</b><p><span class="shot"><img src="images/noodles.webp" alt=""></span><time>${text.time0}</time></p><p><span class="bubble">${text.earlier}</span></p></div></div>`
+    + `<div class="msg"><img src="images/mina.webp" alt=""><div><p><span class="bubble">${text.question}</span><time>${text.time1}</time></p></div></div>`
+    + `<div class="mine"><p><time>${text.time2}</time><span class="bubble">${text.mineLast}</span></p></div>`;
+  if (step === 1) document.querySelector(".body").classList.add("is-hook");
+  if (isReplied) document.querySelector(".window").classList.add("calm");
+
+  for (const element of document.querySelectorAll("[data-text]")) {
+    let value = text[element.dataset.text];
+    // 입력 중인 내 말풍선만 글자 비율만큼 잘라 보여 줌
+    if (element.hasAttribute("data-typed") && step === 6 && typed < 1) value = value.slice(0, Math.max(1, Math.round(value.length * typed))) + "▍";
+    element.innerHTML = value;
+  }
+  // data-show: 보이는 장면 ("2-3", "1-6 8")
+  for (const element of document.querySelectorAll("[data-show]")) {
+    element.hidden = !element.dataset.show.split(" ").some(range => {
+      const [first, last = first] = range.split("-").map(Number);
+      return step >= first && step <= last;
+    });
   }
 </script>
 </body>

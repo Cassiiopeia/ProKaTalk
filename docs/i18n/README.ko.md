@@ -23,7 +23,9 @@ AI 에이전트로 일하고, 내 Mac이나 Windows PC에 카카오톡을 켜 �
 
 "응" 하기 전에는 아무것도 읽지 않고, 보여 준 그 메시지만 보냅니다. 지어낸 대화로 해 보기: `pro-katalk briefing --demo`.
 
-![에이전트가 방을 읽어 요약하고, 답장을 보내기 전에 확인받는 모습 (가짜 데이터)](https://raw.githubusercontent.com/Cassiiopeia/ProKaTalk/main/assets/demo.gif)
+![비서가 먼저 묻고, 급한 것 2개를 알려 준 뒤, 한 번의 승인으로 답장을 보내는 모습 (지어낸 대화, macOS)](https://raw.githubusercontent.com/Cassiiopeia/ProKaTalk/main/assets/demo.ko.gif)
+
+21초 영상: [가로](https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021134_demo-ko.mp4) · [세로](https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021143_demo-ko-vertical.mp4)
 
 ## 시작하기
 

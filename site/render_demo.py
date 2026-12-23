@@ -1,13 +1,13 @@
 """Render site/demo.html with a headless Chromium browser.
 
-Writes demo.png, demo.gif and, for each language, demo-<language>.mp4 (wide) and demo-<language>-vertical.mp4.
-The pictures go to assets/; --out renders into another folder, for a story that is not published yet.
-The vertical clips are only written with --out and are not kept in the repository.
+Writes demo.png, demo.gif (English) and demo.ko.gif to assets/. With --clips it also writes, for each language,
+demo-<language>.mp4 (wide) and demo-<language>-vertical.mp4 to that folder: they are release assets, not kept
+in the repository.
 
 The page uses the fonts and images of the site. Its font file only holds the letters of the site, so give
 the full Pretendard with --font to draw every letter of the demo in it.
 
-Usage: python site/render_demo.py [--browser PATH] [--out FOLDER] [--font PretendardVariable.woff2].
+Usage: python site/render_demo.py [--browser PATH] [--clips FOLDER] [--font PretendardVariable.woff2].
 Needs Pillow and ffmpeg.
 """
 
@@ -23,6 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 LANGUAGES = ("en", "ko")
+GIF_NAMES = {"en": "demo.gif", "ko": "demo.ko.gif"}
 LAYOUT_SIZES = {"wide": (1280, 720), "tall": (720, 1280)}
 # 영상 해상도 배율 (1280x720 > 1920x1080)
 CLIP_SCALE = 1.5
@@ -147,26 +148,26 @@ def write_gif(target: Path, listed: list, pictures: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser")
-    parser.add_argument("--out", type=Path, help="render here instead of assets/, with the vertical clips")
+    parser.add_argument("--clips", type=Path, help="also write the video clips to this folder")
     parser.add_argument("--font", type=Path, help="full Pretendard woff2")
     arguments = parser.parse_args()
     browser = find_browser(arguments.browser)
-    output = arguments.out or ASSETS
-    output.mkdir(parents=True, exist_ok=True)
-    layouts = ["wide"] + (["tall"] if arguments.out else [])
+    layouts = ["wide"] + (["tall"] if arguments.clips else [])
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
         folder = Path(temporary)
         stage_page(folder, arguments.font)
         every_shot = [shot for language in LANGUAGES for layout in layouts for shot in shots(language, layout)]
         with ThreadPoolExecutor(max_workers=6) as pool:
             pictures = dict(zip(every_shot, pool.map(lambda shot: capture(browser, folder, *shot), every_shot)))
-        for language in LANGUAGES:
-            write_clip(output / f"demo-{language}.mp4", shots(language, "wide"), pictures, folder)
-            if arguments.out:
-                write_clip(output / f"demo-{language}-vertical.mp4", shots(language, "tall"), pictures, folder)
+        if arguments.clips:
+            arguments.clips.mkdir(parents=True, exist_ok=True)
+            for language in LANGUAGES:
+                write_clip(arguments.clips / f"demo-{language}.mp4", shots(language, "wide"), pictures, folder)
+                write_clip(arguments.clips / f"demo-{language}-vertical.mp4", shots(language, "tall"), pictures, folder)
         poster = pictures[("en", "wide", POSTER_SCENE, 1.0)]
-        poster.resize(LAYOUT_SIZES["wide"], Image.LANCZOS).save(output / "demo.png", optimize=True)
-        write_gif(output / "demo.gif", shots("en", "wide"), pictures)
+        poster.resize(LAYOUT_SIZES["wide"], Image.LANCZOS).save(ASSETS / "demo.png", optimize=True)
+        for language, name in GIF_NAMES.items():
+            write_gif(ASSETS / name, shots(language, "wide"), pictures)
 
 
 if __name__ == "__main__":

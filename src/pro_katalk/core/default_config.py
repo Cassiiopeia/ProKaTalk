@@ -4,6 +4,8 @@ CONFIG_SCHEMA_VERSION = 1
 
 DEFAULT_CONFIG: dict = {
     "schema_version": CONFIG_SCHEMA_VERSION,
+    # Briefing without asking first; off until the user says so (config briefing on)
+    "assistant": {"should_look_without_asking": False},
     # Log in again by itself when KakaoTalk shows the login screen (needs a saved login)
     "auto_login": {"is_enabled": False, "maximum_attempts_per_hour": 1},
     # Short name -> chat id, so "dev team" can be used instead of the real room name

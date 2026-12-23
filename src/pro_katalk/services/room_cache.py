@@ -44,6 +44,13 @@ def refresh_room_cache() -> list[dict]:
 
 def list_rooms(query: str | None, should_refresh: bool, should_list_all: bool = False) -> CommandResult:
     rooms = refresh_room_cache() if should_refresh else load_cached_rooms()
+    if not rooms and not select_chat_screen_provider().can_list_unopened_rooms:
+        return CommandResult(
+            is_ok=False,
+            code="rooms_not_listable_on_windows",
+            summary="The chat list on Windows cannot be read room by room",
+            next_steps=['pro-katalk open "<exact room title>" opens one room'],
+        )
     if not rooms:
         return CommandResult(
             is_ok=False,

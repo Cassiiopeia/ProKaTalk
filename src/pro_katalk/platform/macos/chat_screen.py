@@ -142,6 +142,8 @@ class MacosChatScreen:
 
 
 class MacosChatScreenProvider:
+    can_list_unopened_rooms = True
+
     @contextmanager
     def connect(self):
         _ensure_screen_unlocked()

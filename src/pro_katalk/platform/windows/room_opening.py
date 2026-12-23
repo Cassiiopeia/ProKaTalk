@@ -17,6 +17,20 @@ def _not_opened(code: str, summary: str, next_step: str) -> ProKaTalkError:
     return ProKaTalkError(code, f"{summary}; nothing was opened", [next_step])
 
 
+def raise_if_login_screen(desktop) -> None:
+    """A locked or logged-out app has no chat windows; without this a send reads as a wrong room name."""
+    if list_chat_windows(desktop):
+        return
+    for handle in desktop.list_kakaotalk_windows():
+        is_main_window = desktop.window_title(handle) == screen_elements.MAIN_WINDOW_TITLE
+        if is_main_window and desktop.window_class(handle) != screen_elements.WINDOW_CLASS_NAME:
+            raise ProKaTalkError(
+                "app_locked_or_logged_out",
+                "KakaoTalk shows its login or lock screen; nothing was sent",
+                ["Ask the user to log in or unlock it"],
+            )
+
+
 def _find_main_window(desktop) -> int:
     for handle in desktop.list_kakaotalk_windows():
         if desktop.window_title(handle) != screen_elements.MAIN_WINDOW_TITLE:

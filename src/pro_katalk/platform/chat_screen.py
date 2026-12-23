@@ -55,6 +55,9 @@ class ChatScreen(Protocol):
 
 
 class ChatScreenProvider(Protocol):
+    # False: the room list cannot be read, so `rooms --refresh` has nothing to offer
+    can_list_unopened_rooms: bool
+
     def connect(self) -> AbstractContextManager[ChatScreen]:
         """Bring the app to a usable chat list and restore the search box afterwards."""
         ...

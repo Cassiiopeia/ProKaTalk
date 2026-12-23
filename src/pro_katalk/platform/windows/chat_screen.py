@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow, Room
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, list_chat_windows
+from pro_katalk.platform.windows.room_opening import raise_if_login_screen
 
 OPEN_THE_CHAT = (
     "Run: pro-katalk open \"<exact room title>\", then run again. "
@@ -50,6 +51,8 @@ class WindowsChatScreen:
 
 
 class WindowsChatScreenProvider:
+    can_list_unopened_rooms = False
+
     @contextmanager
     def connect(self):
         # Imported here so the checks above can be tested on any OS with a fake desktop
@@ -58,4 +61,5 @@ class WindowsChatScreenProvider:
         desktop = Win32Desktop()
         if not desktop.list_kakaotalk_windows():
             raise ProKaTalkError("app_not_running", "No KakaoTalk window is on screen", ["Open KakaoTalk, log in, run again"])
+        raise_if_login_screen(desktop)
         yield WindowsChatScreen(desktop)

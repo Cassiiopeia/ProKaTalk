@@ -6,7 +6,7 @@
 
 For people who work through an AI agent and keep KakaoTalk open on their own Mac or Windows PC.
 
-[한국어](docs/i18n/README.ko.md) | **English**
+[한국어 (프로카톡)](docs/i18n/README.ko.md) | **English**
 
 [![Release](https://img.shields.io/github/v/release/Cassiiopeia/ProKaTalk?label=release)](https://github.com/Cassiiopeia/ProKaTalk/releases) [![CI](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/ProKaTalk/actions/workflows/PROJECT-PYTHON-CI.yaml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Docs](https://img.shields.io/badge/docs-site-4f46e5)](https://cassiiopeia.github.io/ProKaTalk/)
 

@@ -1,6 +1,6 @@
 ---
 name: pro-katalk
-description: "Read and send KakaoTalk through the pro-katalk CLI on this computer: messages, unread rooms, room notices, Talk board posts and polls, members, shared links, photos and files, mentions, calls and schedules, search and export. Use for any KakaoTalk request, including ones given remotely (카톡, 카카오톡, 'OO방에 보내줘', 'OO방 뭐 왔어', '안 읽은 거 요약해줘', '공지 보여줘', '게시글 확인해줘', '투표 뭐 올라왔어', '누가 있어', '링크 모아줘')."
+description: "Read and send KakaoTalk through the pro-katalk CLI on this computer: messages, unread rooms, room notices, Talk board posts and polls, members, shared links, photos and files, mentions, calls and schedules, search and export. Use for any KakaoTalk request, including ones given remotely (카톡, 카카오톡, 프로카톡, 카톡 스킬, 'OO방에 보내줘', 'OO방 뭐 왔어', '안 읽은 거 요약해줘', '공지 보여줘', '게시글 확인해줘', '투표 뭐 올라왔어', '누가 있어', '링크 모아줘')."
 ---
 
 # pro-katalk

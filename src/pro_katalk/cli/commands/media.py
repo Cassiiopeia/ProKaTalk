@@ -7,8 +7,8 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.platform_names import PLATFORM_MACOS
-from pro_katalk.platform.room_archive import MEDIA_TAB_FILES, MEDIA_TAB_PHOTOS
 from pro_katalk.platform.platform_selection import current_platform_name
+from pro_katalk.platform.room_archive import MEDIA_TAB_FILES, MEDIA_TAB_PHOTOS
 from pro_katalk.services import database_media, room_reading
 
 

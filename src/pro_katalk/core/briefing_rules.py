@@ -5,7 +5,9 @@ import re
 # Emoticons, stickers: nothing to answer
 REACTION_TYPES = (6, 12, 20, 25)
 # A message made only of laughing, crying or a one-word nod
-REACTION_PATTERN = re.compile(r"^[\sㅋㅎㅠㅜㄱㅇ~!.^]*$|^(넵|네|응|ㅇㅋ|오케이|ok|okay|thanks|thx|lol|감사합니다|감사)[\s~!.^ㅋㅎ]*$", re.IGNORECASE)
+REACTION_PATTERN = re.compile(
+    r"^[\sㅋㅎㅠㅜㄱㅇ~!.^]*$|^(넵|네|응|ㅇㅋ|오케이|ok|okay|thanks|thx|lol|감사합니다|감사)[\s~!.^ㅋㅎ]*$", re.IGNORECASE
+)
 # A day or a time: the message may be about something still ahead
 DATE_PATTERN = re.compile(
     r"내일|모레|오늘|이번\s?주|다음\s?주|주말|[월화수목금토일]요일|\d{1,2}\s?시(?![간즌])|\d{1,2}\s?월\s?\d{1,2}\s?일|\d{1,2}일(까지|에)|\d{1,2}/\d{1,2}|\d{1,2}:\d{2}|마감"

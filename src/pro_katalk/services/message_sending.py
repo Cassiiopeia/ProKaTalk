@@ -5,10 +5,11 @@ from pathlib import Path
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
-from pro_katalk.services.chat_preferences import SendPreferences, load_send_preferences
+from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
+
 
 def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTalkError:
     """Saying "nothing was sent" here would make the retry send the files a second time."""

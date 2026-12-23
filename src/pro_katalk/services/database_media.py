@@ -6,7 +6,6 @@ No room is opened and nothing is marked as read. There is no picture sheet: item
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
@@ -186,4 +185,5 @@ def save_media_range(
     chat = _items_between(_load_chat(room_name, "photos"), since, until)
     if numbers is not None:
         numbers = shift_to_current_numbers(prepare_temporary_folder(), chat.title, since, until, numbers, chat.items)
-    return _download(chat, sorted(set(numbers)) if numbers is not None else list(range(1, len(chat.items) + 1)), destination_folder)
+    chosen = sorted(set(numbers)) if numbers is not None else list(range(1, len(chat.items) + 1))
+    return _download(chat, chosen, destination_folder)

@@ -338,7 +338,6 @@ jobs:
           path: pr_body.md
           retention-days: 1
 
-  # Job 2: update CHANGELOG
   # Project addition (#228): what the publish workflows check, run before a version or a tag exists.
   # A failure here leaves main and the tags untouched.
   preflight:
@@ -369,6 +368,7 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
 
+  # Job 2: update CHANGELOG
   update-changelog:
     # Job names may be required status check names in branch protection, so they are not translated (#769)
     name: CHANGELOG 업데이트

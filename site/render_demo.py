@@ -1,6 +1,6 @@
 """Render site/demo.html with a headless Chromium browser.
 
-Writes demo.png, demo.gif (English) and demo.ko.gif to assets/. With --clips it also writes, for each language,
+Writes demo.png, demo.gif (English), demo.ko.gif and their vertical *.tall.gif to assets/. With --clips it also writes, for each language,
 demo-<language>.mp4 (wide) and demo-<language>-vertical.mp4 to that folder: they are release assets, not kept
 in the repository.
 
@@ -24,10 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 LANGUAGES = ("en", "ko")
 GIF_NAMES = {"en": "demo.gif", "ko": "demo.ko.gif"}
+# 폰 너비의 사이트용 세로 GIF
+TALL_GIF_NAMES = {"en": "demo.tall.gif", "ko": "demo.ko.tall.gif"}
 LAYOUT_SIZES = {"wide": (1280, 720), "tall": (720, 1280)}
 # 영상 해상도 배율 (1280x720 > 1920x1080)
 CLIP_SCALE = 1.5
 GIF_WIDTH = 880
+TALL_GIF_WIDTH = 480
 FRAMES_PER_SECOND = 30
 FADE_FRAMES = 4
 TYPING_SECONDS = 0.09
@@ -129,12 +132,12 @@ def write_clip(target: Path, listed: list, pictures: dict, folder: Path) -> None
     )
 
 
-def write_gif(target: Path, listed: list, pictures: dict) -> None:
+def write_gif(target: Path, listed: list, pictures: dict, width: int) -> None:
     finished = [shot for shot in listed if shot[3] == 1.0]
     frames = []
     for shot in finished:
         picture = pictures[shot]
-        frames.append(picture.resize((GIF_WIDTH, GIF_WIDTH * picture.height // picture.width), Image.LANCZOS))
+        frames.append(picture.resize((width, width * picture.height // picture.width), Image.LANCZOS))
     frames[0].save(
         target,
         save_all=True,
@@ -152,7 +155,7 @@ def main() -> None:
     parser.add_argument("--font", type=Path, help="full Pretendard woff2")
     arguments = parser.parse_args()
     browser = find_browser(arguments.browser)
-    layouts = ["wide"] + (["tall"] if arguments.clips else [])
+    layouts = list(LAYOUT_SIZES)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
         folder = Path(temporary)
         stage_page(folder, arguments.font)
@@ -167,7 +170,9 @@ def main() -> None:
         poster = pictures[("en", "wide", POSTER_SCENE, 1.0)]
         poster.resize(LAYOUT_SIZES["wide"], Image.LANCZOS).save(ASSETS / "demo.png", optimize=True)
         for language, name in GIF_NAMES.items():
-            write_gif(ASSETS / name, shots(language, "wide"), pictures)
+            write_gif(ASSETS / name, shots(language, "wide"), pictures, GIF_WIDTH)
+        for language, name in TALL_GIF_NAMES.items():
+            write_gif(ASSETS / name, shots(language, "tall"), pictures, TALL_GIF_WIDTH)
 
 
 if __name__ == "__main__":

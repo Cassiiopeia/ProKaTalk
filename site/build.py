@@ -16,7 +16,7 @@ from pro_katalk.services.feature_listing import ENGLISH, KOREAN
 
 SITE = Path(__file__).resolve().parent
 ASSETS = SITE.parent / "assets"
-PICTURES = ("demo.gif", "demo.png", "social-preview.png")
+PICTURES = ("demo.gif", "demo.ko.gif", "demo.tall.gif", "demo.ko.tall.gif", "demo.png", "social-preview.png")
 PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 SITE_URL = "https://cassiiopeia.github.io/ProKaTalk/"
 # index.html is served at the folder URL, so that is its canonical address

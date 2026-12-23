@@ -21,7 +21,9 @@ For people who work through an AI agent and keep KakaoTalk open on their own Mac
 
 It reads nothing until you say yes, and sends only the message you saw. Try it on made-up chats: `pro-katalk briefing --demo en`.
 
-![An agent reads a room, sums it up, and asks before sending a reply (made-up data)](https://raw.githubusercontent.com/Cassiiopeia/ProKaTalk/main/assets/demo.gif)
+![The assistant offers to look, tells the two urgent things and sends the reply after one yes (made-up chats, macOS)](https://raw.githubusercontent.com/Cassiiopeia/ProKaTalk/main/assets/demo.gif)
+
+The 21 second clip: [wide](https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021139_demo-en.mp4) · [vertical](https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021147_demo-en-vertical.mp4)
 
 ## Get started
 

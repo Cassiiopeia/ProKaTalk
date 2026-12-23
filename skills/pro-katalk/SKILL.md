@@ -114,6 +114,12 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 - Never edit the file yourself, and never point `PRO_KATALK_HOME` elsewhere.
 - The check of the target window has no setting and cannot be switched off.
 
+## Pictures and media on macOS
+
+- To look at a chat, use `read`: it marks nothing as read. `open` and `view` mark the room as read, so use them only when the user asks to open it or wants to see images or layout. After `open` of the user's own chat, that window has to be closed before the next send or view of it (`self_chat_window_open`).
+- `view "<room>"` (`--pages N` up to 10) pictures that room's window only and closes the window if it opened it. It needs the Screen Recording permission (`screen_recording_not_granted`: ask the user, see below).
+- `media "<room>"` (`--files`, `--page 2`, `--date`, `--since`, `--until`) lists numbered items from the database; there is no picture sheet (`data.picture` is null). Download with `--save 3,5` or `--save-all` (with a date). `is_expired` items cannot be downloaded: say they expired and ask the user to save them in the KakaoTalk app. Point saving (`--save X Y`) is Windows only.
+
 ## Reading a room on Windows
 
 "Read this room and check it for me": use these, then act on what the **user** asked.

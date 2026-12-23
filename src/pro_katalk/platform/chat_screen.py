@@ -2,6 +2,7 @@
 
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, CHAT_KIND_GROUP, CHAT_KIND_OPEN
@@ -32,6 +33,10 @@ class OpenedChat(Protocol):
 
     def send_files(self, file_paths: list[str]) -> None: ...
 
+    def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
+        """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
+        ...
+
 
 class ChatScreen(Protocol):
     # False when rooms that are not open stay invisible, so only an exact name may be sent to
@@ -49,8 +54,8 @@ class ChatScreen(Protocol):
         """Every room in the list; slow on large accounts, so callers cache it."""
         ...
 
-    def open_chat(self, row: ChatRow) -> AbstractContextManager[OpenedChat]:
-        """Open the row and yield it only when the opened window is that chat."""
+    def open_chat(self, row: ChatRow, should_keep_open: bool = False) -> AbstractContextManager[OpenedChat]:
+        """Open the row and yield it only when the opened window is that chat; a window opened here is closed after."""
         ...
 
 

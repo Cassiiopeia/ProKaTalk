@@ -50,7 +50,7 @@ class WindowsChatScreen:
         )
 
     @contextmanager
-    def open_chat(self, row: ChatRow):
+    def open_chat(self, row: ChatRow, should_keep_open: bool = False):
         yield WindowsOpenedChat(self._desktop, row.handle, row.name)
 
 

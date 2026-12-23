@@ -2,6 +2,7 @@
 
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow
@@ -23,6 +24,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
+from pro_katalk.platform.macos.window_capture import capture_window_pages
 
 WINDOW_WAIT_SECONDS = 5.0
 ROW_SELECT_WAIT_SECONDS = 2.0
@@ -80,6 +82,13 @@ def _message_input(window):
     return None
 
 
+def _history_area(window):
+    for scroll_area in children_of(window, "AXScrollArea"):
+        if find_child(scroll_area, "AXTable") is not None:
+            return scroll_area
+    return None
+
+
 def _count_failed_uploads(window) -> int:
     """Failed uploads among the newest history rows."""
 
@@ -123,6 +132,11 @@ class MacosOpenedChat:
         if wait_until(lambda: not read_attribute(self._input_field, "AXValue"), WINDOW_WAIT_SECONDS) is None:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
 
+    def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
+        raise_window(self._window)
+        title = read_attribute(self._window, "AXTitle")
+        return capture_window_pages(self._process_identifier, title, _history_area(self._window), pages, folder)
+
     def send_files(self, file_paths: list[str]) -> None:
         failed_before = _count_failed_uploads(self._window)
         with brought_to_front(self._running_application), clipboard_holding_files(file_paths):
@@ -158,7 +172,7 @@ class MacosOpenedChat:
 
 
 @contextmanager
-def open_chat_window(running_application, application, main_window, row: ChatRow):
+def open_chat_window(running_application, application, main_window, row: ChatRow, should_keep_open: bool = False):
     already_open = _windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
     if already_open and row.is_self:
@@ -185,8 +199,8 @@ def open_chat_window(running_application, application, main_window, row: ChatRow
     try:
         yield MacosOpenedChat(running_application, application, windows[0], input_field)
     finally:
-        # Close only what this command opened
-        if not already_open:
+        # Close only what this command opened, unless the caller asked for the room to stay
+        if not already_open and not should_keep_open:
             _close_unless_uploading(windows[0])
 
 

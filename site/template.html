@@ -118,6 +118,18 @@
         <div class="mini"><p class="ask"><span>{{card_4_ask}}</span></p><p class="answer"><span>{{card_4_answer}}</span></p></div>
         <p class="chips">{{chips:room_aliases}}</p></article>
     </div>
+    <div class="head land recipes-head"><h3>{{recipes_title}}</h3><p>{{recipes_lead}}</p></div>
+    <ul class="recipes">
+      <li class="land"><h4>{{recipe_1_title}}</h4>
+        <div class="copy"><q>{{recipe_1_say}}</q><button type="button" data-copy="{{recipe_1_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
+        <p class="chips">{{chips:digest}}</p></li>
+      <li class="land"><h4>{{recipe_2_title}}</h4>
+        <div class="copy"><q>{{recipe_2_say}}</q><button type="button" data-copy="{{recipe_2_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
+        <p class="chips">{{chips:attachments+room_media}}</p></li>
+      <li class="land"><h4>{{recipe_3_title}}</h4>
+        <div class="copy"><q>{{recipe_3_say}}</q><button type="button" data-copy="{{recipe_3_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
+        <p class="chips">{{chips:read_messages}}</p></li>
+    </ul>
     <p class="full-list land">{{full_list_note}} <a href="{{full_list_url}}">{{full_list_link}} ↗</a></p>
   </div>
 </section>

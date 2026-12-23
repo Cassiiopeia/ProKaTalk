@@ -24,6 +24,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
+from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
 WINDOW_WAIT_SECONDS = 5.0
@@ -175,7 +176,7 @@ class MacosOpenedChat:
 def open_chat_window(running_application, application, main_window, row: ChatRow, should_keep_open: bool = False):
     already_open = _windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
-    if already_open and row.is_self:
+    if already_open and row.is_self and not (len(already_open) == 1 and is_own_window(running_application, already_open[0])):
         raise ProKaTalkError(
             "self_chat_window_open",
             "A window with your name is already open and may be someone else's chat; nothing was sent",
@@ -196,6 +197,8 @@ def open_chat_window(running_application, application, main_window, row: ChatRow
     input_field = wait_until(lambda: _message_input(windows[0]), WINDOW_WAIT_SECONDS)
     if input_field is None:
         raise _nothing_sent("input_not_found", "The message input was not found")
+    if row.is_self and should_keep_open and not already_open:
+        remember_own_window(running_application, windows[0])
     try:
         yield MacosOpenedChat(running_application, application, windows[0], input_field)
     finally:

@@ -71,6 +71,20 @@ class WindowsLoginScreen:
                     "KakaoTalk asks whether to log out the other device and log in here; nothing was done",
                     ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
                 )
+        self._raise_if_unread_dialog_over_login()
+
+    def _raise_if_unread_dialog_over_login(self) -> None:
+        """The app draws its dialogs, so the text above can be empty; an untitled window on the login screen is one."""
+        if not self.is_login_screen_shown():
+            return
+        for handle in self._desktop.list_kakaotalk_windows():
+            is_app_window = self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            if is_app_window and not self._desktop.window_title(handle):
+                raise ProKaTalkError(
+                    "login_dialog_open",
+                    "A KakaoTalk dialog is open over the login screen; nothing was typed",
+                    ["Ask the user to read and answer it: it may log out another device. Do not press it for them"],
+                )
 
     def _focus(self, window: int, field: int) -> None:
         self._desktop.focus_control(window, field)

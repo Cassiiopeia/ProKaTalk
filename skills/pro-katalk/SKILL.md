@@ -15,7 +15,9 @@ pro-katalk init        # first run only
 pro-katalk doctor      # what works here right now
 ```
 
-The skill updates itself, the tool does not. The folder this skill was loaded from names the plugin version (`.../pro-katalk/<version>/skills/...`). If `pro-katalk --version` is older, or a command or option here answers `usage_error`, upgrade it yourself before going on, the way it was installed: `uv tool install pro-katalk@latest` (an `upgrade` keeps an exact pin), `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+The skill updates itself, the tool does not. The folder this skill was loaded from names the plugin version (`.../pro-katalk/<version>/skills/...`). If `pro-katalk --version` is older, or a command or option here answers `usage_error`, upgrade it yourself once before going on, the way it was installed: `uv tool install pro-katalk@latest` (an `upgrade` keeps an exact pin), `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+
+Once is all. If the tool is still older than the skill after that (the new tool may not be published yet), do not upgrade again in this session: tell the user in one sentence, then carry on with what the installed version has. `pro-katalk features` lists it, and a command or option that still answers `usage_error` is not in it.
 
 ## Personal assistant questions (macOS)
 

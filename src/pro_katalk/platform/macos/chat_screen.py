@@ -180,8 +180,8 @@ class MacosChatScreen:
         labelled_rows = ((_row_label(row), row) for row in self._list_rows())
         return [Room(_room_name(label), _room_kind(row, label)) for label, row in labelled_rows if label]
 
-    def open_chat(self, row: ChatRow):
-        return open_chat_window(self._running_application, self._application, self._main_window, row)
+    def open_chat(self, row: ChatRow, should_keep_open: bool = False):
+        return open_chat_window(self._running_application, self._application, self._main_window, row, should_keep_open)
 
 
 class MacosChatScreenProvider:

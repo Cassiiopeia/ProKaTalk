@@ -66,7 +66,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | You say | The agent runs |
 |---|---|
 | "What came up in Team Lunch today?" | `read` |
-| "Show me the photos from that room" / "Get the file Mina sent" | `view`, `media` (Windows) |
+| "Show me the photos from that room" / "Get the file Mina sent" | `view`, `media` |
 | "What did I miss?" | `unread` |
 | "What is the notice in that room?" / "What was posted on the board?" | `notices`, `posts` |
 | "Who is in the room?" / "Find the links shared this week" | `members`, `links` |
@@ -104,8 +104,8 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `send`: Send text and files to a verified chat | works | works |
 | `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
 | `config`: Change settings by asking, without editing files | works | works |
-| `view`: Open a room and take pictures of its window | planned | works |
-| `media`: Download a room's photos, videos and files | planned | works |
+| `view`: Open a room and take pictures of its window | works | works |
+| `media`: Download a room's photos, videos and files | works | works |
 | `rooms`: Cached room names from the app screen | works | planned |
 | `login`: Log in again when logged out, login saved in the OS keychain | works | works |
 | Profile picture and other app controls | researching | researching |

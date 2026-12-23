@@ -12,6 +12,7 @@ ACTION_VALUES = {
     "self-chat": ["title"],
     "max-file-size": ["megabytes"],
     "windows-files": ["on|off"],
+    "briefing": ["on|off"],
     "exclude": ["chat"],
     "include": ["chat"],
     "chat-alias": ["name", "chat_id"],
@@ -29,13 +30,15 @@ def _add_arguments(parser) -> None:
 def _run(arguments) -> CommandResult:
     action, values = arguments.action, arguments.values
     usage = " ".join(["pro-katalk config", action, *(f"<{name}>" for name in ACTION_VALUES[action])])
-    is_on_off_action = action in ("confirmation", "windows-files")
+    is_on_off_action = action in ("confirmation", "windows-files", "briefing")
     if len(values) != len(ACTION_VALUES[action]) or (is_on_off_action and values[0] not in ("on", "off")):
         raise ProKaTalkError("setting_invalid", "Wrong values for this setting", [usage])
     if action == "show":
         return settings.show_settings()
     if action == "confirmation":
         return settings.set_send_confirmation(values[0] == "on", arguments.confirm)
+    if action == "briefing":
+        return settings.set_briefing_without_asking(values[0] == "on")
     if action == "self-chat":
         return settings.set_self_chat_name(values[0])
     if action == "windows-files":

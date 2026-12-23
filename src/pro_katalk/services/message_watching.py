@@ -24,7 +24,11 @@ SIGN_IN_RECHECK_SECONDS = 10.0
 # More than this is left for the next run, which returns at once. One answer stays readable whatever arrived
 MESSAGES_PER_ROOM_LIMIT = 50
 MESSAGES_PER_ANSWER_LIMIT = 100
+ROOMS_PER_ANSWER_LIMIT = 30
+# Text budget of one answer (about 5,000 tokens with names and times): the more messages, the shorter each
+ANSWER_TEXT_BUDGET = 3000
 MESSAGE_TEXT_LIMIT = 200
+SHORTEST_TEXT_LIMIT = 30
 
 
 @dataclass(frozen=True)
@@ -165,7 +169,7 @@ class MessageWatch:
         found = []
         room_left = MESSAGES_PER_ANSWER_LIMIT
         for room in sorted(self._watched_rooms(), key=lambda room: room.newest_log_id, reverse=True):
-            if room_left <= 0:
+            if room_left <= 0 or len(found) >= ROOMS_PER_ANSWER_LIMIT:
                 break
             condition, parameters = self._message_condition(room)
             rows = self.database.connection.execute(
@@ -179,6 +183,8 @@ class MessageWatch:
 
     def report(self, found: list[tuple[int, list[tuple]]]) -> WatchOutcome:
         directory = ChatDirectory(self.database)
+        message_count = sum(len(rows) for _, rows in found)
+        text_limit = max(SHORTEST_TEXT_LIMIT, min(MESSAGE_TEXT_LIMIT, ANSWER_TEXT_BUDGET // max(message_count, 1)))
         rooms = []
         for chat_id, rows in found:
             self.state.mark_reported(chat_id, rows[-1][1])
@@ -186,7 +192,7 @@ class MessageWatch:
             rooms.append({
                 "chat_id": chat_id,
                 "chat": directory.room_name(chat_id),
-                "messages": [cut_long_text(message, MESSAGE_TEXT_LIMIT) for message in messages],
+                "messages": [cut_long_text(message, text_limit) for message in messages],
             })
         remaining = [count for count in (self._count_messages(room) for room in self._watched_rooms()) if count]
         self.save_alive()

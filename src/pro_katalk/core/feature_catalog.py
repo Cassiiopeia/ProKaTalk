@@ -35,6 +35,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("board", "Room notices, Talk board posts and polls", "채팅방 공지, 톡게시판 글과 투표", "notices", STATUS_WORKS, STATUS_PLANNED),
     _feature("digest", "Unread messages, shared links and mentions", "안 읽은 메시지, 공유된 링크, 나를 언급한 메시지", "unread", STATUS_WORKS, STATUS_PLANNED),
     _feature("watch", "Wait for new messages and see who has not answered", "새 메시지 기다리기, 답 없는 방 보기", "watch", STATUS_WORKS, STATUS_PLANNED),
+    _feature("briefing", "A short briefing of what needs you, for the agent to talk through", "지금 챙길 것만 모은 짧은 브리핑", "briefing", STATUS_WORKS, STATUS_PLANNED),
     _feature("room_records", "Room members, call history and schedules", "참여자 목록, 통화 기록, 일정", "members", STATUS_WORKS, STATUS_PLANNED),
     _feature("attachments", "Photos and files in chats", "대화 속 사진과 파일", "attachments", STATUS_WORKS, STATUS_PLANNED),
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_UNVERIFIED),

@@ -39,6 +39,7 @@ def show_settings() -> CommandResult:
         data={
             "requires_confirmation": send_preferences.requires_confirmation,
             "self_chat_name": send_preferences.self_chat_name,
+            "should_look_without_asking": should_look_without_asking(),
             "maximum_file_megabytes": send_preferences.maximum_file_megabytes,
             "should_try_windows_file_sending": send_preferences.should_try_windows_file_sending,
             "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
@@ -59,6 +60,20 @@ def set_send_confirmation(is_required: bool, confirm_token: str | None) -> Comma
     config.setdefault("send", {})["requires_confirmation"] = is_required
     write_config(config)
     return _saved(f"Send confirmation is {'on' if is_required else 'off'}", {"requires_confirmation": is_required})
+
+
+def should_look_without_asking() -> bool:
+    """Only an exact true: the user's choice to be briefed without being asked first"""
+    assistant = read_config().get("assistant", {})
+    return isinstance(assistant, dict) and assistant.get("should_look_without_asking") is True
+
+
+def set_briefing_without_asking(is_on: bool) -> CommandResult:
+    config = _read_valid_config()
+    config.setdefault("assistant", {})["should_look_without_asking"] = is_on
+    write_config(config)
+    state_text = "without asking first" if is_on else "only after asking"
+    return _saved(f"The briefing is now shown {state_text}", {"should_look_without_asking": is_on})
 
 
 def set_self_chat_name(title: str) -> CommandResult:

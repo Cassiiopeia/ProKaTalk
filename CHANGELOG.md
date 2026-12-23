@@ -1,7 +1,36 @@
 # Changelog
 
-**Current version:** 0.25.0  
-**Last updated:** 2026-12-23T22:12:19Z  
+**Current version:** 0.25.1  
+**Last updated:** 2026-12-23T22:16:57Z  
+
+---
+
+## [0.25.1] - 2026-12-23
+
+**PR:** #229  
+
+**New features**
+- macOS: your KakaoTalk assistant. It offers to check what you need to answer and what is coming today, gives a short briefing and drafts the reply; one "send it like that" sends the words you saw. It never says a message was read. Try it on made-up chats: `pro-katalk briefing --demo`.
+- macOS: wait for a reply without spending tokens. `watch` stays silent until a new message arrives or someone answers you, and `waiting` shows who has not answered. Neither marks anything as read.
+- macOS: replies show what they answer, in `read` and `search`. A deleted message stays deleted.
+- macOS: `open`, `view` and `media` work, as they do on Windows. `view` needs the Screen Recording permission, and opening a chat marks it as read.
+- `send --ask` never sends without your yes; `config briefing on` lets the assistant look without asking first.
+- `alias add <name> --me` names your chat with yourself, even when another chat has your name.
+
+**Bug fixes**
+- This is the first published release of everything below: 0.25.0 was tagged but reached neither npm nor PyPI.
+- macOS: a message can no longer go to the wrong chat when two chats have the same name. The send is refused and each chat is listed with its kind, member count and last message.
+- macOS: a window of your own chat that `open` left is used again, and `media` warns when the data may be old.
+- Windows: a logged-out or locked KakaoTalk is now said plainly, and `rooms` no longer suggests a refresh that cannot run.
+
+**Documentation**
+- The site shows what ProKaTalk does, with three requests you can copy; the per-system progress table is in the README.
+- macOS `recover-account` and `config` are confirmed on a real Mac.
+
+**Other**
+- After using `alias add --me`, version 0.24.3 and older reject that settings file (`config_invalid`).
+- A chat that has the same title as an empty chat is now refused.
+- The assistant's briefing, `watch` and `waiting` are not available on Windows yet (`briefing --demo` works).
 
 ---
 

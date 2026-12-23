@@ -17,15 +17,30 @@ def _not_opened(code: str, summary: str, next_step: str) -> ProKaTalkError:
     return ProKaTalkError(code, f"{summary}; nothing was opened", [next_step])
 
 
+def locked_or_logged_out_error(summary_ending: str) -> ProKaTalkError:
+    return ProKaTalkError(
+        "app_locked_or_logged_out",
+        f"KakaoTalk shows its login or lock screen; {summary_ending}",
+        ["Ask the user to log in or unlock it"],
+    )
+
+
+def is_locked_or_logged_out(desktop) -> bool:
+    """The login and lock screen has the main window's title but not its window class"""
+    return any(
+        desktop.window_title(handle) == screen_elements.MAIN_WINDOW_TITLE
+        and desktop.window_class(handle) != screen_elements.WINDOW_CLASS_NAME
+        for handle in desktop.list_kakaotalk_windows()
+    )
+
+
 def _find_main_window(desktop) -> int:
     for handle in desktop.list_kakaotalk_windows():
         if desktop.window_title(handle) != screen_elements.MAIN_WINDOW_TITLE:
             continue
         # The login and lock screen has the same title; a name typed there would land in its fields
         if desktop.window_class(handle) != screen_elements.WINDOW_CLASS_NAME:
-            raise _not_opened(
-                "app_locked_or_logged_out", "KakaoTalk shows its login or lock screen", "Ask the user to log in or unlock it"
-            )
+            raise locked_or_logged_out_error("nothing was opened")
         return handle
     raise _not_opened("main_window_hidden", "The KakaoTalk chat list window is not on screen", "Open it, then run again")
 

@@ -6,8 +6,10 @@ from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.local_time import parse_time_range
+from pro_katalk.core.platform_names import PLATFORM_MACOS
 from pro_katalk.platform.room_archive import MEDIA_TAB_FILES, MEDIA_TAB_PHOTOS
-from pro_katalk.services.room_reading import list_media, list_media_range, save_media, save_media_range
+from pro_katalk.platform.platform_selection import current_platform_name
+from pro_katalk.services import database_media, room_reading
 
 
 def _add_arguments(parser) -> None:
@@ -18,7 +20,8 @@ def _add_arguments(parser) -> None:
     parser.add_argument("--since", help="like --date, from this local time on")
     parser.add_argument("--until", help="local time, exclusive")
     parser.add_argument(
-        "--save", nargs="+", metavar="N", help="with --date: sheet numbers (3,5); without: a point X Y on the picture"
+        "--save", nargs="+", metavar="N",
+        help="item numbers (3,5); on Windows without --date: a point X Y on the picture"
     )
     parser.add_argument("--save-all", action="store_true", help="with --date: download every item of it")
     parser.add_argument("--to", help="folder for the download (default: the temporary folder)")
@@ -33,11 +36,18 @@ def _run(arguments) -> CommandResult:
             "usage_error", "--save-all goes with --date or --since", ['pro-katalk media "<room>" --date <day> --save-all']
         )
     if arguments.save is None:
-        return list_media(arguments.chat, tab, arguments.page)
+        return _media_source().list_media(arguments.chat, tab, arguments.page)
+    if current_platform_name() == PLATFORM_MACOS:
+        return database_media.save_media(arguments.chat, tab, _read_numbers(arguments.save), arguments.to)
     point = _read_numbers(arguments.save)
     if len(point) != 2:
         raise ProKaTalkError("usage_error", "--save takes X Y here", ['pro-katalk media "<room>" --save X Y'])
-    return save_media(arguments.chat, tab, arguments.page, *point, arguments.to)
+    return room_reading.save_media(arguments.chat, tab, arguments.page, *point, arguments.to)
+
+
+def _media_source():
+    """macOS answers from the database, Windows from the app's drawer"""
+    return database_media if current_platform_name() == PLATFORM_MACOS else room_reading
 
 
 def _read_numbers(values: list[str]) -> list[int]:
@@ -64,10 +74,10 @@ def _run_range(arguments) -> CommandResult:
         until = str(date.fromisoformat(arguments.date[:10]) + timedelta(days=1))
     since = since or "1970-01-01"
     if arguments.save_all:
-        return save_media_range(arguments.chat, since, until, None, arguments.to)
+        return _media_source().save_media_range(arguments.chat, since, until, None, arguments.to)
     if arguments.save:
-        return save_media_range(arguments.chat, since, until, _read_numbers(arguments.save), arguments.to)
-    return list_media_range(arguments.chat, since, until)
+        return _media_source().save_media_range(arguments.chat, since, until, _read_numbers(arguments.save), arguments.to)
+    return _media_source().list_media_range(arguments.chat, since, until)
 
 
 COMMAND = CommandSpec(

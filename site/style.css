@@ -186,6 +186,11 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a3a19a; }
 .state.works { background: #e5f5ec; color: #135c33; }
 .state.works::before { background: var(--green); }
+.recipes-head { margin: 56px 0 24px; }
+.recipes-head h3 { font-size: 28px; }
+.recipes { display: grid; gap: 16px; }
+.recipes li { background: #fff; border-radius: 22px; padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.recipes h4 { font-size: 18px; margin: 0; }
 .full-list { margin-top: 28px; font-weight: 600; }
 .full-list a { font-weight: 800; color: var(--ink); white-space: nowrap; }
 

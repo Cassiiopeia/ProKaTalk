@@ -2,7 +2,7 @@
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
-from pro_katalk.services.room_reading import view_room
+from pro_katalk.services.room_window import view_room
 
 
 def _add_arguments(parser) -> None:
@@ -15,6 +15,6 @@ def _run(arguments) -> CommandResult:
 
 
 COMMAND = CommandSpec(
-    name="view", summary="Capture a room's chat window",
+    name="view", summary="Capture a room's chat window (marks it as read; read only looks)",
     run=_run, add_arguments=_add_arguments, feature_key="room_reading",
 )

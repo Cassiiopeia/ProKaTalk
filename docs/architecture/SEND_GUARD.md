@@ -13,6 +13,8 @@ No setting or flag turns this off.
 | Before typing | the focused element is this chat's message box | this window is in front, still has that title, is the only one with it, and its message box has keyboard focus |
 | Ambiguous | nothing is sent | nothing is sent |
 
+On macOS the database is asked first: when two rooms have the title (exact, else the same letters), the send is refused with `chat_name_ambiguous` and each candidate's kind, member count and last message, however many rows the screen shows. The screen list is read only after the search has narrowed it and its row count stopped moving; a list that does not narrow gives `chat_search_not_filtered`. The preview shows the same room facts, and the token is bound to the database room, so a different room under the same title needs a new yes. The chat with yourself is found by its badge (`send --me`, or an alias added with `--me`), so a shared title does not block it.
+
 Windows draws the chat list and the message list as single custom controls with no element per row, so a closed room cannot be listed or verified. Only exact titles count there: with `work!` open and `work` closed, a looser match would send `work` to the wrong room.
 
 On Windows the check runs before the text is entered and again before Enter. If it fails in between, the text is removed.
@@ -33,7 +35,8 @@ The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, w
 
 ```json
 "room_aliases": {
-  "team": { "title": "🌸 ᴛᴇᴀᴍ", "should_always_confirm": false }
+  "team": { "title": "🌸 ᴛᴇᴀᴍ", "should_always_confirm": false },
+  "memo": { "is_self_chat": true, "should_always_confirm": false }
 }
 ```
 

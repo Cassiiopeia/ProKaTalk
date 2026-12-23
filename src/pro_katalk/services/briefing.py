@@ -6,7 +6,6 @@ from datetime import datetime, timedelta
 from pro_katalk.core.board_content import parse_post_attachment
 from pro_katalk.core.briefing_rules import has_date_or_time, is_plain_reaction, looks_like_promise
 from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, SYSTEM_EVENT_TYPE, is_deleted_type, label_message_type
-from pro_katalk.core.reply_reference import parse_reply_reference
 from pro_katalk.services.board_reading import POST_TYPE_CODES, list_notices
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import (
@@ -17,6 +16,7 @@ from pro_katalk.services.chat_reading import (
     exclusion_condition,
 )
 from pro_katalk.services.room_filters import list_quiet_chat_ids
+from pro_katalk.services.reply_source import REPLY_TYPE_LABEL, add_reply_sources
 from pro_katalk.services.room_records import list_events
 from pro_katalk.services.shared_items import mentions_user
 
@@ -80,10 +80,9 @@ class RoomScan:
         """(why, row): a mention or a reply to me, else the newest message of a direct chat that says something"""
         own = self.database.own_user_id
         for row in self.unanswered:
-            reply = parse_reply_reference(row[2], row[4])
             if mentions_user(row[4], own):
                 return "mention", row
-            if reply and reply.author_id == own:
+            if self._is_reply_to_me(row):
                 return "reply", row
         if self.kind != CHAT_KIND_DIRECT:
             return None
@@ -91,6 +90,12 @@ class RoomScan:
             if not is_plain_reaction(row[2], row[3] or ""):
                 return "direct", row
         return None
+
+    def _is_reply_to_me(self, row: tuple) -> bool:
+        if label_message_type(row[2]) != REPLY_TYPE_LABEL:
+            return False
+        entry = {"chat_id": self.chat_id, "log_id": row[0], "type_label": REPLY_TYPE_LABEL}
+        return add_reply_sources(self.database, [entry])[0].get("reply_to", {}).get("is_own_message", False)
 
     def item(self, row: tuple, **extra) -> dict:
         author_id = row[1]

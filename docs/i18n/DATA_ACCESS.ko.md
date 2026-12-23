@@ -40,6 +40,10 @@
 
 Windows 는 조사만 했다. 방 목록은 줄마다 요소가 없는 자체 그리기 컨트롤이라 화면 캡처로만 읽을 수 있다. Windows 알림 접근(`UserNotificationListener`)은 사용자 허용이 필요하고 카카오톡이 시스템 알림을 띄울 때만 동작하는데, Windows PC 에서 확인하지 않았다(음소거 방은 알림이 없다). `watch`, `waiting` 은 `not_implemented_on_windows` 를 답한다.
 
+## 브리핑
+
+`briefing` 은 `--since`(기본 24시간) 뒤에 움직인 방의 최근 30개 메시지와 일정, 공지, 투표를 한 번에 읽는다. 고정된 규칙이 후보를 고르고 판단은 에이전트가 한다. `--demo` 는 같은 코드를 메모리의 지어낸 대화로 돌린다.
+
 ## DB에 있지만 아직 쓰지 않는 것 (형식 미검증)
 
 - 첨부(사진·파일·영상): `NTChatMessage.attachment`, `localFilePath`, `supplement`

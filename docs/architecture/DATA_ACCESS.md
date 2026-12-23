@@ -52,6 +52,10 @@ Room names are chosen in this order: own title, open chat link name, the other p
 
 Muted rooms are recognised by `pushAlert = 0` (room or open link); this has not been checked against a room muted on purpose. Channels are chats whose other side has `userType = 1`.
 
+## Briefing
+
+`briefing` reads the rooms active since `--since` (24 hours), their newest 30 messages, schedules, notices and polls in one call. Fixed rules pick the candidates; the agent judges them. `--demo` runs the same code on made-up chats in memory.
+
 ## Windows: waiting for messages (research only, not built)
 
 The chat list is one custom-drawn control with no element per row, so it can only be read as a picture. Windows notification access (`UserNotificationListener`) would need a permission from the user and works only when KakaoTalk raises a system notification, which has not been checked on a Windows PC; muted rooms raise none. `watch` and `waiting` answer `not_implemented_on_windows`.

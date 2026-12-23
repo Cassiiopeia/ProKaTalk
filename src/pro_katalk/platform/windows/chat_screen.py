@@ -26,11 +26,7 @@ class WindowsChatScreen:
 
     def search_chat_rows(self, query: str) -> list[ChatRow]:
         """Every open chat window: the caller matches names, so there is nothing to type into a search box."""
-        rows = [ChatRow(name, handle) for handle, name in list_chat_windows(self._desktop)]
-        # Without this a login screen reads as "no chat has this name"
-        if not rows and is_locked_or_logged_out(self._desktop):
-            raise locked_or_logged_out_error("nothing was sent")
-        return rows
+        return [ChatRow(name, handle) for handle, name in list_chat_windows(self._desktop)]
 
     def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         if not self_chat_name:
@@ -63,4 +59,7 @@ class WindowsChatScreenProvider:
         desktop = Win32Desktop()
         if not desktop.list_kakaotalk_windows():
             raise ProKaTalkError("app_not_running", "No KakaoTalk window is on screen", ["Open KakaoTalk, log in, run again"])
+        # Once for every command: otherwise a login screen reads as a wrong room or a missing self chat
+        if not list_chat_windows(desktop) and is_locked_or_logged_out(desktop):
+            raise locked_or_logged_out_error("nothing was sent")
         yield WindowsChatScreen(desktop)

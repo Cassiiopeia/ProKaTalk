@@ -70,6 +70,8 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | "점심방에 오늘 무슨 얘기 있었어?" | `read` |
 | "그 방 사진 보여줘" / "민아가 보낸 파일 받아줘" | `view`, `media` (Windows) |
 | "나 간다고 해" | `send`, 확인 후 전송 |
+| "민아한테 답 오면 알려 줘" | `watch` (macOS) |
+| "내가 답 안 한 방 뭐 있어?" | `waiting` (macOS) |
 | "앞으로 '점심'은 그 방이야" | `alias add` |
 | "보낼 때 그만 물어봐" | `config confirmation off`, 바뀌는 내용 확인 후 |
 
@@ -96,6 +98,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | `chats`: 채팅방 목록, 검색, 오픈채팅 | 동작 | 계획 |
 | `notices`, `posts`: 채팅방 공지, 톡게시판 글과 투표 | 동작 | 계획 |
 | `unread`, `links`, `mentions`: 안 읽은 메시지, 공유된 링크, 나를 언급한 메시지 | 동작 | 계획 |
+| `watch`: 새 메시지 기다리기, 답 없는 방 보기 | 동작 | 계획 |
 | `members`, `calls`, `events`: 참여자 목록, 통화 기록, 일정 | 동작 | 계획 |
 | `attachments`: 대화 속 사진과 파일 | 동작 | 계획 |
 | `export`: CSV, 엑셀 내보내기 | 동작 | 미실행 |

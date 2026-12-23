@@ -68,6 +68,8 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | "What came up in Team Lunch today?" | `read` |
 | "Show me the photos from that room" / "Get the file Mina sent" | `view`, `media` |
 | "What did I miss?" | `unread` |
+| "Tell me when Mina answers" | `watch` (macOS) |
+| "Who have I not answered?" | `waiting` (macOS) |
 | "What is the notice in that room?" / "What was posted on the board?" | `notices`, `posts` |
 | "Who is in the room?" / "Find the links shared this week" | `members`, `links` |
 | "Tell them I'm in" | `send`, after you say yes |
@@ -97,6 +99,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `chats`: List chats, search, open chats | works | planned |
 | `notices`, `posts`: Room notices, Talk board posts and polls | works | planned |
 | `unread`, `links`, `mentions`: Unread messages, shared links and mentions | works | planned |
+| `watch`: Wait for new messages and see who has not answered | works | planned |
 | `members`, `calls`, `events`: Room members, call history and schedules | works | planned |
 | `attachments`: Photos and files in chats | works | planned |
 | `export`: Export to CSV and Excel | works | not yet run |

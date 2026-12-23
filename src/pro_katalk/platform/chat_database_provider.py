@@ -8,6 +8,8 @@ from typing import Any, Protocol
 class ChatDatabase:
     connection: Any  # DB-API connection; rows are plain tuples
     own_user_id: int
+    # Files whose change means new data may be there (empty when the system has none to watch)
+    file_paths: tuple[str, ...] = ()
 
 
 class ChatDatabaseProvider(Protocol):

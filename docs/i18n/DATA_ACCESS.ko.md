@@ -30,6 +30,16 @@
 
 명령: `chats`, `read X`(`--since`/`--until`, 옛 이름 `messages`), `search`, `export`(CSV·Excel, 대용량도 한 줄씩 처리).
 
+## 새 메시지 기다리기
+
+`watch` 는 DB 파일과 `-wal` 파일의 크기·변경 시각을 1초마다 보고, 바뀌었을 때만 질의한다. 방마다 마지막으로 알린 메시지 번호만 `work/watch/reported.json` 에 저장하고 내용은 저장하지 않는다. 지난 실행이 끝난 지 15분 안에 다시 시작하면 그 자리에서 이어 가고, 그보다 늦으면 지금부터 시작하며 사이에 온 것은 개수만 `missed_while_away` 로 알린다. 한 번의 답은 메시지 100개(방마다 50개, 본문 200자)까지다. `waiting` 은 최근에 움직인 방의 마지막 메시지를 읽는다.
+
+**읽음 표시는 알 수 없다.** `NTChatRoom.watermarkKeys` / `watermarkValues` 는 참여자별 읽은 위치처럼 보이지만, 확인한 Mac(KakaoTalk 26.10.0)에서는 878개 방 중 127개에만 있고, 1:1 방에서 상대가 이미 답한 메시지조차 셋 중 둘만 덮는다. 그래서 "답함 / 아직"만 말하고 "읽음"은 쓰지 않는다.
+
+음소거 방은 `pushAlert = 0`(방 또는 오픈링크)으로 판단하며, 일부러 음소거한 방으로는 확인하지 않았다. 채널은 상대의 `userType = 1` 인 방이다.
+
+Windows 는 조사만 했다. 방 목록은 줄마다 요소가 없는 자체 그리기 컨트롤이라 화면 캡처로만 읽을 수 있다. Windows 알림 접근(`UserNotificationListener`)은 사용자 허용이 필요하고 카카오톡이 시스템 알림을 띄울 때만 동작하는데, Windows PC 에서 확인하지 않았다(음소거 방은 알림이 없다). `watch`, `waiting` 은 `not_implemented_on_windows` 를 답한다.
+
 ## DB에 있지만 아직 쓰지 않는 것 (형식 미검증)
 
 - 첨부(사진·파일·영상): `NTChatMessage.attachment`, `localFilePath`, `supplement`

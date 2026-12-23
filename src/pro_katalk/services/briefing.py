@@ -15,8 +15,8 @@ from pro_katalk.services.chat_reading import (
     _to_chat_summary,
     exclusion_condition,
 )
-from pro_katalk.services.room_filters import list_quiet_chat_ids
 from pro_katalk.services.reply_source import REPLY_TYPE_LABEL, add_reply_sources
+from pro_katalk.services.room_filters import list_quiet_chat_ids
 from pro_katalk.services.room_records import list_events
 from pro_katalk.services.shared_items import mentions_user
 
@@ -129,7 +129,8 @@ def _list_coming_up(since: int, scans: list[RoomScan], listed_chat_ids: set[int]
     coming = []
     for event in reversed(list_events(0, f"{now:%Y-%m-%dT%H:%M}", f"{now + timedelta(days=SCHEDULE_AHEAD_DAYS):%Y-%m-%dT%H:%M}")):
         start = event["start"]
-        coming.append({"kind": "schedule", "chat": event["chat"], "at": f"{start['date'][5:]} {start['time']}", "text": _short(event["title"])})
+        at = f"{start['date'][5:]} {start['time']}"
+        coming.append({"kind": "schedule", "chat": event["chat"], "at": at, "text": _short(event["title"])})
     notice_since = f"{now - timedelta(days=NOTICE_AGE_DAYS):%Y-%m-%d}"
     watched = {scan.chat_id for scan in scans}
     for notice in list_notices(None, 0, False):

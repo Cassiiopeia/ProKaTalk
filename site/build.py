@@ -3,7 +3,6 @@
 Usage: PYTHONPATH=src python site/build.py <output folder>
 """
 
-import html
 import json
 import re
 import shutil

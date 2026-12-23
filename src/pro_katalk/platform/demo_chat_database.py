@@ -23,7 +23,8 @@ CREATE TABLE NTEvent(eventType INT, chatId INT, subject TEXT, note TEXT, locatio
 PEOPLE = {2: ("민아", "Mina", 0), 3: ("준호", "Junho", 0), 4: ("서연", "Seoyeon", 0), 5: ("동네마트", "Corner Mart", 1),
           6: ("지훈", "Jihoon", 0)}
 # chat id -> (Korean title, English title, other user id for a direct chat, unread)
-ROOMS = {101: ("", "", 2, 2), 102: ("", "", 3, 0), 103: ("스터디방", "Study group", 0, 4), 104: ("동아리 단톡", "Club chat", 0, 12),
+ROOMS = {101: ("", "", 2, 2), 102: ("", "", 3, 0), 103: ("스터디방", "Study group", 0, 4),
+         104: ("동아리 단톡", "Club chat", 0, 12),
          105: ("", "", 5, 1), 106: ("", "", 6, 0)}
 # (chat id, sender id, hours ago, Korean text, English text, reply to my message)
 MESSAGES = (
@@ -57,10 +58,13 @@ class DemoChatDatabaseProvider:
     def _fill(self, connection, now: int) -> None:
         index = self.language_index
         for user_id, person in PEOPLE.items():
-            connection.execute("INSERT INTO NTUser(userId, friendNickName, userType) VALUES (?, ?, ?)", (user_id, person[index], person[2]))
+            connection.execute(
+                "INSERT INTO NTUser(userId, friendNickName, userType) VALUES (?, ?, ?)", (user_id, person[index], person[2])
+            )
         for chat_id, (korean, english, other_user_id, unread) in ROOMS.items():
             connection.execute(
-                "INSERT INTO NTChatRoom(chatId, chatName, directChatMemberUserId, countOfNewMessage, lastUpdatedAt) VALUES (?, ?, ?, ?, 0)",
+                "INSERT INTO NTChatRoom(chatId, chatName, directChatMemberUserId, countOfNewMessage, lastUpdatedAt) "
+                "VALUES (?, ?, ?, ?, 0)",
                 (chat_id, (korean, english)[index], other_user_id, unread),
             )
         log_id_of_own_message = {}
@@ -70,15 +74,20 @@ class DemoChatDatabaseProvider:
             attachment, type_code = None, 1
             if is_reply:
                 type_code = 26
-                attachment = json.dumps({"src_logId": log_id_of_own_message[chat_id], "src_userId": OWN_USER_ID, "src_type": 1, "src_message": ""})
+                attachment = json.dumps({
+                    "src_logId": log_id_of_own_message[chat_id], "src_userId": OWN_USER_ID, "src_type": 1, "src_message": "",
+                })
             if sender_id == OWN_USER_ID:
                 log_id_of_own_message[chat_id] = log_id
             sent_at = now - hours_ago * HOUR
             connection.execute(
-                "INSERT INTO NTChatMessage(chatId, logId, authorId, type, message, attachment, sentAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO NTChatMessage(chatId, logId, authorId, type, message, attachment, sentAt) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (chat_id, log_id, sender_id, type_code, (korean, english)[index], attachment, sent_at),
             )
-            connection.execute("UPDATE NTChatRoom SET lastUpdatedAt = ?, lastLogId = ? WHERE chatId = ?", (sent_at, log_id, chat_id))
+            connection.execute(
+                "UPDATE NTChatRoom SET lastUpdatedAt = ?, lastLogId = ? WHERE chatId = ?", (sent_at, log_id, chat_id)
+            )
         connection.execute(
             "INSERT INTO NTEvent VALUES (0, 103, ?, '', '', ?, ?, 0)",
             (("중간발표", "Midterm presentation")[index], now + 40 * HOUR, now + 41 * HOUR),

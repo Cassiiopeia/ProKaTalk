@@ -1,6 +1,7 @@
 """Render site/demo.html with a headless Chromium browser.
 
-Writes demo.png, demo.gif (English), demo.ko.gif and their vertical *.tall.gif to assets/. With --clips it also writes, for each language,
+Writes demo.png, demo.gif (English), demo.ko.gif and their vertical *.tall.gif to assets/.
+With --clips it also writes, for each language,
 demo-<language>.mp4 (wide) and demo-<language>-vertical.mp4 to that folder: they are release assets, not kept
 in the repository.
 
@@ -161,7 +162,7 @@ def main() -> None:
         stage_page(folder, arguments.font)
         every_shot = [shot for language in LANGUAGES for layout in layouts for shot in shots(language, layout)]
         with ThreadPoolExecutor(max_workers=6) as pool:
-            pictures = dict(zip(every_shot, pool.map(lambda shot: capture(browser, folder, *shot), every_shot)))
+            pictures = dict(zip(every_shot, pool.map(lambda shot: capture(browser, folder, *shot), every_shot), strict=True))
         if arguments.clips:
             arguments.clips.mkdir(parents=True, exist_ok=True)
             for language in LANGUAGES:

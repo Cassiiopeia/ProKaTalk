@@ -50,7 +50,8 @@ def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
         if not message.is_own_message and _to_chat_summary(row, database).kind != CHAT_KIND_DIRECT:
             if not _has_own_message_since(database, chat_id, since):
                 continue
-        target.append({"chat_id": chat_id, "chat": directory.room_name(chat_id), "last": cut_long_text(message.to_json_dict(), LAST_TEXT_LIMIT)})
+        last = cut_long_text(message.to_json_dict(), LAST_TEXT_LIMIT)
+        target.append({"chat_id": chat_id, "chat": directory.room_name(chat_id), "last": last})
     return awaiting_them, awaiting_me
 
 

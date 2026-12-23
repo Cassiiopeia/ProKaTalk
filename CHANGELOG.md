@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.24.1  
-**Last updated:** 2026-12-22T13:52:19Z  
+**Current version:** 0.24.2  
+**Last updated:** 2026-12-23T06:56:41Z  
+
+---
+
+## [0.24.2] - 2026-12-23
+
+**PR:** #195  
+
+**Documentation**
+- Website shows an install command per AI tool
+- Qwen Code installs with a single command
 
 ---
 

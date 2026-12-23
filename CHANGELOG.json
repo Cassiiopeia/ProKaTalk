@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T13:52:19Z",
-    "currentVersion": "0.24.1",
+    "lastUpdated": "2026-12-23T06:56:41Z",
+    "currentVersion": "0.24.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 41
+    "totalReleases": 42
   },
   "releases": [
+    {
+      "version": "0.24.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 195,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Documentation**\n  * Website shows an install command per AI tool\n  * Qwen Code installs with a single command",
+      "parsed_changes": {
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Website shows an install command per AI tool",
+            "Qwen Code installs with a single command"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.24.1",
       "project_type": "python",

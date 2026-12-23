@@ -5,9 +5,11 @@ import time
 from collections import Counter
 
 from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.core.room_name_matching import does_room_name_contain
-from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.platform.platform_selection import current_platform_name, select_chat_screen_provider
 from pro_katalk.services.screen_lock import hold_screen_lock
 
 CACHE_FEATURE_NAME = "cache"
@@ -43,6 +45,13 @@ def refresh_room_cache() -> list[dict]:
 
 
 def list_rooms(query: str | None, should_refresh: bool, should_list_all: bool = False) -> CommandResult:
+    if current_platform_name() == PLATFORM_WINDOWS:
+        # Windows draws the chat list as one control: there is no room list to read or cache
+        raise ProKaTalkError(
+            "rooms_not_listable_on_windows",
+            "Room names cannot be listed on Windows",
+            ['Ask the user for the exact room title, then: pro-katalk open "<title>"'],
+        )
     rooms = refresh_room_cache() if should_refresh else load_cached_rooms()
     if not rooms:
         return CommandResult(

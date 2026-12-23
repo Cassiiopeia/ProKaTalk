@@ -186,9 +186,13 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a3a19a; }
 .state.works { background: #e5f5ec; color: #135c33; }
 .state.works::before { background: var(--green); }
-.state.unverified { background: #fff4d6; color: #7a5200; }
-.state.unverified::before { background: #e8a300; }
-.state.researching::before { background: #8b8bd6; }
+.recipes-head { margin: 56px 0 24px; }
+.recipes-head h3 { font-size: 28px; }
+.recipes { display: grid; gap: 16px; }
+.recipes li { background: #fff; border-radius: 22px; padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.recipes h4 { font-size: 18px; margin: 0; }
+.full-list { margin-top: 28px; font-weight: 600; }
+.full-list a { font-weight: 800; color: var(--ink); white-space: nowrap; }
 
 /* Chapters */
 .chapter { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 72px; align-items: center; padding: 120px 0; }
@@ -260,17 +264,8 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .copy:not(.dark) button { background: var(--ink); color: #fff; }
 .copy button.done { background: var(--green); color: #fff; }
 
-/* Feature table and questions */
-#systems, #questions { padding: 112px 0 0; }
-.roll { overflow-x: auto; background: #fff; border-radius: 24px; border: 1px solid var(--line); }
-table { width: 100%; border-collapse: collapse; min-width: 520px; }
-th, td { text-align: left; padding: 16px 22px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-thead th { font-size: 14px; color: var(--quiet); font-weight: 700; }
-tbody th { font-weight: 600; font-size: 16px; }
-tbody tr:last-child > * { border-bottom: 0; }
-.more { border-top: 1px solid var(--line); }
-.more summary { cursor: pointer; padding: 18px 22px; font-weight: 750; }
-.more table { border-top: 1px solid var(--line); }
+/* Questions */
+#questions { padding: 112px 0 0; }
 .faq { margin-top: 36px; border-top: 2px solid var(--ink); }
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; padding: 24px 0; font-size: 19px; font-weight: 750; }
@@ -340,7 +335,7 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   .card { padding: 22px; }
   .desk { padding: 0 0 0 0; }
   .phone { position: relative; width: 240px; margin: -28px 0 0 auto; }
-  #systems, #questions { padding-top: 88px; }
+  #questions { padding-top: 88px; }
   .head p, .words p { font-size: 17px; }
   .faq summary { font-size: 17px; }
 }

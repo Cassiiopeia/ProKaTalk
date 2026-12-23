@@ -29,6 +29,14 @@ from pro_katalk.platform.macos.kakaotalk_application import (
 
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
+# A search is read only after the row count stayed the same this long
+LIST_STABLE_SECONDS = 0.6
+LIST_POLL_SECONDS = 0.15
+SEARCH_CHANGE_WAIT_SECONDS = 2.5
+# KakaoTalk ignores text written right after the search box appears: typed again this many times
+SEARCH_TYPE_ATTEMPTS = 3
+# Longer lists than this must change when searched; a short list may match entirely
+UNFILTERED_LIST_TOLERATED_ROWS = 30
 # The self chat is pinned near the top; reading all rows takes minutes on a large account
 SELF_CHAT_ROW_SCAN_LIMIT = 150
 
@@ -100,13 +108,48 @@ class MacosChatScreen:
             if button is not None:
                 press(button)
         field = wait_until(self._search_field, WINDOW_WAIT_SECONDS)
-        if field is None or not write_attribute(field, "AXValue", query):
+        if field is None:
+            raise self._search_box_not_found()
+        self._write_search(field, "")
+        full_row_count = self._wait_for_stable_row_count()
+        for _attempt in range(SEARCH_TYPE_ATTEMPTS):
+            self._write_search(field, query)
+            if self._wait_for_stable_row_count(changed_from=full_row_count) != full_row_count:
+                return
+            self._write_search(field, "")
+        self._write_search(field, query)
+        if full_row_count > UNFILTERED_LIST_TOLERATED_ROWS:
             raise ProKaTalkError(
-                "search_box_not_found",
-                "The chat search box was not found",
-                ["KakaoTalk may have changed its screen: report it in an issue"],
+                "chat_search_not_filtered",
+                "The chat list did not narrow to the search; nothing was done",
+                ["Keep hands off the Mac and run the command again"],
             )
-        time.sleep(SEARCH_SETTLE_SECONDS)
+
+    def _write_search(self, field, text: str) -> None:
+        if not write_attribute(field, "AXValue", text):
+            raise self._search_box_not_found()
+
+    @staticmethod
+    def _search_box_not_found() -> ProKaTalkError:
+        return ProKaTalkError(
+            "search_box_not_found",
+            "The chat search box was not found",
+            ["KakaoTalk may have changed its screen: report it in an issue"],
+        )
+
+    def _wait_for_stable_row_count(self, changed_from: int | None = None) -> int:
+        """Row count once it stopped moving; waits for it to leave changed_from first (up to a limit)"""
+        deadline = time.monotonic() + SEARCH_CHANGE_WAIT_SECONDS
+        row_count, stable_since = len(self._list_rows()), time.monotonic()
+        while True:
+            time.sleep(LIST_POLL_SECONDS)
+            latest_count, now = len(self._list_rows()), time.monotonic()
+            if latest_count != row_count:
+                row_count, stable_since = latest_count, now
+                deadline = max(deadline, now + SEARCH_CHANGE_WAIT_SECONDS)
+            is_waiting_for_change = changed_from is not None and row_count == changed_from and now < deadline
+            if now - stable_since >= LIST_STABLE_SECONDS and not is_waiting_for_change:
+                return row_count
 
     def close_search(self) -> None:
         field = self._search_field()

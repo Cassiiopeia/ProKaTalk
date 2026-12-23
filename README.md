@@ -39,7 +39,7 @@ Every way installs the same `skills/pro-katalk`, and every release reaches it th
 | Codex CLI | `codex plugin marketplace add Cassiiopeia/ProKaTalk`<br>`codex plugin add pro-katalk@pro-katalk-marketplace` | `codex plugin marketplace upgrade pro-katalk-marketplace` |
 | omp (oh-my-pi) | `omp plugin marketplace add Cassiiopeia/ProKaTalk`<br>`omp plugin install pro-katalk@pro-katalk-marketplace` | `omp plugin marketplace update pro-katalk-marketplace`<br>`omp plugin upgrade pro-katalk@pro-katalk-marketplace`, or `omp config set marketplace.autoUpdate auto` once |
 | pi | `pi install git:github.com/Cassiiopeia/ProKaTalk` | `pi update --extensions` |
-| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk` | `qwen extensions update pro-katalk` |
+| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk:pro-katalk` | `qwen extensions update pro-katalk` |
 | Gemini CLI | `gemini extensions install https://github.com/Cassiiopeia/ProKaTalk` | `gemini extensions update pro-katalk` |
 | Antigravity | `npx skills add Cassiiopeia/ProKaTalk -g -a antigravity` | `npx skills update -g` |
 | Cursor, GitHub Copilot and others | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (or `-a github-copilot`, ...) | `npx skills update -g` |

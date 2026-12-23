@@ -15,7 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fee500'/%3E%3Cpath d='M7 10h18M7 15h18M7 20h11l-4 4' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<noscript><style>.copy button,[data-send]{display:none}</style></noscript>
+<noscript><style>.copy button,[data-send],.agents-pick{display:none}</style></noscript>
 </head>
 <body>
 <a class="skip" href="#top">{{skip}}</a>
@@ -32,7 +32,7 @@
     <h1>{{hero_1}}<br><em>{{hero_2}}<svg viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q128 -3 248 10Q173 9 123 20"/></svg></em> {{hero_3}}</h1>
     <p class="lead">{{hero_lead}}</p>
     <div class="actions">
-      <a class="pill yellow" href="#start">{{cta}} <span aria-hidden="true">↗</span></a>
+      <a class="pill yellow" href="#start">{{cta}} <span aria-hidden="true">↓</span></a>
       <a class="plain" href="#use">{{example}} <span aria-hidden="true">↓</span></a>
     </div>
     <ul class="perks"><li>{{perk_1}}</li><li>{{perk_2}}</li><li>{{perk_3}}</li></ul>
@@ -77,6 +77,23 @@
       <label for="mode-photo">{{mode_photo}}</label>
       <label for="mode-reply">{{mode_reply}}</label>
     </fieldset>
+  </div>
+</section>
+
+<section class="band yellow" id="start">
+  <div class="wrap">
+    <div class="head land"><h2>{{start_title}}</h2><p>{{start_intro}}</p></div>
+    <ol class="steps">
+      <li class="land"><h3>{{start_1}}</h3>
+        {{agent_installs}}
+        <p class="other">{{start_1_other}} <a href="{{start_1_other_url}}">{{start_1_other_link}} ↗</a></p></li>
+      <li class="land"><h3>{{start_2}}</h3>
+        <div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}" aria-label="{{copy_request}}">{{copy}}</button></div>
+        <p>{{start_2_text}}</p></li>
+      <li class="land"><h3>{{start_3}}</h3>
+        <div class="copy"><q>{{start_ask}}</q><button type="button" data-copy="{{start_ask}}" aria-label="{{copy_request}}">{{copy}}</button></div>
+        <p>{{start_3_text}}</p></li>
+    </ol>
   </div>
 </section>
 
@@ -141,20 +158,6 @@
   </div>
 </section>
 
-<section class="band yellow" id="start">
-  <div class="wrap">
-    <div class="head land"><h2>{{start_title}}</h2><p>{{start_intro}}</p></div>
-    <ol class="steps">
-      <li class="land"><h3>{{start_1}}</h3>
-        <div class="copy dark"><code>npx skills add <span>Cassiiopeia/ProKaTalk</span></code><button type="button" data-copy="npx skills add Cassiiopeia/ProKaTalk" aria-label="{{copy_install}}">{{copy}}</button></div>
-        <p class="other">{{start_1_other}} <a href="{{start_1_other_url}}">{{start_1_other_link}} ↗</a></p></li>
-      <li class="land"><h3>{{start_2}}</h3>
-        <div class="copy"><q>{{start_say}}</q><button type="button" data-copy="{{start_say}}" aria-label="{{copy_request}}">{{copy}}</button></div></li>
-      <li class="land"><h3>{{start_3}}</h3><p>{{start_3_text}}</p></li>
-    </ol>
-  </div>
-</section>
-
 <section class="wrap" id="systems">
   <div class="head land"><h2>{{systems_title}}</h2><p>{{systems_intro}}</p></div>
   <div class="roll"><table>{{features_main}}</table>
@@ -188,6 +191,12 @@ sendButton.addEventListener("click", () => {
   sentLine.textContent = isSent ? {{js:dialog_sent}} : "";
   sendButton.textContent = isSent ? {{js:dialog_again}} : {{js:dialog_send}};
 });
+
+// 고른 에이전트의 설치 명령만 보임
+const agentPicks = document.querySelectorAll("[name=agent-install]");
+const showPickedAgent = () => agentPicks.forEach(pick => document.getElementById(pick.value).hidden = !pick.checked);
+agentPicks.forEach(pick => pick.addEventListener("change", showPickedAgent));
+showPickedAgent();
 
 const feedback = document.getElementById("toast");
 for (const button of document.querySelectorAll("[data-copy]")) {

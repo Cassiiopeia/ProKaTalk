@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow, Room
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, list_chat_windows
+from pro_katalk.platform.windows.room_opening import is_locked_or_logged_out, locked_or_logged_out_error
 
 OPEN_THE_CHAT = (
     "Run: pro-katalk open \"<exact room title>\", then run again. "
@@ -25,7 +26,11 @@ class WindowsChatScreen:
 
     def search_chat_rows(self, query: str) -> list[ChatRow]:
         """Every open chat window: the caller matches names, so there is nothing to type into a search box."""
-        return [ChatRow(name, handle) for handle, name in list_chat_windows(self._desktop)]
+        rows = [ChatRow(name, handle) for handle, name in list_chat_windows(self._desktop)]
+        # Without this a login screen reads as "no chat has this name"
+        if not rows and is_locked_or_logged_out(self._desktop):
+            raise locked_or_logged_out_error("nothing was sent")
+        return rows
 
     def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         if not self_chat_name:

@@ -1,4 +1,4 @@
-"""Build the project site: template.html with the texts of each language, and the feature table from the catalog.
+"""Build the project site: template.html with the texts of each language, and the systems of each example from the catalog.
 
 Usage: PYTHONPATH=src python site/build.py <output folder>
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
-from pro_katalk.services.feature_listing import ENGLISH, KOREAN, STATUS_LABELS
+from pro_katalk.services.feature_listing import ENGLISH, KOREAN
 
 SITE = Path(__file__).resolve().parent
 ASSETS = SITE.parent / "assets"
@@ -21,8 +21,6 @@ PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 SITE_URL = "https://cassiiopeia.github.io/ProKaTalk/"
 # index.html is served at the folder URL, so that is its canonical address
 PAGE_URLS = {ENGLISH: SITE_URL, KOREAN: SITE_URL + "ko.html"}
-# What a visitor asks about first; every other feature with a command is in the folded table.
-MAIN_FEATURES = ("read_messages", "send", "attachments", "room_media", "auto_login")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
 # One install command block per agent, the same commands as the table in README.md.
 AGENT_INSTALLS = (
@@ -50,36 +48,21 @@ ANY_AGENT_INSTALL = "npx skills add Cassiiopeia/ProKaTalk"
 PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?([\w+]+)\}\}")
 
 
-def status_label(feature, platform: str, language: str, prefix: str = "") -> str:
-    status = feature.status_by_platform[platform]
-    return f'<span class="state {status}">{prefix}{STATUS_LABELS[language][status]}</span>'
-
-
-def platform_chips(feature_keys: str, language: str) -> str:
-    """One line per use: the systems it works on, others with their state.
+def platform_chips(feature_keys: str) -> str:
+    """The systems one example works on. Progress on the others lives in the README feature table, not on this page.
 
     "attachments+room_media" is one use done by two commands: a system counts as working when either works there.
+    An example that works nowhere stops the build, so the page never shows one.
     """
     features = [next(feature for feature in FEATURES if feature.key == key) for key in feature_keys.split("+")]
-    chips = []
-    for platform, name in PLATFORMS:
-        working = next((feature for feature in features if feature.status_by_platform[platform] == STATUS_WORKS), None)
-        chips.append(
-            f'<span class="state works">{name}</span>' if working else status_label(features[0], platform, language, f"{name}: ")
-        )
+    chips = [
+        f'<span class="state works">{name}</span>'
+        for platform, name in PLATFORMS
+        if any(feature.status_by_platform[platform] == STATUS_WORKS for feature in features)
+    ]
+    if not chips:
+        raise SystemExit(f"the page shows an example that works on no system: {feature_keys}")
     return "".join(chips)
-
-
-def feature_rows(features, language: str, heading: str) -> str:
-    names = "".join(f'<th scope="col">{name}</th>' for _, name in PLATFORMS)
-    rows = [f'<thead><tr><th scope="col">{html.escape(heading)}</th>{names}</tr></thead><tbody>']
-    for feature in features:
-        summary = feature.summary_korean if language == KOREAN else feature.summary
-        cells = "".join(
-            f'<td data-system="{name}">{status_label(feature, platform, language)}</td>' for platform, name in PLATFORMS
-        )
-        rows.append(f'<tr><th scope="row">{html.escape(summary.replace("`", ""))}</th>{cells}</tr>')
-    return "".join(rows) + "</tbody>"
 
 
 def agent_installs(texts: dict[str, str]) -> str:
@@ -101,11 +84,7 @@ def agent_installs(texts: dict[str, str]) -> str:
 def render(language: str) -> str:
     """Every placeholder has to have a text, and every text a placeholder: a page with a gap is not built."""
     texts = json.loads((SITE / f"texts.{language}.json").read_text(encoding="utf-8"))
-    used = {"features_heading", "other_agents", "copy_install"}
-    main = [feature for feature in FEATURES if feature.key in MAIN_FEATURES]
-    others = [feature for feature in FEATURES if feature.key not in MAIN_FEATURES and feature.command]
-    texts["features_main"] = feature_rows(main, language, texts["features_heading"])
-    texts["features_more"] = feature_rows(others, language, texts["features_heading"])
+    used = {"other_agents", "copy_install"}
     texts["agent_installs"] = agent_installs(texts)
     texts["lang"] = language
     texts["page_url"] = PAGE_URLS[language]
@@ -113,7 +92,7 @@ def render(language: str) -> str:
     def fill(match: re.Match) -> str:
         kind, key = match.groups()
         if kind == "chips":
-            return platform_chips(key, language)
+            return platform_chips(key)
         used.add(key)
         return json.dumps(texts[key], ensure_ascii=False) if kind == "js" else texts[key]
 

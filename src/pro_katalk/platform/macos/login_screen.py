@@ -1,5 +1,6 @@
 """macOS login screen: fill the saved login into the app's own fields, without keystrokes."""
 
+import subprocess
 import time
 
 import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼움
@@ -46,7 +47,9 @@ class MacosLoginScreen:
         try:
             running_kakaotalk()
         except ProKaTalkError:
-            return False
+            # A long-running command has seen the workspace list come back empty with the app running:
+            # ask the process table before calling it closed
+            return subprocess.run(["pgrep", "-x", "KakaoTalk"], capture_output=True).returncode == 0
         return True
 
     def read_sign_in_state(self) -> bool | None:

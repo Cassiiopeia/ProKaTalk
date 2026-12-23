@@ -44,6 +44,18 @@ Deleted and hidden messages keep their old text in the row (type has the 16384 b
 
 Room names are chosen in this order: own title, open chat link name, the other person's name. Chats in `excluded_chat_ids` never appear in any query.
 
+## Waiting for new messages
+
+`watch` polls the size and change time of the database file and its `-wal` file once a second and runs a query only when they changed. It keeps the newest reported message number of each room in `work/watch/reported.json`; no content is stored. `waiting` reads the last message of each recently active room.
+
+**No read receipts.** `NTChatRoom.watermarkKeys` / `watermarkValues` look like each member's read position, but on the Mac checked (KakaoTalk 26.10.0) they exist for 127 of 878 rooms and, in direct chats, cover a message the other person had already answered only about two times in three. ProKaTalk therefore says "answered" or "not answered yet" and never "read".
+
+Muted rooms are recognised by `pushAlert = 0` (room or open link); this has not been checked against a room muted on purpose. Channels are chats whose other side has `userType = 1`.
+
+## Windows: waiting for messages (research only, not built)
+
+The chat list is one custom-drawn control with no element per row, so it can only be read as a picture. Windows notification access (`UserNotificationListener`) would need a permission from the user and works only when KakaoTalk raises a system notification, which has not been checked on a Windows PC; muted rooms raise none. `watch` and `waiting` answer `not_implemented_on_windows`.
+
 ## In the database but not used yet
 
 | Where | What it could give | State |

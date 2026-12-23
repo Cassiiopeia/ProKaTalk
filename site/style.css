@@ -237,9 +237,18 @@ time { font-size: 10.5px; color: rgb(25 25 25 / .55); white-space: nowrap; flex:
 .dialog.is-sent .preview .bubble::after { content: " ✓"; color: #135c33; font-weight: 800; }
 
 /* Getting started */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; counter-reset: step; }
-.steps li { counter-increment: step; background: #fff; border-radius: 26px; padding: 30px 28px; border: 2px solid var(--ink); display: grid; gap: 16px; align-content: start; }
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; counter-reset: step; }
+.steps li { counter-increment: step; background: #fff; border-radius: 26px; padding: 30px 28px; border: 2px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .steps li::before { content: counter(step); width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--yellow); display: grid; place-items: center; font-weight: 850; font-size: 20px; }
+.steps li:first-child { grid-column: 1 / -1; }
+.steps [hidden] { display: none; }
+.agents-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.agents-pick label { position: relative; cursor: pointer; }
+.agents-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.agents-pick span { display: grid; place-items: center; min-height: 44px; padding: 0 17px; border-radius: 999px; border: 1.5px solid var(--ink); font-size: 15.5px; font-weight: 700; }
+.agents-pick input:checked + span { background: var(--ink); color: #fff; }
+.agents-pick input:focus-visible + span { outline: 3px solid #1c6dd0; outline-offset: 3px; }
+.copy.dark code { white-space: pre-wrap; }
 .steps p { font-size: 15.5px; color: var(--quiet); }
 .steps .other a { font-weight: 700; color: var(--ink); }
 .copy { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 10px 10px 10px 16px; background: var(--sky); }

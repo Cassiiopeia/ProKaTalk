@@ -39,7 +39,7 @@ npx skills add Cassiiopeia/ProKaTalk
 | Codex CLI | `codex plugin marketplace add Cassiiopeia/ProKaTalk`<br>`codex plugin add pro-katalk@pro-katalk-marketplace` | `codex plugin marketplace upgrade pro-katalk-marketplace` |
 | omp (oh-my-pi) | `omp plugin marketplace add Cassiiopeia/ProKaTalk`<br>`omp plugin install pro-katalk@pro-katalk-marketplace` | `omp plugin marketplace update pro-katalk-marketplace`<br>`omp plugin upgrade pro-katalk@pro-katalk-marketplace`, 또는 한 번 `omp config set marketplace.autoUpdate auto` |
 | pi | `pi install git:github.com/Cassiiopeia/ProKaTalk` | `pi update --extensions` |
-| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk` | `qwen extensions update pro-katalk` |
+| Qwen Code | `qwen extensions install https://github.com/Cassiiopeia/ProKaTalk:pro-katalk` | `qwen extensions update pro-katalk` |
 | Gemini CLI | `gemini extensions install https://github.com/Cassiiopeia/ProKaTalk` | `gemini extensions update pro-katalk` |
 | Antigravity | `npx skills add Cassiiopeia/ProKaTalk -g -a antigravity` | `npx skills update -g` |
 | Cursor, GitHub Copilot 등 | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (또는 `-a github-copilot` 등) | `npx skills update -g` |

@@ -21,6 +21,29 @@ PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 # What a visitor asks about first; every other feature with a command is in the folded table.
 MAIN_FEATURES = ("read_messages", "send", "attachments", "room_media", "auto_login")
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
+# One install command block per agent, the same commands as the table in README.md.
+AGENT_INSTALLS = (
+    (
+        "Claude Code",
+        "claude plugin marketplace add Cassiiopeia/ProKaTalk\n"
+        "claude plugin install pro-katalk@pro-katalk-marketplace --scope user",
+    ),
+    (
+        "Codex",
+        "codex plugin marketplace add Cassiiopeia/ProKaTalk\ncodex plugin add pro-katalk@pro-katalk-marketplace",
+    ),
+    ("Antigravity", "npx skills add Cassiiopeia/ProKaTalk -g -a antigravity"),
+    ("Gemini CLI", "gemini extensions install https://github.com/Cassiiopeia/ProKaTalk"),
+    ("Cursor", "npx skills add Cassiiopeia/ProKaTalk -g -a cursor"),
+    ("GitHub Copilot", "npx skills add Cassiiopeia/ProKaTalk -g -a github-copilot"),
+    (
+        "omp",
+        "omp plugin marketplace add Cassiiopeia/ProKaTalk\nomp plugin install pro-katalk@pro-katalk-marketplace",
+    ),
+    ("pi", "pi install git:github.com/Cassiiopeia/ProKaTalk"),
+    ("Qwen Code", "qwen extensions install https://github.com/Cassiiopeia/ProKaTalk:pro-katalk"),
+)
+ANY_AGENT_INSTALL = "npx skills add Cassiiopeia/ProKaTalk"
 PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?([\w+]+)\}\}")
 
 
@@ -39,9 +62,7 @@ def platform_chips(feature_keys: str, language: str) -> str:
     for platform, name in PLATFORMS:
         working = next((feature for feature in features if feature.status_by_platform[platform] == STATUS_WORKS), None)
         chips.append(
-            f'<span class="state works">{name}</span>'
-            if working
-            else status_label(features[0], platform, language, f"{name}: ")
+            f'<span class="state works">{name}</span>' if working else status_label(features[0], platform, language, f"{name}: ")
         )
     return "".join(chips)
 
@@ -58,14 +79,31 @@ def feature_rows(features, language: str, heading: str) -> str:
     return "".join(rows) + "</tbody>"
 
 
+def agent_installs(texts: dict[str, str]) -> str:
+    """Tabs with one copyable command block per agent. Without scripts every block shows, each with its name."""
+    picks, blocks = [], []
+    for index, (name, command) in enumerate((*AGENT_INSTALLS, (texts["other_agents"], ANY_AGENT_INSTALL))):
+        checked = " checked" if index == 0 else ""
+        picks.append(
+            f'<label><input type="radio" name="agent-install" value="install-{index}"{checked}><span>{name}</span></label>'
+        )
+        blocks.append(
+            f'<div class="copy dark" id="install-{index}"><code aria-label="{name}">{command}</code>'
+            f'<button type="button" data-copy="{command}" aria-label="{name}: {texts["copy_install"]}">'
+            f"{texts['copy']}</button></div>"
+        )
+    return f'<div class="agents-pick" role="radiogroup" aria-label="{texts["start_1"]}">{"".join(picks)}</div>{"".join(blocks)}'
+
+
 def render(language: str) -> str:
     """Every placeholder has to have a text, and every text a placeholder: a page with a gap is not built."""
     texts = json.loads((SITE / f"texts.{language}.json").read_text(encoding="utf-8"))
-    used = {"features_heading"}
+    used = {"features_heading", "other_agents", "copy_install"}
     main = [feature for feature in FEATURES if feature.key in MAIN_FEATURES]
     others = [feature for feature in FEATURES if feature.key not in MAIN_FEATURES and feature.command]
     texts["features_main"] = feature_rows(main, language, texts["features_heading"])
     texts["features_more"] = feature_rows(others, language, texts["features_heading"])
+    texts["agent_installs"] = agent_installs(texts)
     texts["lang"] = language
 
     def fill(match: re.Match) -> str:

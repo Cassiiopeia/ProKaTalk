@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.24.2  
-**Last updated:** 2026-12-23T06:56:41Z  
+**Current version:** 0.24.3  
+**Last updated:** 2026-12-23T12:07:19Z  
+
+---
+
+## [0.24.3] - 2026-12-23
+
+**PR:** #198  
+
+**Documentation**
+- ProKaTalk is easier to find in Korean: the site, the READMEs, the skill and the package pages now say 프로카톡 and 카카오톡.
+- The project site tells search engines about its English and Korean pages.
 
 ---
 

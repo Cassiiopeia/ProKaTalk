@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T06:56:41Z",
-    "currentVersion": "0.24.2",
+    "lastUpdated": "2026-12-23T12:07:19Z",
+    "currentVersion": "0.24.3",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 42
+    "totalReleases": 43
   },
   "releases": [
+    {
+      "version": "0.24.3",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 198,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Documentation**\n  * ProKaTalk is easier to find in Korean: the site, the READMEs, the skill and the package pages now say 프로카톡 and 카카오톡.\n  * The project site tells search engines about its English and Korean pages.",
+      "parsed_changes": {
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "ProKaTalk is easier to find in Korean: the site, the READMEs, the skill and the package pages now say 프로카톡 and 카카오톡.",
+            "The project site tells search engines about its English and Korean pages."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.24.2",
       "project_type": "python",

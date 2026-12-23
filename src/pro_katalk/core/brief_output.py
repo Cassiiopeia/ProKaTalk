@@ -27,8 +27,16 @@ def _message_line(message: dict) -> str:
     reactions = f" +{message['reaction_count']} reactions" if message.get("reaction_count") else ""
     return (
         f"{mark}{_short_date(message['date'])} {message['time']} {room}{_one_line(message['sender'])}: "
-        f"{kind}{_one_line(message['text'])}{reactions}"
+        f"{_quoted(message.get('reply_to'))}{kind}{_one_line(message['text'])}{reactions}"
     )
+
+
+def _quoted(source: dict | None) -> str:
+    """Shape: (re sender: text) in front of a reply; a photo or file is named by its type"""
+    if not source:
+        return ""
+    text = source["text"] or f"[{source['type_label']}]"
+    return f"(re {_one_line(source['sender'])}: {_one_line(text)}) "
 
 
 def _room_line(room: dict) -> str:

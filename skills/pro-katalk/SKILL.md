@@ -60,7 +60,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 |---|---|
 | "What did I miss?", unread summary (안 읽은 거 요약) | `unread` (`--limit` rooms, `--per-room` messages) |
 | Room list, favourites, pinned (`is_favorite`, `is_pinned`), how many members | `chats --brief` (`chats "<name>"` for rooms by title or member) |
-| Messages of a room, today, last week | `read "<chat>" --since ...` (`reaction_count` shows reactions) |
+| Messages of a room, today, last week | `read "<chat>" --since ...` (`reaction_count` shows reactions; a reply carries `reply_to`: whose message it answers, `is_own_message` for one of yours, and its first words) |
 | Find a word; what one person wrote; a day | `search "<word>"`, `search --sender "<name or me>"`, `search --since ... --until ...` (add `--chat`; `--context N` for the lines around) |
 | Room notice (공지), earlier notices | `notices [chat]`, `notices [chat] --all` |
 | Board posts and polls (톡게시판, 게시글, 투표) | `posts [chat]` (`--since`, `--query`) |

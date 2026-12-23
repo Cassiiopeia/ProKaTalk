@@ -1,22 +1,38 @@
-"""Render site/demo.html into assets/demo.png and assets/demo.gif with a headless Chromium browser.
+"""Render site/demo.html with a headless Chromium browser.
 
-Usage: python site/render_demo.py [path to msedge or chrome]. Needs Pillow.
+Writes demo.png, demo.gif and, for each language, demo-<language>.mp4 (wide) and demo-<language>-vertical.mp4.
+The pictures go to assets/; --out renders into another folder, for a story that is not published yet.
+The vertical clips are only written with --out and are not kept in the repository.
+
+Usage: python site/render_demo.py [--browser PATH] [--out FOLDER]. Needs Pillow and ffmpeg.
 """
 
+import argparse
 import shutil
 import subprocess
-import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_PAGE = ROOT / "site" / "demo.html"
-WIDTH, HEIGHT = 1100, 700
-SCENE_COUNT = 5
-# Milliseconds each scene stays in the GIF; the last one is read longest
-SCENE_DURATIONS = [1400, 3200, 1400, 3000, 4000]
+ASSETS = ROOT / "assets"
+LANGUAGES = ("en", "ko")
+LAYOUT_SIZES = {"wide": (1280, 720), "tall": (720, 1280)}
+# 영상 해상도 배율 (1280x720 > 1920x1080)
+CLIP_SCALE = 1.5
+GIF_WIDTH = 880
+FRAMES_PER_SECOND = 30
+FADE_FRAMES = 4
+TYPING_SECONDS = 0.09
+TYPING_STEPS = 12
+# 장면 번호 > 머무는 초 (합계 약 24초)
+SCENE_SECONDS = {1: 2.6, 2: 0.6, 3: 0.9, 4: 7.0, 5: 0.9, 6: 3.4, 7: 0.6, 8: 2.0, 9: 3.4}
+# 내 말풍선 장면: 글자가 입력되는 연출
+TYPED_SCENES = (2, 5, 7)
+CONFIRMATION_SCENE = 6
 BROWSER_CANDIDATES = (
     "msedge",
     "chrome",
@@ -26,47 +42,112 @@ BROWSER_CANDIDATES = (
 )
 
 
-def find_browser() -> str:
-    for candidate in sys.argv[1:] + list(BROWSER_CANDIDATES):
+def find_browser(preferred: str | None) -> str:
+    for candidate in ([preferred] if preferred else []) + list(BROWSER_CANDIDATES):
         if shutil.which(candidate) or Path(candidate).is_file():
             return candidate
-    raise SystemExit("No Chromium browser found: pass its path as an argument")
+    raise SystemExit("No Chromium browser found: pass --browser")
 
 
-def capture(browser: str, scene: int, folder: Path) -> Image.Image:
-    path = folder / f"scene-{scene}.png"
+def capture(browser: str, folder: Path, language: str, layout: str, scene: int, typed: float) -> Image.Image:
+    name = f"{language}-{layout}-{scene}-{round(typed * 100)}"
+    path = folder / f"{name}.png"
+    width, height = LAYOUT_SIZES[layout]
     subprocess.run(
         [
             browser,
             "--headless=new",
             "--disable-gpu",
             "--hide-scrollbars",
-            f"--window-size={WIDTH},{HEIGHT}",
-            f"--user-data-dir={folder / 'profile'}",
+            f"--window-size={width},{height}",
+            f"--force-device-scale-factor={CLIP_SCALE}",
+            f"--user-data-dir={folder / ('profile-' + name)}",
             f"--screenshot={path}",
-            f"{DEMO_PAGE.as_uri()}?scene={scene}",
+            f"{DEMO_PAGE.as_uri()}?lang={language}&layout={layout}&step={scene}&typed={typed}",
         ],
         check=True,
         capture_output=True,
-        timeout=60,
+        timeout=90,
     )
     return Image.open(path).convert("RGB")
 
 
+def shots(language: str, layout: str) -> list[tuple[str, str, int, float]]:
+    listed = []
+    for scene in SCENE_SECONDS:
+        if scene in TYPED_SCENES:
+            listed += [(language, layout, scene, step / TYPING_STEPS) for step in range(1, TYPING_STEPS)]
+        listed.append((language, layout, scene, 1.0))
+    return listed
+
+
+def write_clip(target: Path, listed: list, pictures: dict, folder: Path) -> None:
+    """Typing frames are short, every new line fades in over the previous picture."""
+    entries, previous = [], None
+    for index, shot in enumerate(listed):
+        _, _, scene, typed = shot
+        picture = pictures[shot]
+        seconds = SCENE_SECONDS[scene] if typed == 1.0 else TYPING_SECONDS
+        # 입력 중 프레임과 그 완성 프레임은 페이드 없이 바로 이어 붙임
+        is_new_scene = previous is not None and listed[index - 1][2] != scene
+        if is_new_scene:
+            for step in range(1, FADE_FRAMES + 1):
+                path = folder / f"{target.stem}-{index}-fade-{step}.png"
+                Image.blend(previous, picture, step / (FADE_FRAMES + 1)).save(path)
+                entries.append((path, 1 / FRAMES_PER_SECOND))
+        path = folder / f"{target.stem}-{index}.png"
+        picture.save(path)
+        entries.append((path, seconds))
+        previous = picture
+    # concat 형식은 마지막 장을 한 번 더 적어야 마지막 길이가 적용됨
+    lines = [f"file '{path.as_posix()}'\nduration {seconds:.4f}" for path, seconds in entries]
+    playlist = folder / f"{target.stem}.txt"
+    playlist.write_text("\n".join(lines) + f"\nfile '{entries[-1][0].as_posix()}'\n", encoding="utf-8")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(playlist), "-vf", f"fps={FRAMES_PER_SECOND},format=yuv420p",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-movflags", "+faststart", str(target)],
+        check=True,
+        capture_output=True,
+    )
+
+
+def write_gif(target: Path, listed: list, pictures: dict) -> None:
+    finished = [shot for shot in listed if shot[3] == 1.0]
+    frames = []
+    for shot in finished:
+        picture = pictures[shot]
+        frames.append(picture.resize((GIF_WIDTH, GIF_WIDTH * picture.height // picture.width), Image.LANCZOS))
+    frames[0].save(
+        target,
+        save_all=True,
+        append_images=frames[1:],
+        duration=[int(SCENE_SECONDS[shot[2]] * 1000) for shot in finished],
+        loop=0,
+        optimize=True,
+    )
+
+
 def main() -> None:
-    browser = find_browser()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser")
+    parser.add_argument("--out", type=Path, help="render here instead of assets/, with the vertical clips")
+    arguments = parser.parse_args()
+    browser = find_browser(arguments.browser)
+    output = arguments.out or ASSETS
+    output.mkdir(parents=True, exist_ok=True)
+    layouts = ["wide"] + (["tall"] if arguments.out else [])
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
-        scenes = [capture(browser, scene, Path(temporary)) for scene in range(1, SCENE_COUNT + 1)]
-        scenes[3].save(ROOT / "assets" / "demo.png", optimize=True)
-        frames = [scene.resize((WIDTH * 3 // 4, HEIGHT * 3 // 4), Image.LANCZOS) for scene in scenes]
-        frames[0].save(
-            ROOT / "assets" / "demo.gif",
-            save_all=True,
-            append_images=frames[1:],
-            duration=SCENE_DURATIONS,
-            loop=0,
-            optimize=True,
-        )
+        folder = Path(temporary)
+        every_shot = [shot for language in LANGUAGES for layout in layouts for shot in shots(language, layout)]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            pictures = dict(zip(every_shot, pool.map(lambda shot: capture(browser, folder, *shot), every_shot)))
+        for language in LANGUAGES:
+            write_clip(output / f"demo-{language}.mp4", shots(language, "wide"), pictures, folder)
+            if arguments.out:
+                write_clip(output / f"demo-{language}-vertical.mp4", shots(language, "tall"), pictures, folder)
+        confirmation = pictures[("en", "wide", CONFIRMATION_SCENE, 1.0)]
+        confirmation.resize(LAYOUT_SIZES["wide"], Image.LANCZOS).save(output / "demo.png", optimize=True)
+        write_gif(output / "demo.gif", shots("en", "wide"), pictures)
 
 
 if __name__ == "__main__":

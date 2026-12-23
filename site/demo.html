@@ -1,50 +1,106 @@
 <!doctype html>
-<!-- The source of the demo pictures in assets/: every room, name and message here is made up.
-     Render with: python site/render_demo.py -->
+<!-- The source of the demo clips and pictures (the assistant conversation of issue #209): every room, name and message here is made up.
+     ?lang=en|ko &layout=wide|tall &step=1..9 &typed=0..1. Render with: python site/render_demo.py -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>ProKaTalk demo (made-up data)</title>
 <style>
-  body { margin: 0; width: 1100px; height: 700px; overflow: hidden; background: #0f172a;
-         font: 20px/1.45 "Segoe UI", -apple-system, "Malgun Gothic", sans-serif; color: #e2e8f0; }
-  .window { margin: 28px; height: 644px; border: 1px solid #334155; border-radius: 16px; background: #020617; overflow: hidden; }
-  .bar { padding: 12px 20px; background: #111827; color: #94a3b8; font-size: 16px; }
+  body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #0f172a; color: #e2e8f0;
+         font: 25px/1.45 -apple-system, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  .window { position: absolute; inset: 24px; display: flex; flex-direction: column; border: 1px solid #334155; border-radius: 20px;
+            background: #020617; overflow: hidden; }
+  .bar { padding: 14px 26px; background: #111827; color: #94a3b8; font-size: 19px; }
   .bar b { color: #c7d2fe; }
-  .talk { padding: 22px 26px; }
-  .you, .agent, .run, .card { margin: 0 0 14px; }
-  .you { margin-left: auto; width: fit-content; max-width: 70%; padding: 10px 18px; border-radius: 16px; background: #4f46e5; color: #fff; }
-  .agent { max-width: 82%; }
-  .run { font: 17px/1.5 Consolas, "SF Mono", monospace; color: #94a3b8; }
+  /* 아래 정렬: 화면이 차면 오래된 줄이 위로 밀려남 */
+  .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 0 34px 28px;
+          overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 70px); }
+  .talk > * { flex: none; }
+  .you { align-self: flex-end; max-width: 75%; padding: 12px 22px; border-radius: 20px; background: #4f46e5; color: #fff; }
+  .run { font: 20px/1.5 "SF Mono", Menlo, Consolas, monospace; color: #94a3b8; }
   .run em { font-style: normal; color: #22d3ee; }
-  .card { max-width: 82%; padding: 12px 18px; border: 1px solid #6366f1; border-radius: 12px; background: #1e1b4b; }
-  .card small { display: block; color: #a5b4fc; font-size: 15px; }
-  ul { margin: 6px 0 0; padding-left: 22px; }
-  [data-from] { display: none; }
+  .agent { align-self: flex-start; max-width: 92%; }
+  .agent ol { margin: 10px 0; padding-left: 30px; }
+  .agent li { margin-bottom: 8px; }
+  .agent li b { color: #c7d2fe; }
+  .agent i { font-style: normal; font-size: 0.75em; color: #94a3b8; white-space: nowrap; }
+  .agent mark { background: none; color: #fee500; }
+  .card { align-self: flex-start; min-width: 50%; padding: 16px 22px; border: 1px solid #6366f1; border-radius: 16px; background: #1e1b4b; }
+  .card small { display: block; color: #a5b4fc; font-size: 19px; }
+  .done { color: #4ade80; }
+  .end { position: absolute; inset: 0; display: grid; place-content: center; gap: 22px; padding: 40px; text-align: center; background: #020617; }
+  .end h1 { margin: 0; font-size: 68px; color: #fee500; }
+  .end p { margin: 0; font-size: 30px; }
+  .end small { font-size: 21px; color: #94a3b8; }
+  body.tall { width: 720px; height: 1280px; font-size: 30px; }
+  .tall .window { inset: 18px; }
+  .tall .talk { padding: 0 24px 30px; gap: 24px; }
+  .tall .you { max-width: 88%; }
+  .tall .run { font-size: 21px; }
+  .tall .card { min-width: 82%; }
+  .tall .agent { max-width: 100%; }
+  .tall .card small { font-size: 22px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="window">
-  <div class="bar"><b>Your agent</b> · ProKaTalk skill · made-up demo data</div>
+  <div class="bar" data-text="bar"></div>
   <div class="talk">
-    <div class="you" data-from="1">Read “Team Lunch” and tell me what was decided.</div>
-    <div class="run" data-from="2">$ pro-katalk read "Team Lunch" --since 2026-03-02<br>→ <em>messages_read</em> · 14 messages</div>
-    <div class="agent" data-from="2">Decided:
-      <ul><li>Friday 12:30, the noodle place</li><li>Mina books a table for 5</li><li>Joon still needs your yes or no</li></ul>
-    </div>
-    <div class="you" data-from="3">Tell them I'm in.</div>
-    <div class="run" data-from="4">$ pro-katalk send "Team Lunch" "I'm in for Friday!"<br>→ <em>confirmation_required</em> · nothing sent yet</div>
-    <div class="card" data-from="4"><small>Send this to “Team Lunch”?</small>I'm in for Friday!</div>
-    <div class="you" data-from="5">Yes.</div>
-    <div class="run" data-from="5">$ pro-katalk send "Team Lunch" "I'm in for Friday!" --confirm …<br>→ <em>sent</em></div>
+    <div class="agent" data-step="1" data-text="offer"></div>
+    <div class="you" data-step="2" data-text="yes"></div>
+    <div class="run" data-step="3" data-text="runBriefing"></div>
+    <div class="agent" data-step="4" data-text="briefing"></div>
+    <div class="you" data-step="5" data-text="reply"></div>
+    <div class="run" data-step="6" data-text="runSend"></div>
+    <div class="card" data-step="6" data-text="card"></div>
+    <div class="you" data-step="7" data-text="yes"></div>
+    <div class="run" data-step="8" data-text="runSent"></div>
   </div>
 </div>
+<div class="end" data-step="9" data-text="end"></div>
 <script>
-  const scene = Number(new URLSearchParams(location.search).get("scene") || 5);
-  // Each scene shows itself and what came before; older lines leave once the screen would overflow
-  for (const element of document.querySelectorAll("[data-from]")) {
-    const from = Number(element.dataset.from);
-    if (from <= scene && !(scene >= 4 && from === 1) && !(scene === 5 && from === 2)) element.style.display = "block";
+  const texts = {
+    en: {
+      bar: "<b>Your agent</b> · ProKaTalk skill · made-up demo data",
+      offer: "KakaoTalk is connected. Shall I check what needs your reply and what’s on today?",
+      yes: "Yes",
+      runBriefing: "$ pro-katalk briefing --brief<br>→ <em>briefing_listed</em> · 2 urgent",
+      briefing: 'Two things are urgent.<ol><li><b>Mina</b> asked if Saturday 12:30 works. <i>Last night 9:40, not answered</i></li>'
+        + '<li><b>Study group</b> notice: the assignment is due tonight at 11:59.</li></ol>Nothing urgent in the other 3 groups.<br>Reply to 1 with <mark>“Sounds good, see you then”</mark>?',
+      reply: "Send 1 like that",
+      runSend: '$ pro-katalk send "Mina" "Sounds good, see you then"<br>→ <em>confirmation_required</em> · nothing sent yet',
+      card: "<small>Send this to “Mina”?</small>Sounds good, see you then",
+      runSent: '$ pro-katalk send … --confirm …<br>→ <em>sent</em> <span class="done">✓</span>',
+      end: "<h1>ProKaTalk</h1><p>Your KakaoTalk assistant.</p><p>It asks before it sends.</p><small>npx skills add Cassiiopeia/ProKaTalk<br>Shown on macOS</small>",
+    },
+    ko: {
+      bar: "<b>내 에이전트</b> · ProKaTalk 스킬 · 지어낸 대화",
+      offer: "카톡 연결됐어요. 지금 답장해야 할 것과 오늘 챙길 일을 볼까요?",
+      yes: "응",
+      runBriefing: "$ pro-katalk briefing --brief<br>→ <em>briefing_listed</em> · 급한 것 2개",
+      briefing: '급한 것 2개예요.<ol><li><b>민아</b>가 토요일 12시 30분 괜찮은지 물었어요. <i>어제 21:40, 답장 전</i></li>'
+        + '<li><b>스터디방</b> 공지: 과제 마감이 오늘 23시 59분이에요.</li></ol>나머지 단톡 3곳은 급한 얘기가 없었어요.<br>1번에 <mark>“좋아요, 그때 봐요”</mark>라고 답할까요?',
+      reply: "1번 그렇게 보내",
+      runSend: '$ pro-katalk send "민아" "좋아요, 그때 봐요"<br>→ <em>confirmation_required</em> · 아직 안 보냄',
+      card: "<small>‘민아’에게 이렇게 보낼까요?</small>좋아요, 그때 봐요",
+      runSent: '$ pro-katalk send … --confirm …<br>→ <em>sent</em> <span class="done">✓</span>',
+      end: "<h1>프로카톡</h1><p>내 카톡 비서.</p><p>보내기 전에는 꼭 확인해요.</p><small>npx skills add Cassiiopeia/ProKaTalk<br>화면은 macOS 기준</small>",
+    },
+  };
+  const query = new URLSearchParams(location.search);
+  const lang = query.get("lang") === "ko" ? "ko" : "en";
+  const step = Number(query.get("step") || 6);
+  // 마지막으로 보이는 내 말풍선만 입력 중인 글자 비율만큼 잘라 보여 줌
+  const typed = Number(query.get("typed") || 1);
+  document.documentElement.lang = lang;
+  if (query.get("layout") === "tall") document.body.className = "tall";
+  for (const element of document.querySelectorAll("[data-text]")) {
+    const number = Number(element.dataset.step || 0);
+    const text = texts[lang][element.dataset.text];
+    const isTyping = number === step && element.classList.contains("you") && typed < 1;
+    element.innerHTML = isTyping ? text.slice(0, Math.max(1, Math.round(text.length * typed))) + "▍" : text;
+    element.hidden = number > step;
   }
 </script>
 </body>

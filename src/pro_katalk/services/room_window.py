@@ -10,7 +10,6 @@ from pro_katalk.services.chat_selection import PickedRoom, pick_room
 from pro_katalk.services.screen_lock import hold_screen_lock
 
 MAXIMUM_VIEW_PAGES = 10
-CLOSE_SELF_HINT = "Close this window before opening, viewing or sending to your own chat again"
 READ_INSTEAD_HINT = "Opening a room marks its messages as read; to only look, use: pro-katalk read"
 
 
@@ -41,8 +40,7 @@ def open_room(room_name: str) -> CommandResult:
         code="room_opened",
         summary="The room is open",
         data={"chat": picked.row.name},
-        # A window with the user's own name cannot be told from a friend's, so it blocks the next command
-        hints=[room_reading.MODEL_NOTICE, READ_INSTEAD_HINT] + ([CLOSE_SELF_HINT] if picked.row.is_self else []),
+        hints=[room_reading.MODEL_NOTICE, READ_INSTEAD_HINT],
     )
 
 

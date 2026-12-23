@@ -17,6 +17,7 @@ from pro_katalk.services.attachment_listing import list_attachments
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_reading import find_self_chat_id, resolve_chat_id
+from pro_katalk.services.data_freshness import with_freshness
 from pro_katalk.services.media_listing_record import remember_listing, shift_to_current_numbers
 from pro_katalk.services.room_reading import DATA_WARNING, prepare_temporary_folder
 
@@ -83,14 +84,14 @@ def _numbered(chat: MediaChat, numbers: list[int]) -> list[dict]:
 
 
 def _listing_result(data: dict, summary: str) -> CommandResult:
-    return CommandResult(
+    return with_freshness(CommandResult(
         is_ok=True,
         code="media_listed",
         summary=summary,
         data=data,
         next_steps=["Download with the same command plus --save <numbers>"] if data["items"] else [],
         hints=[DATA_WARNING, EXPIRED_HINT],
-    )
+    ))
 
 
 def list_media(room_name: str, tab: str, page: int) -> CommandResult:

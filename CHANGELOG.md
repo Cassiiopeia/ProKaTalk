@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.25.1  
-**Last updated:** 2026-12-23T22:16:57Z  
+**Current version:** 0.25.2  
+**Last updated:** 2026-12-24T01:27:12Z  
+
+---
+
+## [0.25.2] - 2026-12-24
+
+**PR:** #240  
+
+**Bug fixes**
+- Reading chats on macOS no longer depends on a file of another tool
+- The first read finds your Kakao user id by itself, so no separate command is needed
+
+**Improvements**
+- The skill upgrades the tool once and goes on with what is installed
+
+**Documentation**
+- The feature table shows only what works on each system
 
 ---
 

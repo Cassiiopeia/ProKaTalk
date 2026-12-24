@@ -9,8 +9,6 @@ from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.environment_probe import EnvironmentCheck
 from pro_katalk.platform.windows import screen_elements
 
-KAKAOTALK_PROCESS_NAME = "KakaoTalk.exe"
-
 
 def _kakaotalk_install_candidates() -> list[Path]:
     local_app_data = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
@@ -71,13 +69,13 @@ class WindowsEnvironmentProbe:
 
     def _check_app_running(self) -> EnvironmentCheck:
         completed = subprocess.run(
-            ["tasklist", "/FI", f"IMAGENAME eq {KAKAOTALK_PROCESS_NAME}"],
+            ["tasklist", "/FI", f"IMAGENAME eq {screen_elements.KAKAOTALK_PROCESS_NAME}"],
             capture_output=True,
             encoding="utf-8",
             errors="replace",
             check=False,
         )
-        is_running = KAKAOTALK_PROCESS_NAME.lower() in (completed.stdout or "").lower()
+        is_running = screen_elements.KAKAOTALK_PROCESS_NAME.lower() in (completed.stdout or "").lower()
         return EnvironmentCheck(
             "app_running",
             is_running,

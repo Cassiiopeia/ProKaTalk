@@ -1,5 +1,7 @@
 """Every identifier and label of the KakaoTalk screen: a KakaoTalk update changes this file only."""
 
+from pro_katalk.platform.chat_screen import ROOM_KIND_OPEN, ROOM_KIND_SELF, ROOM_KIND_TEAM
+
 # Checked on KakaoTalk 26.10.0
 MAIN_WINDOW = "Main Window"
 CHATS_TAB = "chatrooms"
@@ -8,7 +10,7 @@ SEARCH_FIELD = "_NS:20"
 # Chat name label in a list row: _NS:40 (25.x and later), _NS:18 (older)
 CHAT_NAME_LABELS = ("_NS:40", "_NS:18")
 # The list label starts with the chat kind; the window title does not
-KIND_BY_LABEL_PREFIX = {"오픈채팅, ": "open", "팀채팅, ": "team", "나와의 채팅, ": "self"}
+KIND_BY_LABEL_PREFIX = {"오픈채팅, ": ROOM_KIND_OPEN, "팀채팅, ": ROOM_KIND_TEAM, "나와의 채팅, ": ROOM_KIND_SELF}
 SELF_CHAT_PREFIX = "나와의 채팅, "
 # A row with a member count is a group chat
 MEMBER_COUNT_LABEL = "Count Label"

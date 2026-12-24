@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.chat_database_provider import ChatDatabase
+from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.services.chat_reading import (
     CHAT_SUMMARY_SQL,
     SELF_CHAT_ROOM_TYPE,
@@ -12,7 +13,6 @@ from pro_katalk.services.chat_reading import (
     _to_chat_summary,
 )
 
-ROOM_KIND_SELF_LABEL = "self"
 # The first NTUser row of an id is the profile name the app shows
 OWN_NAME_SQL = (
     "SELECT coalesce(nullif(friendNickName, ''), nullif(displayName, ''), nullif(nickName, '')) "
@@ -50,7 +50,7 @@ class RoomDirectory:
         return exact_rooms or [room for room in self._rooms if is_same_room_name(room.name, room_name)]
 
     def find_self(self) -> RoomIdentity | None:
-        self_rooms = [room for room in self._rooms if room.kind == ROOM_KIND_SELF_LABEL]
+        self_rooms = [room for room in self._rooms if room.kind == ROOM_KIND_SELF]
         return max(self_rooms, key=lambda room: room.last_message_at, default=None)
 
 
@@ -63,7 +63,7 @@ def _read_rooms(database: ChatDatabase) -> list[RoomIdentity]:
         is_self = types_by_chat_id.get(summary.chat_id) == SELF_CHAT_ROOM_TYPE
         # The self chat has no title in its row: the screen shows the user's own name
         name = (own_row[0] if own_row else None) or summary.name if is_self else summary.name
-        kind = ROOM_KIND_SELF_LABEL if is_self else summary.kind
+        kind = ROOM_KIND_SELF if is_self else summary.kind
         rooms.append(RoomIdentity(summary.chat_id, name, kind, summary.member_count, summary.last_updated_at))
     return rooms
 

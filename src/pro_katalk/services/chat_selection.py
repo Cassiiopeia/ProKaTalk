@@ -5,7 +5,7 @@ from difflib import SequenceMatcher
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_comparison_key, reduce_to_letters
-from pro_katalk.platform.chat_screen import ChatRow, ChatScreen
+from pro_katalk.platform.chat_screen import ROOM_KIND_SELF, ChatRow, ChatScreen
 from pro_katalk.services.chat_preferences import RoomAlias, SendPreferences
 from pro_katalk.services.room_cache import load_cached_room_names
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, load_room_directory
@@ -119,7 +119,7 @@ def _refuse_shared_title(directory: RoomDirectory, names: list[str]) -> RoomIden
     rooms = {room.chat_id: room for name in names for room in directory.find_named(name)}
     if len(rooms) > 1:
         next_steps = ["Ask the user which room they mean; rooms with one title cannot be told apart on screen"]
-        if any(room.kind == "self" for room in rooms.values()):
+        if any(room.kind == ROOM_KIND_SELF for room in rooms.values()):
             next_steps.append("For the chat with yourself: pro-katalk send --me, or an alias added with --me")
         raise ProKaTalkError(
             "chat_name_ambiguous",

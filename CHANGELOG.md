@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.27.4  
-**Last updated:** 2026-12-24T08:09:43Z  
+**Current version:** 0.27.5  
+**Last updated:** 2026-12-24T09:25:19Z  
+
+---
+
+## [0.27.5] - 2026-12-24
+
+**PR:** #266  
+
+**Bug fixes**
+- When a chat cannot be opened before sending, ProKaTalk reads the chat list once more and tries again (macOS)
+- When it still cannot be opened, the error now shows the macOS error code and says to run the command again without the used confirm token (macOS)
 
 ---
 

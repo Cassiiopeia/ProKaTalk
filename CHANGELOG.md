@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.26.0  
-**Last updated:** 2026-12-24T05:06:16Z  
+**Current version:** 0.27.0  
+**Last updated:** 2026-12-24T05:20:02Z  
+
+---
+
+## [0.27.0] - 2026-12-24
+
+**PR:** #252  
+
+**New features**
+- Choose how messages read for each person or room: as a named assistant, or just like you
+- Change the assistant's name, first line, mark, last line, tone and reaction
+- In "me" mode nothing of the assistant shows, and no reaction is added on its own
+- Let the assistant learn your way of talking from your own messages, kept as a short note you can edit or delete
+
+**Improvements**
+- Waiting for messages always has an end time, and going on does not move it
+- See what is being watched and until when, and stop one or all
 
 ---
 

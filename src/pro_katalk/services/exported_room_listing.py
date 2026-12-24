@@ -43,7 +43,9 @@ def _in_range_newest_first(messages: list[dict], since: str | None, until: str |
     ]
 
 
-def _listing_result(code: str, noun: str, key: str, chat: str, entries: list[dict], count: int, hints: list[str]) -> CommandResult:
+def _listing_result(
+    code: str, noun: str, key: str, chat: str, entries: list[dict], count: int, hints: list[str]
+) -> CommandResult:
     return CommandResult(
         is_ok=True,
         code=code,

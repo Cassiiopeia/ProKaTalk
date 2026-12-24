@@ -20,8 +20,6 @@ DEFAULT_CONFIG: dict = {
     "react": {
         # Change with: config reaction
         "default_reaction": DEFAULT_REACTION,
-        # Chats where the agent may add the default reaction without asking (config auto-reaction on|off <chat>)
-        "auto_chat_ids": [],
     },
     # Who is speaking and how: values by field name (style show lists them); empty means built-in
     "speaking_styles": {"default": {}, "people": {}, "rooms": {}},

@@ -16,7 +16,6 @@ LEARNED_IDS_FILE_NAME = "learned_ids.json"
 @dataclass(frozen=True)
 class ReactionPreferences:
     default_reaction: str = DEFAULT_REACTION
-    auto_chat_ids: frozenset[int] = frozenset()  # off for every room not listed
 
 
 def load_reaction_preferences() -> ReactionPreferences:
@@ -24,13 +23,9 @@ def load_reaction_preferences() -> ReactionPreferences:
     if not isinstance(settings, dict):
         raise invalid_config()
     default_reaction = settings.get("default_reaction", DEFAULT_REACTION)
-    chat_ids = settings.get("auto_chat_ids", [])
-    # type() rather than isinstance: true must not pass as a chat id
     if not isinstance(default_reaction, str) or not default_reaction.strip():
         raise invalid_config()
-    if not isinstance(chat_ids, list) or not all(type(chat_id) is int for chat_id in chat_ids):
-        raise invalid_config()
-    return ReactionPreferences(default_reaction, frozenset(chat_ids))
+    return ReactionPreferences(default_reaction)
 
 
 def _read_work_file(name: str, empty):

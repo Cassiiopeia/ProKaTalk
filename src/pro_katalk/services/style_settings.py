@@ -10,8 +10,7 @@ from pro_katalk.services.chat_directory import ChatDirectory, find_user_ids, ope
 from pro_katalk.services.chat_preferences import is_chat_id_text
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, resolve_chat_id
 from pro_katalk.services.config_file import read_config, write_config
-from pro_katalk.services.reaction_preferences import check_reaction_setting, load_reaction_preferences
-from pro_katalk.services.safety_loosening import check_loosening
+from pro_katalk.services.reaction_preferences import check_reaction_setting
 from pro_katalk.services.speaking_styles import (
     SETTINGS_KEY,
     SpeakingStyles,
@@ -95,54 +94,19 @@ def _entry_of(styles: SpeakingStyles, level: str, key: int | None) -> dict:
     return (styles.people if level == "people" else styles.rooms).get(key, {})
 
 
-def _drop_empty_levels(config: dict) -> None:
+def _save(config: dict) -> None:
+    """A person or room without any value left is dropped"""
     for level in ("people", "rooms"):
         entries = config.get(SETTINGS_KEY, {}).get(level, {})
         for key in [key for key, entry in entries.items() if not entry]:
             del entries[key]
-
-
-def _changed_modes(before: SpeakingStyles, after: SpeakingStyles) -> tuple[list[int], list[int]]:
-    """Chats with automatic reaction: (now Me so it stops, no longer Me so it starts again)"""
-    chat_ids = sorted(load_reaction_preferences().auto_chat_ids)
-    if not chat_ids:
-        return [], []
-    directory = ChatDirectory(open_database())
-    stopped, restarted = [], []
-    for chat_id in chat_ids:
-        facts = read_room_facts(directory, chat_id)
-        was_me, is_me = resolve_room_style(facts, before).is_me, resolve_room_style(facts, after).is_me
-        if was_me != is_me:
-            (stopped if is_me else restarted).append(chat_id)
-    return stopped, restarted
-
-
-def _with_level(styles: SpeakingStyles, level: str, key: int | None, entry: dict) -> SpeakingStyles:
-    if level == "default":
-        return SpeakingStyles(entry, styles.people, styles.rooms)
-    people, rooms = dict(styles.people), dict(styles.rooms)
-    (people if level == "people" else rooms)[key] = entry
-    return SpeakingStyles(styles.default, people, rooms)
-
-
-def _save(config: dict, level: str, key: int | None, entry: dict, change: dict, confirm_token: str | None):
-    """(refusal, chats whose automatic reaction stops). Starting one again takes the user's yes"""
-    before = load_speaking_styles()
-    stopped, restarted = [], []
-    if "mode" in {*_entry_of(before, level, key), *entry}:
-        stopped, restarted = _changed_modes(before, _with_level(before, level, key, entry))
-    if restarted:
-        refusal = check_loosening({**change, "automatic_reaction_starts_again_in_chats": restarted}, confirm_token)
-        if refusal is not None:
-            return refusal, []
-    _drop_empty_levels(config)
     write_config(config)
-    return None, stopped
 
 
-def set_style(field_name: str, value: str, room: str | None, person: str | None, confirm_token: str | None) -> CommandResult:
+def set_style(field_name: str, value: str, room: str | None, person: str | None) -> CommandResult:
     cleaned = check_style_value(field_name, value)
-    before = load_speaking_styles()
+    # A broken config stops here, before anything is written
+    load_speaking_styles()
     if field_name == "reaction":
         if current_platform_name() == PLATFORM_WINDOWS:
             raise ProKaTalkError("not_implemented_on_windows", "Reactions are not built for Windows yet", ["pro-katalk features"])
@@ -152,30 +116,20 @@ def set_style(field_name: str, value: str, room: str | None, person: str | None,
     if field_name == "reaction" and level == "default":
         # The default reaction has one home, shared with config reaction
         config.setdefault("react", {})["default_reaction"] = cleaned
-        write_config(config)
-        stopped = []
     else:
         _stored_level(config, level, key)[field_name] = cleaned
-        current = _entry_of(before, level, key)
-        change = {"setting": SETTINGS_KEY, "level": level, "key": key, "field": field_name, "value": cleaned}
-        refusal, stopped = _save(config, level, key, {**current, field_name: cleaned}, change, confirm_token)
-        if refusal is not None:
-            return refusal
+    _save(config)
     data = {"level": level, "key": key, "field": field_name, "value": cleaned}
-    summary = "The speaking style was saved"
-    if field_name == "mode" and cleaned == MODE_ME:
-        data["automatic_reaction_off_in_chats"] = stopped
-        summary += "; in Me mode there is no automatic reaction, so it is now off there"
     return CommandResult(
         is_ok=True,
         code="style_saved",
-        summary=summary,
+        summary="The speaking style was saved",
         data=data,
         next_steps=["Before the first message in this style, show the user an example: pro-katalk style preview <room>"],
     )
 
 
-def unset_style(field_name: str | None, room: str | None, person: str | None, confirm_token: str | None) -> CommandResult:
+def unset_style(field_name: str | None, room: str | None, person: str | None) -> CommandResult:
     """Without a field the whole level goes back to what is below it"""
     if field_name is not None:
         check_style_value(field_name, MODE_ME if field_name == "mode" else "")
@@ -192,14 +146,8 @@ def unset_style(field_name: str | None, room: str | None, person: str | None, co
             config.get("react", {}).pop("default_reaction", None)
         else:
             entry.pop(name, None)
-    kept = {name: value for name, value in current.items() if name not in removed}
-    change = {"setting": SETTINGS_KEY, "level": level, "key": key, "unset": removed}
-    refusal, stopped = _save(config, level, key, kept, change, confirm_token)
-    if refusal is not None:
-        return refusal
+    _save(config)
     data = {"level": level, "key": key, "removed": removed}
-    if stopped:
-        data["automatic_reaction_off_in_chats"] = stopped
     return CommandResult(is_ok=True, code="style_removed", summary="The speaking style was reset there", data=data)
 
 

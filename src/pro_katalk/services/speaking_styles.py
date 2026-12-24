@@ -1,10 +1,10 @@
 """The speaking styles in config.json, and the style one room gets."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from pro_katalk.core.chat_models import UNNAMED_CHAT_NAME
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.speaking_style import MODE_ME, ResolvedStyle, check_style_value, describe_style, resolve_style
+from pro_katalk.core.speaking_style import ResolvedStyle, check_style_value, describe_style, resolve_style
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory
 from pro_katalk.services.chat_preferences import is_chat_id_text
@@ -35,11 +35,10 @@ class RoomFacts:
     room_name: str = ""
     person_id: int | None = None  # the other person, only in a room of two or fewer
     person_name: str = ""
-    member_ids: tuple[int, ...] = ()  # as listed for the room; a large room may list only some
 
 
 def _parse_level(entry) -> dict[str, str]:
-    """Strict: a misspelled mode would silently speak as the assistant and react on its own"""
+    """Strict: a misspelled mode would silently speak as the assistant"""
     if not isinstance(entry, dict) or not all(isinstance(value, str) for value in entry.values()):
         raise invalid_config()
     try:
@@ -84,7 +83,7 @@ def read_room_facts(directory: ChatDirectory, chat_id: int) -> RoomFacts:
     if person_id:
         found = database.connection.execute(PERSON_OWN_NAME_SQL, (person_id,)).fetchone()
         person_name = (found[0] if found else None) or ""
-    return RoomFacts(chat_id, room_name, person_id, person_name, tuple(read_member_ids(member_ids)))
+    return RoomFacts(chat_id, room_name, person_id, person_name)
 
 
 def _find_only_other_member(database: ChatDatabase, member_ids_plist: bytes | None) -> int | None:
@@ -100,28 +99,14 @@ def resolve_room_style(facts: RoomFacts, styles: SpeakingStyles) -> ResolvedStyl
         ("person", styles.people.get(facts.person_id, {})),
         ("default", styles.default),
     ]
-    style = resolve_style(levels)
-    # A third person joining must not bring back automatic reactions to someone in Me mode
-    has_me_member = style.sources["mode"] != "room" and any(
-        styles.people.get(member_id, {}).get("mode") == MODE_ME for member_id in facts.member_ids
-    )
-    return replace(style, has_me_member=has_me_member)
+    return resolve_style(levels)
 
 
 def resolve_chat_style(database: ChatDatabase, chat_id: int, styles: SpeakingStyles) -> ResolvedStyle:
     return resolve_room_style(read_room_facts(ChatDirectory(database), chat_id), styles)
 
 
-def is_auto_reaction_allowed(chat_id: int | None, auto_chat_ids: frozenset[int], style: ResolvedStyle) -> bool:
-    """The one place that decides it: Me mode wins over a room's automatic reaction"""
-    return chat_id in auto_chat_ids and not style.is_me and not style.has_me_member
-
-
 def describe_room_style(facts: RoomFacts, styles: SpeakingStyles) -> dict:
     """The block watch, read and preview answer with"""
     style = resolve_room_style(facts, styles)
-    auto_chat_ids = load_reaction_preferences().auto_chat_ids
-    return {
-        **describe_style(style, facts.room_name, facts.person_name),
-        "is_auto_reaction_on": is_auto_reaction_allowed(facts.chat_id, auto_chat_ids, style),
-    }
+    return describe_style(style, facts.room_name, facts.person_name)

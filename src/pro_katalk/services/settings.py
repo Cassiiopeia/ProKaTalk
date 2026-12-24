@@ -8,13 +8,11 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.platform_selection import current_platform_name
-from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
-from pro_katalk.services.chat_reading import resolve_chat_id
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
 from pro_katalk.services.reaction_preferences import check_reaction_setting, load_reaction_preferences
 from pro_katalk.services.safety_loosening import check_loosening
-from pro_katalk.services.speaking_styles import load_speaking_styles, resolve_chat_style
+from pro_katalk.services.speaking_styles import load_speaking_styles
 
 
 def _read_valid_config() -> dict:
@@ -53,7 +51,6 @@ def show_settings() -> CommandResult:
             "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
             "excluded_room_titles": list(chat_preferences.excluded_room_titles),
             "default_reaction": reaction_preferences.default_reaction,
-            "auto_reaction_chat_ids": sorted(reaction_preferences.auto_chat_ids),
             "speaking_styles": read_config().get("speaking_styles", {}),
         },
     )
@@ -168,27 +165,6 @@ def set_default_reaction(query: str) -> CommandResult:
     config.setdefault("react", {})["default_reaction"] = cleaned
     write_config(config)
     return _saved("The default reaction was saved", {"default_reaction": cleaned})
-
-
-def set_auto_reaction(is_on: bool, chat_selector: str, confirm_token: str | None) -> CommandResult:
-    """On lets the agent react in that chat without asking, so it takes the user's yes; off applies at once"""
-    config = _read_valid_config()
-    database = open_database()
-    chat_id = resolve_chat_id(chat_selector, database)
-    chat_ids = set(load_reaction_preferences().auto_chat_ids)
-    if is_on and chat_id not in chat_ids:
-        refusal = check_loosening({"setting": "react.auto_chat_ids", "reacts_without_asking": chat_id}, confirm_token)
-        if refusal is not None:
-            return refusal
-    chat_ids = chat_ids | {chat_id} if is_on else chat_ids - {chat_id}
-    config.setdefault("react", {})["auto_chat_ids"] = sorted(chat_ids)
-    write_config(config)
-    is_held_back = is_on and resolve_chat_style(database, chat_id, load_speaking_styles()).is_me
-    state_text = f"{'on' if is_on else 'off'} for this chat"
-    if is_held_back:
-        state_text = "saved, but stays off while this room is in Me mode"
-    data = {"chat_id": chat_id, "is_auto_reaction_on": is_on and not is_held_back}
-    return _saved(f"Automatic reaction is {state_text}", data)
 
 
 def set_chat_alias(name: str, chat_id_text: str) -> CommandResult:

@@ -1,14 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T06:48:27Z",
-    "currentVersion": "0.27.3",
+    "lastUpdated": "2026-12-24T08:09:43Z",
+    "currentVersion": "0.27.4",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 51
+    "totalReleases": 52
   },
   "releases": [
+    {
+      "version": "0.27.4",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 263,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Sending no longer fails with `draft_in_input` while the new-message preview is showing in the chat window (macOS)\n  * Saving several items from the last row of the chat drawer now gives the files that were chosen (Windows)\n  * When a later screen fails during a save, the files already downloaded are kept and listed, with the reason the save stopped",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Sending no longer fails with `draft_in_input` while the new-message preview is showing in the chat window (macOS)",
+            "Saving several items from the last row of the chat drawer now gives the files that were chosen (Windows)",
+            "When a later screen fails during a save, the files already downloaded are kept and listed, with the reason the save stopped"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.27.3",
       "project_type": "python",

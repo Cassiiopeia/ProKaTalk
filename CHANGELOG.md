@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.27.3  
-**Last updated:** 2026-12-24T06:48:27Z  
+**Current version:** 0.27.4  
+**Last updated:** 2026-12-24T08:09:43Z  
+
+---
+
+## [0.27.4] - 2026-12-24
+
+**PR:** #263  
+
+**Bug fixes**
+- Sending no longer fails with `draft_in_input` while the new-message preview is showing in the chat window (macOS)
+- Saving several items from the last row of the chat drawer now gives the files that were chosen (Windows)
+- When a later screen fails during a save, the files already downloaded are kept and listed, with the reason the save stopped
 
 ---
 

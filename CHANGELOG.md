@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.29.0  
-**Last updated:** 2026-12-24T16:08:23Z  
+**Current version:** 0.29.1  
+**Last updated:** 2026-12-24T21:47:36Z  
+
+---
+
+## [0.29.1] - 2026-12-24
+
+**PR:** #280  
+
+**Bug fixes**
+- macOS: `send --chat-id` can now send when two chats have the same title. It sends only when the messages in the opened window prove it is that chat, and otherwise sends nothing.
+- A refused shared title now lists each candidate's chat id.
 
 ---
 

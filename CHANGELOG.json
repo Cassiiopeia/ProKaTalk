@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T16:08:23Z",
-    "currentVersion": "0.29.0",
+    "lastUpdated": "2026-12-24T21:47:36Z",
+    "currentVersion": "0.29.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 56
+    "totalReleases": 57
   },
   "releases": [
+    {
+      "version": "0.29.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 280,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * macOS: `send --chat-id` can now send when two chats have the same title. It sends only when the messages in the opened window prove it is that chat, and otherwise sends nothing.\n  * A refused shared title now lists each candidate's chat id.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "macOS: `send --chat-id` can now send when two chats have the same title. It sends only when the messages in the opened window prove it is that chat, and otherwise sends nothing.",
+            "A refused shared title now lists each candidate's chat id."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.0",
       "project_type": "python",

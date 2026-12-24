@@ -44,6 +44,21 @@ def find_child(element, role: str, identifier: str | None = None):
     return None
 
 
+def frame_of(element) -> tuple[float, float, float, float] | None:
+    """(x, y, width, height) on screen"""
+    position, size = read_attribute(element, "AXPosition"), read_attribute(element, "AXSize")
+    if position is None or size is None:
+        return None
+    point = HIServices.AXValueGetValue(position, HIServices.kAXValueCGPointType, None)[1]
+    extent = HIServices.AXValueGetValue(size, HIServices.kAXValueCGSizeType, None)[1]
+    return point.x, point.y, extent.width, extent.height
+
+
+def is_value_settable(element) -> bool:
+    error, is_settable = HIServices.AXUIElementIsAttributeSettable(element, "AXValue", None)
+    return error == 0 and bool(is_settable)
+
+
 def wait_until(find, timeout_seconds: float):
     """Poll until find() returns something truthy; None when the time runs out."""
     deadline = time.monotonic() + timeout_seconds

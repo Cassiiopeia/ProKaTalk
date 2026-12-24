@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.28.0  
-**Last updated:** 2026-12-24T10:42:22Z  
+**Current version:** 0.28.1  
+**Last updated:** 2026-12-24T11:16:24Z  
+
+---
+
+## [0.28.1] - 2026-12-24
+
+**PR:** #274  
+
+**Bug fixes**
+- Windows: a name added for your own chat can now be used to read it.
 
 ---
 

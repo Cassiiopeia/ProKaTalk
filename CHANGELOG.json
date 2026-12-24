@@ -1,14 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T10:42:22Z",
-    "currentVersion": "0.28.0",
+    "lastUpdated": "2026-12-24T11:16:24Z",
+    "currentVersion": "0.28.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 54
+    "totalReleases": 55
   },
   "releases": [
+    {
+      "version": "0.28.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 274,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Windows: a name added for your own chat can now be used to read it.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Windows: a name added for your own chat can now be used to read it."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.28.0",
       "project_type": "python",

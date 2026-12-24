@@ -266,7 +266,8 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `code` | What you do |
 |---|---|
 | `confirmation_required` after `--ask` | Show room and text, wait for the yes, then `--confirm` |
-| `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Two rooms with one title cannot be told apart: the user renames one (or uses `--me` for their own chat). Never pick for the user |
+| `chat_not_found`, `chat_name_ambiguous` | Show `data.candidates`, ask which one, send with that exact name. Two rooms with one title: once the user says which, on macOS use `send --chat-id` (ids are in `data.candidates`); else the user renames one (or uses `--me` for their own chat). Never pick for the user |
+| `chat_id_window_needed`, `chat_id_not_proven` | Nothing was sent. Ask the user to open the wanted chat (only that one), scrolled to the newest message, then run again without `--confirm`. If it still refuses, they send it in KakaoTalk |
 | `chat_search_not_filtered` | Nothing was sent: run again with the Mac left alone |
 | `screen_locked` | Nothing can be typed on a locked screen and there is no override: only the person at the computer can unlock it. Reading from the database (`read`, `search`, `chats`) still works on macOS |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |

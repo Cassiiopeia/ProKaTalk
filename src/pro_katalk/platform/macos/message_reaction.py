@@ -9,6 +9,9 @@ from datetime import datetime
 import HIServices
 
 from pro_katalk.core.errors import ProKaTalkError
+# The same strength of proof for a window named by --title as for two chats of one title
+from pro_katalk.platform.chat_screen import MINIMUM_PROOF_ROWS as TITLE_MINIMUM_ROWS
+from pro_katalk.platform.chat_screen import MINIMUM_PROOF_TEXTS as TITLE_MINIMUM_TEXTS
 from pro_katalk.platform.chat_screen import MessageLine
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
@@ -33,9 +36,6 @@ PICKER_SCROLL_OVERLAP = 60
 CONTEXT_ROWS = 3
 # A screen lagging by up to this many messages must be told apart from a current one
 LAG_LIMIT = 3
-# Proof that a window named by --title is the chat: the database cannot say so itself
-TITLE_MINIMUM_ROWS = 8
-TITLE_MINIMUM_TEXTS = 3
 # How long nothing may show up before a menu or picker counts as gone (longer after a failure: it may come late)
 CLOSE_QUIET_SECONDS = 1.0
 LATE_QUIET_SECONDS = 3.0

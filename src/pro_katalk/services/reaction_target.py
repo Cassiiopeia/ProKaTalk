@@ -10,10 +10,7 @@ from pro_katalk.services.chat_preferences import SendPreferences, load_chat_pref
 from pro_katalk.services.chat_reading import find_self_chat_id, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room
 from pro_katalk.services.room_identity import load_room_directory
-
-# Newest text messages compared with the screen; an older target is refused
-HISTORY_LIMIT = 150
-
+from pro_katalk.services.shared_title_proof import HISTORY_LIMIT, load_text_history
 
 @dataclass(frozen=True)
 class ReactionTarget:
@@ -115,11 +112,7 @@ def load_target(database: ChatDatabase, chat_id: int, room_name: str | None, log
             "Only text messages and replies can be found on screen for certain",
             ["Ask the user to add this reaction in KakaoTalk"],
         )
-    rows = database.connection.execute(
-        f"SELECT logId, message, authorId, sentAt FROM NTChatMessage WHERE chatId = ? AND type IN {TEXT_MESSAGE_TYPES} "
-        "ORDER BY logId DESC LIMIT ?",
-        (chat_id, HISTORY_LIMIT),
-    ).fetchall()[::-1]
+    rows = load_text_history(database, chat_id)
     log_ids = [row[0] for row in rows]
     if log_id not in log_ids:
         raise ProKaTalkError(
@@ -127,5 +120,5 @@ def load_target(database: ChatDatabase, chat_id: int, room_name: str | None, log
             f"The message is older than the newest {HISTORY_LIMIT} text messages of this chat",
             ["Ask the user to add this reaction in KakaoTalk"],
         )
-    history = [MessageLine(row[1] or "", row[2] == database.own_user_id, row[3] or 0) for row in rows]
+    history = [line for _, line in rows]
     return ReactionTarget(chat_id, room_name, history, log_ids.index(log_id))

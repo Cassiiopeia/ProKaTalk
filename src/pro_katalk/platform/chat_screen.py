@@ -8,6 +8,10 @@ from typing import Protocol
 
 from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, CHAT_KIND_GROUP, CHAT_KIND_OPEN
 
+# Text rows of an open window needed to prove which chat it is when its title cannot
+MINIMUM_PROOF_ROWS = 8
+MINIMUM_PROOF_TEXTS = 3
+
 # Kinds shared with the database side come from its model; team and self are only seen on screen
 ROOM_KIND_OPEN = CHAT_KIND_OPEN
 ROOM_KIND_TEAM = "team"
@@ -27,6 +31,7 @@ class ChatRow:
     name: str  # room name as the window title shows it
     handle: object  # OS element, opaque to services
     is_self: bool = False  # found by the self chat badge, not by name
+    member_count: int | None = None  # as the list shows it: None for one-to-one chats and where rows are not listed
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,10 @@ class OpenedChat(Protocol):
 
     def send_files(self, file_paths: list[str]) -> None: ...
 
+    def matching_histories(self, histories: list[list[MessageLine]]) -> list[int]:
+        """Indexes of the histories (oldest first) whose newest messages this window shows; macOS only"""
+        ...
+
     def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
         """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
         ...
@@ -72,6 +81,8 @@ class ChatScreen(Protocol):
     missing_room_next_step: str  # what to try when no room has the requested name
 
     def search_chat_rows(self, query: str) -> list[ChatRow]: ...
+
+    def has_open_window(self, room_name: str) -> bool: ...
 
     def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         """The user's own chat; the name is for an OS that cannot recognize it on screen."""

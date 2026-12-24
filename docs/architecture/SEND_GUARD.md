@@ -56,7 +56,9 @@ Limit: a title is all there is to recognize a room by. In a one-to-one chat it i
 
 ## Sending by chat id, and proof of the send (macOS)
 
-`send --chat-id <id>` looks the id up in the database, then runs the same checks as a send by that room's title, and refuses unless the room it picked is that id. Two rooms of one title stay refused. The user's yes is asked exactly as for a title.
+`send --chat-id <id>` looks the id up in the database, then runs the same checks as a send by that room's title, and refuses unless the room it picked is that id. The user's yes is asked exactly as for a title.
+
+When other rooms have the same title, the id is sent to only through a window that proves it: the newest 8 text rows (with at least 3 different texts) must match that room's history in the database in text, side and time, and must match no other room of that title. The window is the one already open, or the one opened from the single list row whose member count no other room of that title has. Otherwise: `chat_id_window_needed` (the user opens the wanted chat, only that one) or `chat_id_not_proven`, and nothing is sent. A title shared with an excluded chat is refused, because that chat is not read. Limit: this compares recent text messages, not ids.
 
 After a text is sent, the database is searched for a new message of this account with that text in that room (only messages newer than the newest one before the send). Spaces and line breaks are ignored, and a long text is compared by the 3999 characters the database keeps. Found: `is_delivered`, `log_id`, `sent_at`. A new message of this account with another text: the same plus `is_text_changed`, and it must not be sent again. No new message within 8 seconds: `send_not_confirmed`. Without a readable database (Windows) and for files there is no such proof.
 

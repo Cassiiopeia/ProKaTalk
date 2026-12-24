@@ -90,6 +90,9 @@ def send_message(
             consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key)
         delivery = {}
         with screen.open_chat(row) as chat:
+            # Two chats of one title: the window proves which one it is before anything goes into it
+            if picked.shared_title_proof:
+                picked.shared_title_proof.verify(chat)
             if resolved_paths:
                 try:
                     chat.send_files(resolved_paths)

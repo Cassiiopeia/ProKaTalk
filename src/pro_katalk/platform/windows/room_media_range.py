@@ -89,6 +89,10 @@ class _StoppedByUser(Exception):
     pass
 
 
+class _SelectionKept(Exception):
+    """Downloading on would take the ticked items again, so the walk ends with what has arrived"""
+
+
 class _Drawer:
     def __init__(self, desktop, handle: int):
         self.desktop = desktop
@@ -148,6 +152,8 @@ def gather_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_pictur
         _walk_to_items(drawer, newer_count, wanted_count, on_picture, found)
     except _StoppedByUser:
         drawer.is_stopped = True
+    except _SelectionKept:
+        pass
     return found
 
 
@@ -213,23 +219,29 @@ def build_media_range(desktop, drawer_handle: int, newer_count: int, labels: lis
 
 
 def download_range_items(
-    desktop, drawer_handle: int, newer_count: int, offsets: list[int], received_folder: Path
+    desktop, drawer_handle: int, newer_count: int, file_counts: dict[int, int], received_folder: Path
 ) -> MediaDownload:
     """Scroll there once; on each picture select the wanted items, download them, and unselect"""
     drawer = _Drawer(desktop, drawer_handle)
-    remaining = {newer_count + offset for offset in offsets}
+    remaining = {newer_count + offset for offset in file_counts}
     files: list[Path] = []
     items_top = round(screen_elements.DRAWER_ITEMS_TOP * drawer.scale)
     circle_x, circle_y = (round(value * drawer.scale) for value in screen_elements.DRAWER_CHECK_CIRCLE_OFFSET)
 
     def download_visible(visible: dict[int, tuple]) -> None:
-        points = [(box[0] + circle_x, box[1] + circle_y + items_top) for index, box in visible.items() if index in remaining]
+        shown = {index: box for index, box in visible.items() if index in remaining}
+        points = [(box[0] + circle_x, box[1] + circle_y + items_top) for box in shown.values()]
         if not points:
             return
         drawer.check_person()
-        files.extend(room_drawer.download_items(desktop, drawer.handle, points, received_folder))
-        room_drawer.clear_selection(desktop, drawer.handle)
-        remaining.difference_update(visible)
+        expected_count = sum(file_counts[index - newer_count] for index in shown)
+        files.extend(room_drawer.download_items(desktop, drawer.handle, points, received_folder, expected_count))
+        remaining.difference_update(shown)
+        if remaining:
+            try:
+                room_drawer.clear_selection(desktop, drawer.handle, points)
+            except ProKaTalkError as error:
+                raise _SelectionKept from error
 
     first = min(remaining)
     gather_items(drawer, first, max(remaining) - first + 1, download_visible)

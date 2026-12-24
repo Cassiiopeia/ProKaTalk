@@ -11,7 +11,7 @@ from PIL import Image
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS
 from pro_katalk.platform.windows import screen_elements
-from pro_katalk.platform.windows.chat_window import WindowsOpenedChat
+from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, has_window_size
 
 DRAWER_WAIT_SECONDS = 10.0
 DOWNLOAD_WAIT_SECONDS = 180.0
@@ -80,7 +80,8 @@ def _list_files(folder: Path) -> set[str]:
 
 def download_item(desktop, drawer: int, x: int, y: int, received_folder: Path) -> list[Path]:
     """x and y are a point of the drawer picture. Returns the files the app wrote for it."""
-    return _download(desktop, drawer, [(x, y)], received_folder, _click_items)
+    # How many files the item holds is not known here: only the save result window tells that all are there
+    return _download(desktop, drawer, [(x, y)], received_folder, _click_items, expected_count=None)
 
 
 def _click_items(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
@@ -117,20 +118,31 @@ def _tick_items(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
     raise ProKaTalkError("media_not_saved", "The items could not be selected in the drawer", ["Run the command again"])
 
 
-def clear_selection(desktop, drawer: int) -> None:
+def clear_selection(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
+    """points: the check circles that were ticked. The picture has to show none of them ticked"""
     scale = desktop.scale(drawer)
     offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_CLEAR_SELECTION_OFFSET)
     content_left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
-    desktop.post_click(drawer, content_left + offset_x, desktop.window_size(drawer)[1] - offset_y)
-    time.sleep(SELECTION_PAUSE_SECONDS)
+    radius = round(screen_elements.DRAWER_CHECK_CIRCLE_RADIUS * scale)
+    for _ in range(SELECTION_ATTEMPTS):
+        desktop.post_click(drawer, content_left + offset_x, desktop.window_size(drawer)[1] - offset_y)
+        time.sleep(SELECTION_PAUSE_SECONDS)
+        picture = desktop.capture_window(drawer).convert("RGB")
+        if not any(_has_check_mark(picture, content_left + x, y, radius) for x, y in points):
+            return
+    raise ProKaTalkError("media_not_saved", "The selection in the drawer could not be cleared", ["Run the command again"])
 
 
-def download_items(desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path) -> list[Path]:
-    """points: the check circles of the wanted items"""
-    return _download(desktop, drawer, points, received_folder, _tick_items)
+def download_items(
+    desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path, expected_count: int
+) -> list[Path]:
+    """points: the check circles of the wanted items; expected_count: the files they hold by the history"""
+    return _download(desktop, drawer, points, received_folder, _tick_items, expected_count)
 
 
-def _download(desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path, select) -> list[Path]:
+def _download(
+    desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path, select, expected_count: int | None
+) -> list[Path]:
     """Select the item at every point, then one press of the download button"""
     scale = desktop.scale(drawer)
     width, height = desktop.window_size(drawer)
@@ -145,7 +157,7 @@ def _download(desktop, drawer: int, points: list[tuple[int, int]], received_fold
     time.sleep(SETTLE_SECONDS)
     offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_DOWNLOAD_OFFSET)
     desktop.post_click(drawer, width - offset_x, height - offset_y)
-    new_names = _wait_for_download(desktop, windows_before, files_before, received_folder, len(points))
+    new_names = _wait_for_download(desktop, windows_before, files_before, received_folder, expected_count)
     return [received_folder / name for name in new_names]
 
 
@@ -153,8 +165,14 @@ def _file_sizes(folder: Path, names: set[str]) -> dict[str, int]:
     return {name: (folder / name).stat().st_size for name in names}
 
 
-def _wait_for_download(desktop, windows_before: set, files_before: set[str], folder: Path, expected_count: int) -> list[str]:
-    """A new window alone proves nothing (a message popup is one too): wait for every file, no longer growing"""
+def _is_save_result(desktop, handle: int) -> bool:
+    return not desktop.window_title(handle) and has_window_size(desktop, handle, screen_elements.SAVE_RESULT_WINDOW_SIZE)
+
+
+def _wait_for_download(
+    desktop, windows_before: set, files_before: set[str], folder: Path, expected_count: int | None
+) -> list[str]:
+    """A new window alone proves nothing (a message popup is one too): wait for the save result window or every file"""
     deadline = time.monotonic() + DOWNLOAD_WAIT_SECONDS
     sizes: dict[str, int] = {}
     while True:
@@ -169,7 +187,9 @@ def _wait_for_download(desktop, windows_before: set, files_before: set[str], fol
                 ["Ask the user to turn that setting off in KakaoTalk"],
             )
         previous_sizes, sizes = sizes, _file_sizes(folder, _list_files(folder) - files_before)
-        if new_windows and len(sizes) >= expected_count and sizes == previous_sizes:
+        has_all_files = expected_count is not None and new_windows and len(sizes) >= expected_count
+        is_reported_done = sizes and any(_is_save_result(desktop, handle) for handle in new_windows)
+        if (has_all_files or is_reported_done) and sizes == previous_sizes:
             for handle in new_windows:
                 desktop.close_window(handle)
             return sorted(sizes)

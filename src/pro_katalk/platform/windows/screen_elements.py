@@ -1,7 +1,8 @@
 """Every Windows KakaoTalk screen identifier: fix this one file when an update breaks the screen."""
 
 KAKAOTALK_PROCESS_NAME = "KakaoTalk.exe"
-# The chat list window and every chat window share this class
+# The chat list window and every chat window share this class. So does the file send window after files are dropped
+# on a chat: no title (its words are drawn), no message box
 WINDOW_CLASS_NAME = "EVA_Window_Dblclk"
 MAIN_WINDOW_TITLE = "카카오톡"
 # The message box of a chat window
@@ -15,10 +16,13 @@ CHAT_TAB_POINT = (33, 118)
 LIST_CONTROL_CLASS_NAME = "EVA_VH_ListControl_Dblclk"
 # Height of one search result, at 100% scale
 SEARCH_RESULT_HEIGHT = 72
-# The file send window after files are dropped on a chat: the chat window class, no title (its words are drawn), no message box
 # The one-time notice "send photos as one bundle" that comes up after the send window of two or more photos, before
 # anything is sent. Its words are drawn, so only its size (100% scale) tells it apart. Enter is its OK, with bundling on
 PHOTO_BUNDLE_NOTICE_SIZE = (262, 220)
+# The untitled "save result" window that comes up when every file of a download is done (100% scale)
+SAVE_RESULT_WINDOW_SIZE = (300, 200)
+# Pixels a window may differ from its 100% size times the display scale, from rounding
+WINDOW_SIZE_TOLERANCE = 3
 # The chat room drawer (photos, videos, files)
 DRAWER_WINDOW_TITLE = "채팅방 서랍"
 # Left of this is the drawer's list of other rooms, which is never captured

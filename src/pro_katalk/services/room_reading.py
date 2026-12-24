@@ -182,9 +182,10 @@ def save_media_range(
             raise ProKaTalkError(
                 "media_number_invalid", f"That time has {len(wanted)} item(s); nothing was downloaded", ["See media --date"]
             )
-        downloaded = archive.save_media_range(title, newer_count, [number - 1 for number in chosen])
+        file_counts = {number - 1: count_media_files(wanted[number - 1].text) for number in chosen}
+        downloaded = archive.save_media_range(title, newer_count, file_counts)
     saved_paths = _move_downloads(downloaded.files, folder)
-    expected_files = sum(count_media_files(wanted[number - 1].text) for number in chosen)
+    expected_files = sum(file_counts.values())
     data = {
         "chat": title,
         "files": saved_paths,

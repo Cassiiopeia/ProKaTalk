@@ -28,6 +28,14 @@ def _is_true_within(condition, timeout_seconds: float) -> bool:
     return True
 
 
+def has_window_size(desktop, window_handle: int, size_at_full_scale: tuple[int, int]) -> bool:
+    scale = desktop.scale(window_handle)
+    return all(
+        abs(actual - expected * scale) <= screen_elements.WINDOW_SIZE_TOLERANCE
+        for actual, expected in zip(desktop.window_size(window_handle), size_at_full_scale, strict=True)
+    )
+
+
 def find_message_inputs(desktop, window_handle: int) -> list[int]:
     return desktop.list_child_controls(window_handle, screen_elements.MESSAGE_INPUT_CLASS_NAME)
 
@@ -141,13 +149,13 @@ class WindowsOpenedChat:
         notice_handle = self._find_file_dialog(known_windows)
         if notice_handle is None:
             return
-        if self._desktop.window_size(notice_handle) == screen_elements.PHOTO_BUNDLE_NOTICE_SIZE:
+        if has_window_size(self._desktop, notice_handle, screen_elements.PHOTO_BUNDLE_NOTICE_SIZE):
             if _is_true_within(lambda: self._desktop.foreground_window() == notice_handle, FOCUS_WAIT_SECONDS):
                 self._desktop.press_enter()
         if not _is_true_within(lambda: self._find_file_dialog(known_windows) is None, FOCUS_WAIT_SECONDS):
             raise ProKaTalkError(
                 "send_not_confirmed",
-                "KakaoTalk shows a window over the chat, so the files are probably not sent",
+                "KakaoTalk shows a window over the chat, so it is not known whether the files were sent",
                 ["Ask the user to answer the window in KakaoTalk, then look at the chat before sending again"],
             )
 

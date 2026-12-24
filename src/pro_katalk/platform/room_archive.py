@@ -45,8 +45,8 @@ class RoomArchive(Protocol):
         """One contact sheet of the photo items behind newer_count newer ones, numbered in the order of labels."""
         ...
 
-    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> MediaDownload:
-        """Download the items of that stretch in one opening; offsets count from the first item of the stretch."""
+    def save_media_range(self, title: str, newer_count: int, file_counts: dict[int, int]) -> MediaDownload:
+        """Download items of that stretch in one opening: {offset from its first item: files that item holds}."""
         ...
 
     def save_media(self, title: str, tab: str, page: int, x: int, y: int) -> list[Path]:

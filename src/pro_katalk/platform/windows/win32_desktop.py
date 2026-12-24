@@ -17,6 +17,7 @@ PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 IMAGE_PATH_CHARACTERS = 1024
 KEY_PRESS_SETTLE_SECONDS = 0.05
 GMEM_MOVEABLE_ZEROED = 0x42
+BASE_DPI = 96
 
 
 class _GuiThreadInfo(ctypes.Structure):
@@ -102,6 +103,12 @@ class Win32Desktop:
     def window_size(self, window_handle: int) -> tuple[int, int]:
         left, top, right, bottom = win32gui.GetWindowRect(window_handle)
         return right - left, bottom - top
+
+    def scale(self, window_handle: int) -> float:
+        """This process's pixels per 100% pixel: Windows already scales sizes back for a process not DPI aware."""
+        awareness = ctypes.c_int()
+        ctypes.windll.shcore.GetProcessDpiAwareness(None, ctypes.byref(awareness))
+        return ctypes.windll.user32.GetDpiForWindow(window_handle) / BASE_DPI if awareness.value else 1.0
 
     def foreground_window(self) -> int:
         return win32gui.GetForegroundWindow()

@@ -8,4 +8,4 @@ Agent-friendly CLI for the KakaoTalk desktop app on macOS and Windows. The rules
 - Issues, PRs, commits and comments are English by default; Korean from contributors is welcome and needs no translation. Keep tests few: only promises that span files (see CONTRIBUTING).
 - Chat content, keys, account ids and passwords never go into the repo, issues, commits or logs.
 
-Coding rules (naming, comments, layers, size) are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md); the architecture rules run inside `pytest`.
+Coding rules (naming, comments, layers, size) are in [docs/architecture/CONVENTIONS.md](docs/architecture/CONVENTIONS.md). Layer direction is checked in review; `pytest` only guards the send promises.

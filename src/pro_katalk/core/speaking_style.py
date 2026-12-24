@@ -84,7 +84,6 @@ def render_template(template: str, variables: Mapping[str, str]) -> tuple[str, l
 class ResolvedStyle:
     values: dict[str, str]
     sources: dict[str, str]  # field -> room, person, default or built_in
-    has_me_member: bool = False  # a larger room holding someone in Me mode, and no mode of its own
 
     @property
     def is_me(self) -> bool:

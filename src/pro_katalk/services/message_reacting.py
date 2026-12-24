@@ -15,15 +15,13 @@ from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_fresh
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
 from pro_katalk.services.reaction_listing import require_cached_catalog
 from pro_katalk.services.reaction_preferences import (
-    load_cached_catalog,
     load_learned_id,
-    load_reaction_preferences,
     save_catalog,
     save_learned_id,
 )
 from pro_katalk.services.reaction_target import ReactionTarget, load_target, pick_verified_room, resolve_screen_room
 from pro_katalk.services.screen_lock import hold_screen_lock
-from pro_katalk.services.speaking_styles import is_auto_reaction_allowed, load_speaking_styles, resolve_chat_style
+from pro_katalk.services.speaking_styles import load_speaking_styles, resolve_chat_style
 
 PURPOSE = "react"
 # The database's name for some reactions, which tells nothing apart
@@ -39,7 +37,6 @@ class ReactRequest:
     chat_selector: str
     log_id: int
     reaction: str | None = None  # None means the default reaction
-    should_remove: bool = False
     confirm_token: str | None = None
     screen_title: str | None = None  # only for a chat whose title the database does not store
 
@@ -130,19 +127,6 @@ def _answer_without_pressing(
     )
 
 
-def _answer_remove(state: ReactionState, wanted_id: tuple | None, query: str) -> CommandResult:
-    """The picker only adds; taking one away needs a tap on its chip, which the app does not expose"""
-    if state.own is not None and (not state.own or (wanted_id and wanted_id not in state.own)):
-        return _result("reaction_not_there", "The user has not placed this reaction; nothing was changed")
-    return CommandResult(
-        is_ok=False,
-        code="reaction_remove_not_available",
-        summary="This tool cannot take a reaction away yet; nothing was changed",
-        data={"reaction": query},
-        next_steps=["Ask the user to tap that reaction under the message in KakaoTalk"],
-    )
-
-
 def _descriptions_of_set(entries: list, set_name: str) -> list[str]:
     return [description for name, description in entries if name == set_name]
 
@@ -210,15 +194,13 @@ def _wait_for_result(
 def react_to_message(request: ReactRequest) -> CommandResult:
     """Resolve the key > answer if nothing is to press > the user's yes > open > check again > press > confirm"""
     database = open_database()
-    send_preferences, reaction_preferences = load_send_preferences(), load_reaction_preferences()
+    send_preferences = load_send_preferences()
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
     style = resolve_chat_style(database, chat_id, load_speaking_styles())
     query = request.reaction or style.reaction
     is_default = request.reaction is None
     state = read_reaction_state(database, chat_id, request.log_id)
-    if request.should_remove:
-        return _answer_remove(state, _find_wanted_id(database, load_cached_catalog(), query), query)
 
     # One exact key before anything is shown or moved: the yes is for this key, not for the words
     cached = require_cached_catalog()
@@ -234,20 +216,8 @@ def react_to_message(request: ReactRequest) -> CommandResult:
 
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
-        # The automatic reaction covers only the default one, added to another person's message
-        is_automatic = (
-            is_auto_reaction_allowed(chat_id, reaction_preferences.auto_chat_ids, style)
-            and (is_default or query == style.reaction)
-            and not target.history[target.index].is_own
-        )
-        is_exempt_as_alias_or_setting = picked.alias is not None or not send_preferences.requires_confirmation
-        # A Me room with automatic reaction on: this call cannot be told from an automatic one, so it asks
-        is_held_back_by_me_mode = (style.is_me or style.has_me_member) and chat_id in reaction_preferences.auto_chat_ids
-        needs_confirmation = (
-            picked.should_always_confirm or is_held_back_by_me_mode or not (is_exempt_as_alias_or_setting or is_automatic)
-        )
-        # Only the automatic setting spares the question here, so it has to hold until the press
-        is_allowed_by_automatic = not needs_confirmation and not is_exempt_as_alias_or_setting
+        # The same exemptions as a send: a room named by alias, or confirmation turned off
+        needs_confirmation = picked.should_always_confirm or (send_preferences.requires_confirmation and picked.alias is None)
         if needs_confirmation:
             preview = _ask_first(request, key, set_descriptions, picked.row.name, target)
             if preview:
@@ -263,12 +233,6 @@ def react_to_message(request: ReactRequest) -> CommandResult:
                 return answer
 
             def should_still_press() -> bool:
-                if is_allowed_by_automatic:
-                    latest = load_reaction_preferences()
-                    latest_style = resolve_chat_style(database, chat_id, load_speaking_styles())
-                    is_still_allowed = is_auto_reaction_allowed(chat_id, latest.auto_chat_ids, latest_style)
-                    if not is_still_allowed or latest_style.reaction != query:
-                        return False
                 return read_reaction_state(database, chat_id, request.log_id).own == state.own
 
             with chat.open_reaction_picker(target.history, target.index, request.screen_title is not None) as picker:

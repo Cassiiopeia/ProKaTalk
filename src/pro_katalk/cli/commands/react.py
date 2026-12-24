@@ -13,7 +13,6 @@ def _add_arguments(parser) -> None:
     parser.add_argument("chat", nargs="?", help="chat id, alias or name part")
     parser.add_argument("log_id", nargs="?", type=int, help="the message, from read or watch")
     parser.add_argument("reaction", nargs="?", help="key such as 기본/체크, or a name (default: config reaction)")
-    parser.add_argument("--remove", action="store_true", help="check the user's reaction; taking it away is not available yet")
     parser.add_argument("--list", action="store_true", help="usable reactions; with a chat and log_id, read them again")
     parser.add_argument("--search", metavar="WORDS", help="find usable reactions by name and set, for the user's words")
     parser.add_argument("--title", help="exact room title on screen, for a team chat or unnamed group")
@@ -29,17 +28,17 @@ def _run(arguments) -> CommandResult:
         )
     usage = ["pro-katalk react <chat> <log_id> [reaction]", "pro-katalk react --list"]
     if arguments.search is not None:
-        if arguments.chat is not None or arguments.list or arguments.remove:
+        if arguments.chat is not None or arguments.list:
             raise ProKaTalkError("react_arguments_invalid", "--search takes only the words", ['pro-katalk react --search "연필"'])
         return search_reactions(arguments.search)
     if arguments.list:
-        if (arguments.chat is None) != (arguments.log_id is None) or arguments.reaction or arguments.remove:
+        if (arguments.chat is None) != (arguments.log_id is None) or arguments.reaction:
             raise ProKaTalkError("react_arguments_invalid", "--list takes nothing, or a chat and a log_id", usage)
         return list_reactions(arguments.chat, arguments.log_id, arguments.title)
     if arguments.chat is None or arguments.log_id is None:
         raise ProKaTalkError("react_arguments_invalid", "Give the chat and the log_id of the message", usage)
     return react_to_message(ReactRequest(
-        arguments.chat, arguments.log_id, arguments.reaction, arguments.remove, arguments.confirm, arguments.title
+        arguments.chat, arguments.log_id, arguments.reaction, arguments.confirm, arguments.title
     ))
 
 

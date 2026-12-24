@@ -184,7 +184,6 @@ class MessageWatch:
             rooms.append({
                 "chat_id": chat_id,
                 "chat": directory.room_name(chat_id),
-                "is_auto_reaction_on": style.pop("is_auto_reaction_on"),
                 "style": style,
                 "messages": [cut_long_text(message, text_limit) for message in messages],
             })

@@ -40,9 +40,11 @@ LAG_LIMIT = 3
 CLOSE_QUIET_SECONDS = 1.0
 LATE_QUIET_SECONDS = 3.0
 CLOSE_LIMIT_SECONDS = 10.0
-# Date divider: "2026년 12월 25일", "2026. 12. 25." or "December 25, 2026"
-NUMERIC_DATE_PATTERN = re.compile(r"(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})")
-ENGLISH_DATE_PATTERN = re.compile(r"([A-Z][a-z]+) (\d{1,2}), (\d{4})")
+# A date divider holds the date and nothing else: "2026년 12월 25일 금요일", "2026. 12. 25. (금)", "Friday, December 25, 2026"
+NUMERIC_DIVIDER_PATTERN = re.compile(
+    r"(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*[일.]?(\s*\(?[월화수목금토일](요일)?\)?)?"
+)
+ENGLISH_DIVIDER_PATTERN = re.compile(r"([A-Z][a-z]+day, )?([A-Z][a-z]+) (\d{1,2}), (\d{4})")
 
 
 def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac and run the command again") -> ProKaTalkError:
@@ -77,17 +79,21 @@ def _is_same_message(row: tuple, line: MessageLine) -> bool:
 
 
 def _divider_day(row) -> date | None:
-    labels = [str(read_attribute(label, "AXValue") or "") for cell in children_of(row, "AXCell")
-              for label in children_of(cell, "AXStaticText")]
-    for label in labels:
-        numeric, english = NUMERIC_DATE_PATTERN.search(label), ENGLISH_DATE_PATTERN.search(label)
-        try:
-            if numeric:
-                return date(int(numeric[1]), int(numeric[2]), int(numeric[3]))
-            if english:
-                return datetime.strptime(f"{english[1]} {english[2]} {english[3]}", "%B %d %Y").date()
-        except ValueError:
-            continue
+    """The date of a divider row: one label that is only a date (a file row's expiry date is not one)"""
+    parts = [part for cell in children_of(row, "AXCell") for part in children_of(cell)]
+    if any(read_attribute(part, "AXRole") != "AXStaticText" for part in parts):
+        return None
+    labels = [label for label in (str(read_attribute(part, "AXValue") or "").strip() for part in parts) if label]
+    if len(labels) != 1:
+        return None
+    numeric, english = NUMERIC_DIVIDER_PATTERN.fullmatch(labels[0]), ENGLISH_DIVIDER_PATTERN.fullmatch(labels[0])
+    try:
+        if numeric:
+            return date(int(numeric[1]), int(numeric[2]), int(numeric[3]))
+        if english:
+            return datetime.strptime(f"{english[2]} {english[3]} {english[4]}", "%B %d %Y").date()
+    except ValueError:
+        return None
     return None
 
 

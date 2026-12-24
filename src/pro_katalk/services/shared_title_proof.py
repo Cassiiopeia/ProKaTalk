@@ -36,12 +36,23 @@ def has_enough_to_prove(history: list[MessageLine]) -> bool:
 
 
 def _is_shown_message(shown: ShownMessage, line: MessageLine) -> bool:
-    """Same side, text and time; the day too when the window shows it"""
+    """Same side and text; the time on a row that shows one, the day when a divider is on screen"""
     return (
         shown.is_own == line.is_own
         and shown.text.rstrip() == line.text.rstrip()
-        and is_same_clock(shown.clock_label, line.sent_at)
+        and (not shown.clock_label or is_same_clock(shown.clock_label, line.sent_at))
         and (shown.day is None or shown.day == datetime.fromtimestamp(line.sent_at).date())
+    )
+
+
+def is_window_of(shown: list[ShownMessage], wanted: list[MessageLine]) -> bool:
+    """The bottom rows run in order into the newest messages, and no row on screen is foreign to this chat.
+    Unique rows alone are not enough: another chat's window can hold a few of them among its own"""
+    if len(shown) < MINIMUM_PROOF_ROWS or len(wanted) < MINIMUM_PROOF_ROWS:
+        return False
+    bottom = zip(shown[-MINIMUM_PROOF_ROWS:], wanted[-MINIMUM_PROOF_ROWS:], strict=True)
+    return all(_is_shown_message(row, line) for row, line in bottom) and all(
+        any(_is_shown_message(row, line) for line in wanted) for row in shown
     )
 
 
@@ -52,7 +63,9 @@ def count_own_rows(shown: list[ShownMessage], wanted: list[MessageLine], rivals:
     return len({
         (row.is_own, row.text.rstrip(), row.clock_label, row.day)
         for row in shown
-        if any(_is_shown_message(row, line) for line in wanted)
+        # A row without a time proves nothing by itself
+        if row.clock_label
+        and any(_is_shown_message(row, line) for line in wanted)
         and not any(_is_shown_message(row, line) for line in rival_lines)
     })
 
@@ -84,9 +97,10 @@ class SharedTitleProof:
         """Read the window first, then the database: opening synced the room"""
         shown = chat.shown_messages()
         wanted, *rivals = self._histories()
-        if count_own_rows(shown, wanted, rivals) < MINIMUM_OWN_ROWS:
+        if not is_window_of(shown, wanted) or count_own_rows(shown, wanted, rivals) < MINIMUM_OWN_ROWS:
             raise ProKaTalkError(
                 "chat_id_not_proven",
                 "The open window could not be proven to be this chat id; nothing was sent",
-                ["Ask the user to open that chat, scrolled to the newest message, then run again without --confirm"],
+                ["Try again: run without --confirm (a message arriving while the window was read also causes this)",
+                 "If it repeats, ask the user to open that chat, scrolled to the newest message"],
             )

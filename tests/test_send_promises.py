@@ -96,6 +96,12 @@ def shown_rows(texts, numbers):
         (RIVAL_TEXTS, shown_rows(RIVAL_TEXTS, range(3)), "chat_id_not_proven"),
         # nothing of the other chat stored on this computer
         ([], shown_rows(WANTED_TEXTS, range(2, 10)), "chat_id_not_proven"),
+        # the other chat's window, far behind in the database: common rows below five rows of its own
+        (
+            WANTED_TEXTS[:5],
+            shown_rows([f"other {number}" for number in range(5)], range(5)) + shown_rows(WANTED_TEXTS, range(2, 10)),
+            "chat_id_not_proven",
+        ),
         # both chats hold the same messages
         (WANTED_TEXTS, shown_rows(WANTED_TEXTS, range(2, 10)), "chat_id_not_proven"),
     ],

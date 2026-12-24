@@ -103,29 +103,30 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 <!-- features:start -->
 | Feature | macOS | Windows |
 |---|---|---|
-| `init`: Create ~/.pro-katalk, then check this computer | works | works |
-| `doctor`: Check what is missing on this computer | works | works |
-| `features`: List every feature and how far each OS has got | works | works |
-| `recover-account`: Find and save the Kakao user id so chats can be read without login | works | planned |
-| `read`: Read a chat's messages, older ones included | works | works |
-| `chats`: List chats, search, open chats | works | planned |
-| `notices`, `posts`: Room notices, Talk board posts and polls | works | planned |
-| `unread`, `links`, `mentions`: Unread messages, shared links and mentions | works | planned |
-| `watch`: Wait for new messages and see who has not answered | works | planned |
-| `briefing`: A short briefing of what needs you, for the agent to talk through | works | planned |
-| `members`, `calls`, `events`: Room members, call history and schedules | works | planned |
-| `attachments`: Photos and files in chats | works | planned |
-| `export`: Export to CSV and Excel | works | not yet run |
-| `chats`: Chat aliases, name cache and exclude list | works | planned |
-| `send`: Send text and files to a verified chat | works | works |
-| `alias`: Name rooms, then send to them without confirming each time | not yet run | works |
-| `config`: Change settings by asking, without editing files | works | works |
-| `view`: Open a room and take pictures of its window | works | works |
-| `media`: Download a room's photos, videos and files | works | works |
-| `rooms`: Cached room names from the app screen | works | planned |
-| `login`: Log in again when logged out, login saved in the OS keychain | works | works |
-| Profile picture and other app controls | researching | researching |
+| `init`: Create ~/.pro-katalk, then check this computer | ✅ | ✅ |
+| `doctor`: Check what is missing on this computer | ✅ | ✅ |
+| `features`: List every feature and where it runs | ✅ | ✅ |
+| `recover-account`: Find and save the Kakao user id so chats can be read without login | ✅ | — |
+| `read`: Read a chat's messages, older ones included | ✅ | ✅ |
+| `chats`: List chats, search, open chats | ✅ | — |
+| `notices`, `posts`: Room notices, Talk board posts and polls | ✅ | — |
+| `unread`, `links`, `mentions`: Unread messages, shared links and mentions | ✅ | — |
+| `watch`: Wait for new messages and see who has not answered | ✅ | — |
+| `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
+| `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
+| `attachments`: Photos and files in chats | ✅ | — |
+| `export`: Export to CSV and Excel | ✅ | — |
+| `chats`: Chat aliases, name cache and exclude list | ✅ | — |
+| `send`: Send text and files to a verified chat | ✅ | ✅ |
+| `alias`: Name rooms, then send to them without confirming each time | — | ✅ |
+| `config`: Change settings by asking, without editing files | ✅ | ✅ |
+| `view`: Open a room and take pictures of its window | ✅ | ✅ |
+| `media`: Download a room's photos, videos and files | ✅ | ✅ |
+| `rooms`: Cached room names from the app screen | ✅ | — |
+| `login`: Log in again when logged out, login saved in the OS keychain | ✅ | ✅ |
 <!-- features:end -->
+
+A dash means that feature does not run on that system; `pro-katalk features` reports each one.
 
 ## How it works
 
@@ -134,7 +135,7 @@ Every command prints one JSON object: `ok`, `code`, `summary`, `data`, `next`, `
 - **macOS** reads the local database read-only and drives the app through Accessibility.
 - **Windows** uses KakaoTalk's own screens, chat export and chat room drawer. It does not decrypt anything. Keep your hands off the PC while a command runs; tested with the Korean app at 100% display scale.
 - **Exclude list:** macOS takes chat ids, Windows takes room titles (`config exclude`).
-- **Not on Windows:** `chats`, `search`, `attachments`, `rooms` and `recover-account` are not built. `login` and sending files (through the app's own send window; `config windows-files off` stops it) work on Windows.
+- **Windows specifics:** `login` and sending files (through the app's own send window; `config windows-files off` stops it) work on Windows.
 - **Settings** are changed by asking: `pro-katalk config` and `alias` write them. Nobody edits a file.
 
 ## Contributing

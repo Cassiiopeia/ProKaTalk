@@ -14,7 +14,7 @@ When one is missing, the result carries `permission_request` (app, sentence to a
 ## From permission to messages
 
 1. **Hardware UUID** of this Mac, from `ioreg` (`IOPlatformUUID`).
-2. **Kakao user id.** `recover-account` reads the SHA-512 of the id that the app keeps in its preferences file and searches the number range for the match. Saved once, owner-only, under `~/.pro-katalk/secrets/`.
+2. **Kakao user id.** The first read takes the SHA-512 of the id that the app keeps in its preferences file and searches the number range for the match (`recover-account` does it again, for example after an account change). Files of other tools are never read. Saved once, owner-only, under `~/.pro-katalk/secrets/`.
 3. **File name and key.** Both are derived from the UUID and the user id (PBKDF2-HMAC-SHA256). See `core/kakao_database_key_derivation.py`. Neither is stored or printed.
 4. **Open** the SQLCipher file read-only (`mode=ro`), trying compatibility 3, then 4.
 5. **Query** with `services/chat_reading.py`.

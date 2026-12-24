@@ -4,11 +4,12 @@ import fnmatch
 import hashlib
 import multiprocessing
 import plistlib
+import sys
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS
-from pro_katalk.platform.macos.account_id_store import save_account_id
+from pro_katalk.platform.macos.account_id_store import load_saved_account_id, save_account_id
 from pro_katalk.platform.macos.kakaotalk_locations import (
     KAKAOTALK_BUNDLE_IDENTIFIER,
     PREFERENCES_FOLDER,
@@ -67,6 +68,17 @@ def recover_account_id() -> int:
         "No user id below the search bound matches the saved account",
         ["Run doctor and report the result in an issue"],
     )
+
+
+def load_or_recover_account_id() -> int:
+    """Saved id, or found once from KakaoTalk's own files and saved"""
+    account_id = load_saved_account_id()
+    if account_id is None:
+        # stderr: stdout carries the JSON answer only
+        print("First read on this Mac: finding your Kakao user id, up to a minute, only once", file=sys.stderr)
+        account_id = recover_account_id()
+        save_account_id(account_id)
+    return account_id
 
 
 class MacosAccountIdRecoveryProvider:

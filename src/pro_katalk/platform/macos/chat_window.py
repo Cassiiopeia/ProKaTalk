@@ -10,6 +10,8 @@ from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
     find_child,
+    frame_of,
+    is_value_settable,
     press,
     raise_window,
     read_attribute,
@@ -74,14 +76,25 @@ def _chat_not_opened(running_application, summary: str) -> ProKaTalkError:
     return _nothing_sent("chat_not_opened", summary)
 
 
+def _is_below(area, history_frame) -> bool:
+    """The floating new-message preview lies over the history; the message box starts under it."""
+    if history_frame is None:
+        return True
+    area_frame = frame_of(area)
+    return area_frame is not None and area_frame[1] >= history_frame[1] + history_frame[3]
+
+
 def _message_input(window):
-    # The scroll area holding a table is the history; the other one holds the input
+    """The one writable text area under the history, or None: more than one is not a proof."""
+    history_area = _history_area(window)
+    history_frame = frame_of(history_area) if history_area else None
+    message_boxes = []
     for scroll_area in children_of(window, "AXScrollArea"):
         if find_child(scroll_area, "AXTable") is None:
             text_area = find_child(scroll_area, "AXTextArea")
-            if text_area is not None:
-                return text_area
-    return None
+            if text_area is not None and is_value_settable(text_area) and _is_below(scroll_area, history_frame):
+                message_boxes.append(text_area)
+    return message_boxes[0] if len(message_boxes) == 1 else None
 
 
 def _history_area(window):

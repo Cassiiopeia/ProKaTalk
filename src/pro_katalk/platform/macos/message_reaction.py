@@ -11,7 +11,15 @@ import HIServices
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import MessageLine
 from pro_katalk.platform.macos import screen_elements
-from pro_katalk.platform.macos.accessibility import children_of, find_child, press, read_attribute, wait_until, write_attribute
+from pro_katalk.platform.macos.accessibility import (
+    children_of,
+    find_child,
+    frame_of,
+    press,
+    read_attribute,
+    wait_until,
+    write_attribute,
+)
 
 MENU_WAIT_SECONDS = 5.0
 PICKER_WAIT_SECONDS = 5.0
@@ -39,15 +47,6 @@ def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac a
     return ProKaTalkError(code, f"{summary}; no reaction was changed", [next_step])
 
 
-def _frame(element) -> tuple[float, float, float, float] | None:
-    position, size = read_attribute(element, "AXPosition"), read_attribute(element, "AXSize")
-    if position is None or size is None:
-        return None
-    point = HIServices.AXValueGetValue(position, HIServices.kAXValueCGPointType, None)[1]
-    extent = HIServices.AXValueGetValue(size, HIServices.kAXValueCGSizeType, None)[1]
-    return point.x, point.y, extent.width, extent.height
-
-
 def _text_rows(history_area) -> list[tuple]:
     """(cell, text, clock label or "", is own side) of every row that shows message text, top to bottom"""
     table = find_child(history_area, "AXTable") if history_area else None
@@ -59,7 +58,7 @@ def _text_rows(history_area) -> list[tuple]:
                 continue
             labels = (str(read_attribute(label, "AXValue") or "") for label in children_of(cell, "AXStaticText"))
             clock = next((label for label in labels if CLOCK_PATTERN.search(label)), "")
-            cell_frame, text_frame = _frame(cell), _frame(text_area)
+            cell_frame, text_frame = frame_of(cell), frame_of(text_area)
             if cell_frame is None or text_frame is None:
                 continue
             is_own = text_frame[0] - cell_frame[0] > cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
@@ -171,14 +170,14 @@ class MacosReactionPicker:
     def _visible_buttons(self) -> dict[tuple, object]:
         """(set name, y, x) inside the list > button"""
         content = children_of(self._scroll_area())[0]
-        origin = _frame(content)
+        origin = frame_of(content)
         found = {}
         for set_list in children_of(content, "AXList"):
             set_name = str(read_attribute(set_list, "AXDescription") or "")
             if set_name in screen_elements.RECENT_REACTION_SET_LABELS:
                 continue
             for button in _buttons_under(set_list):
-                frame = _frame(button)
+                frame = frame_of(button)
                 if not set_name or frame is None or origin is None:
                     raise self._changed()
                 found[(set_name, round(frame[1] - origin[1]), round(frame[0] - origin[0]))] = button
@@ -194,7 +193,7 @@ class MacosReactionPicker:
         seen: dict[tuple, tuple[str, float]] = {}
         position = 0.0
         for _step in range(PICKER_SCROLL_STEP_LIMIT):
-            content, view = _frame(children_of(self._scroll_area())[0]), _frame(self._scroll_area())
+            content, view = frame_of(children_of(self._scroll_area())[0]), frame_of(self._scroll_area())
             if content is None or view is None:
                 raise self._changed()
             hidden_height = max(content[3] - view[3], 1)
@@ -204,7 +203,7 @@ class MacosReactionPicker:
                 seen[place] = (str(read_attribute(button, "AXDescription") or ""), value)
             if value >= 1.0:
                 # Rows that loaded at the end make the list longer: go on until it stops growing
-                grown = _frame(children_of(self._scroll_area())[0])
+                grown = frame_of(children_of(self._scroll_area())[0])
                 if grown is None or grown[3] <= content[3]:
                     break
             position += max(view[3] - PICKER_SCROLL_OVERLAP, 1)

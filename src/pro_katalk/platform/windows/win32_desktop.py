@@ -99,6 +99,10 @@ class Win32Desktop:
     def window_title(self, window_handle: int) -> str:
         return win32gui.GetWindowText(window_handle)
 
+    def window_size(self, window_handle: int) -> tuple[int, int]:
+        left, top, right, bottom = win32gui.GetWindowRect(window_handle)
+        return right - left, bottom - top
+
     def foreground_window(self) -> int:
         return win32gui.GetForegroundWindow()
 

@@ -33,8 +33,8 @@ def count_photos(text: str) -> int:
     return int(match.group(1) or 1) if match else 0
 
 
-def count_drawer_items(text: str) -> int:
-    """Items the message adds to the drawer's photo tab, which also holds videos"""
+def count_media_files(text: str) -> int:
+    """Photos and videos of one message, which is one item in the drawer's photo tab however many it holds"""
     return 1 if text.strip() == "동영상" else count_photos(text)
 
 

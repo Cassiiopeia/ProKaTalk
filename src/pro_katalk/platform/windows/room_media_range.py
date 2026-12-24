@@ -106,12 +106,15 @@ class _Drawer:
             raise _StoppedByUser
 
     def capture(self) -> Image.Image:
-        """The item area only: the list of other rooms, the tabs and the download bar stay out"""
+        """The item area only: the list of other rooms, the tabs, the download bar and the scroll bar stay out.
+
+        A scroll bar in the picture would join the rows beside it into one tall thumbnail.
+        """
         width, height = self.desktop.window_size(self.handle)
         box = (
             round(screen_elements.DRAWER_CONTENT_LEFT * self.scale),
             round(screen_elements.DRAWER_ITEMS_TOP * self.scale),
-            width,
+            width - round(screen_elements.DRAWER_SCROLL_BAR_WIDTH * self.scale),
             height - round(screen_elements.DRAWER_BOTTOM_BAR_HEIGHT * self.scale),
         )
         self.stops += 1
@@ -216,19 +219,16 @@ def download_range_items(
     drawer = _Drawer(desktop, drawer_handle)
     remaining = {newer_count + offset for offset in offsets}
     files: list[Path] = []
-    content_left = round(screen_elements.DRAWER_CONTENT_LEFT * drawer.scale)
     items_top = round(screen_elements.DRAWER_ITEMS_TOP * drawer.scale)
+    circle_x, circle_y = (round(value * drawer.scale) for value in screen_elements.DRAWER_CHECK_CIRCLE_OFFSET)
 
     def download_visible(visible: dict[int, tuple]) -> None:
-        points = [
-            ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + items_top) for index, box in visible.items() if index in remaining
-        ]
+        points = [(box[0] + circle_x, box[1] + circle_y + items_top) for index, box in visible.items() if index in remaining]
         if not points:
             return
         drawer.check_person()
         files.extend(room_drawer.download_items(desktop, drawer.handle, points, received_folder))
-        for x, y in points:
-            desktop.post_click(drawer.handle, content_left + x, y)
+        room_drawer.clear_selection(desktop, drawer.handle)
         remaining.difference_update(visible)
 
     first = min(remaining)

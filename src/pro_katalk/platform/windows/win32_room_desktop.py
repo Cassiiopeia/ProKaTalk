@@ -63,10 +63,6 @@ class Win32RoomDesktop(Win32Desktop):
     def scale(self, window_handle: int) -> float:
         return ctypes.windll.user32.GetDpiForWindow(window_handle) / BASE_DPI
 
-    def window_size(self, window_handle: int) -> tuple[int, int]:
-        left, top, right, bottom = win32gui.GetWindowRect(window_handle)
-        return right - left, bottom - top
-
     def control_box(self, window_handle: int, control_handle: int) -> tuple[int, int, int, int]:
         """The control's rectangle inside its top-level window."""
         window_left, window_top = win32gui.GetWindowRect(window_handle)[:2]
@@ -91,7 +87,7 @@ class Win32RoomDesktop(Win32Desktop):
             source.DeleteDC()
             win32gui.ReleaseDC(window_handle, window_context)
 
-    def post_click(self, window_handle: int, x: int, y: int) -> None:
+    def post_click(self, window_handle: int, x: int, y: int, hold_seconds: float = INPUT_SETTLE_SECONDS) -> None:
         """Click a point of the window without moving the user's mouse."""
         window_left, window_top = win32gui.GetWindowRect(window_handle)[:2]
         screen_x, screen_y = window_left + x, window_top + y
@@ -114,7 +110,7 @@ class Win32RoomDesktop(Win32Desktop):
         position = (client_y << 16) | (client_x & 0xFFFF)
         win32gui.PostMessage(target, win32con.WM_MOUSEMOVE, 0, position)
         win32gui.PostMessage(target, win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, position)
-        time.sleep(INPUT_SETTLE_SECONDS)
+        time.sleep(hold_seconds)
         win32gui.PostMessage(target, win32con.WM_LBUTTONUP, 0, position)
 
     def click_control(self, window_handle: int, control_handle: int) -> None:

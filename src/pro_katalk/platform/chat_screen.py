@@ -89,6 +89,10 @@ class OpenedChat(Protocol):
         """Text rows of this window once it stopped loading, top to bottom; macOS only"""
         ...
 
+    def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
+        """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
+        ...
+
     def open_reaction_picker(
         self, history: list[MessageLine], target_index: int, is_room_unproven: bool
     ) -> AbstractContextManager[ReactionPicker]:

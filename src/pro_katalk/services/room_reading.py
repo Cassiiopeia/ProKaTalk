@@ -22,8 +22,18 @@ MODEL_NOTICE = "Reading this sends the content to the AI model; opening a room a
 
 def _resolve_title(room_name: str) -> str:
     """A registered alias stands for its exact title; anything else is taken as the exact title."""
-    alias = load_send_preferences().find_room_alias(room_name)
+    preferences = load_send_preferences()
+    alias = preferences.find_room_alias(room_name)
     title = alias.title if alias else room_name
+    if alias and alias.is_self_chat:
+        # A --me alias stores no title; the window is found by the configured name of the own chat
+        title = preferences.self_chat_name
+        if not title:
+            raise ProKaTalkError(
+                "self_chat_name_missing",
+                "This name stands for your own chat, and its title is not set",
+                ['Ask the user for the title of their own chat window, then run: pro-katalk config self-chat "<title>"'],
+            )
     # Checked here so open, view, read, media and export cannot skip it
     if load_chat_preferences().is_room_excluded(title):
         raise ProKaTalkError(

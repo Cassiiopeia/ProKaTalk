@@ -1,7 +1,9 @@
 """What cannot be undone: the right room only, never twice, never unasked, no password in output."""
 
 import json
+import re
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -122,3 +124,17 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
         main(arguments)
     printed = capsys.readouterr()
     assert "made-up-secret" not in printed.out + printed.err
+
+
+def test_no_file_of_another_tool_is_used():
+    """macOS and Windows: home folder paths lead to ProKaTalk or KakaoTalk only"""
+    source_folder = Path(message_sending.__file__).resolve().parents[1]
+    allowed_start = re.compile(r"DEFAULT_HOME_FOLDER_NAME|\"(Library/Containers|AppData/)")
+    foreign = [
+        f"{path.name}: {line.strip()}"
+        for path in source_folder.rglob("*.py")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "kakaocli" in line.lower()
+        or any(not allowed_start.match(rest) for rest in re.findall(r"Path\.home\(\) / (.*)", line))
+    ]
+    assert foreign == []

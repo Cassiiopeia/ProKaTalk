@@ -28,7 +28,7 @@ def _feature(key: str, summary: str, summary_korean: str, command: str, macos_st
 FEATURES: tuple[Feature, ...] = (
     _feature("init", "Create ~/.pro-katalk, then check this computer", "`~/.pro-katalk` 만들고 이 컴퓨터 점검", "init", STATUS_WORKS, STATUS_WORKS),
     _feature("doctor", "Check what is missing on this computer", "이 컴퓨터에 없는 것 점검", "doctor", STATUS_WORKS, STATUS_WORKS),
-    _feature("features", "List every feature and how far each OS has got", "있는 기능과 OS별 진행 상태", "features", STATUS_WORKS, STATUS_WORKS),
+    _feature("features", "List every feature and where it runs", "기능 목록과 OS별 지원", "features", STATUS_WORKS, STATUS_WORKS),
     _feature("account_recovery", "Find and save the Kakao user id so chats can be read without login", "로그인 없이 읽도록 카카오 사용자 ID 찾아 저장", "recover-account", STATUS_WORKS, STATUS_PLANNED),
     _feature("read_messages", "Read a chat's messages, older ones included", "채팅방 메시지 읽기 (과거 메시지 포함)", "read", STATUS_WORKS, STATUS_WORKS),
     _feature("read_chats", "List chats, search, open chats", "채팅방 목록, 검색, 오픈채팅", "chats", STATUS_WORKS, STATUS_PLANNED),

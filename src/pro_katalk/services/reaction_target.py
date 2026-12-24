@@ -12,6 +12,7 @@ from pro_katalk.services.chat_selection import pick_room
 from pro_katalk.services.room_identity import load_room_directory
 from pro_katalk.services.shared_title_proof import HISTORY_LIMIT, load_text_history
 
+
 @dataclass(frozen=True)
 class ReactionTarget:
     chat_id: int

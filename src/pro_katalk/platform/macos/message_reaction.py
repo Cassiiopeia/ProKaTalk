@@ -9,10 +9,14 @@ from datetime import date, datetime
 import HIServices
 
 from pro_katalk.core.errors import ProKaTalkError
-# The same strength of proof for a window named by --title as for two chats of one title
-from pro_katalk.platform.chat_screen import MINIMUM_PROOF_ROWS as TITLE_MINIMUM_ROWS
-from pro_katalk.platform.chat_screen import MINIMUM_PROOF_TEXTS as TITLE_MINIMUM_TEXTS
-from pro_katalk.platform.chat_screen import CLOCK_PATTERN, MessageLine, ShownMessage, is_same_clock
+from pro_katalk.platform.chat_screen import (
+    CLOCK_PATTERN,
+    MINIMUM_PROOF_ROWS,
+    MINIMUM_PROOF_TEXTS,
+    MessageLine,
+    ShownMessage,
+    is_same_clock,
+)
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -279,16 +283,16 @@ def _close_menu_and_picker(window, cell, opener: threading.Thread, quiet_seconds
 
 @contextmanager
 def open_reaction_picker(window, history_area, history: list[MessageLine], target_index: int, is_room_unproven: bool):
-    minimum_rows = TITLE_MINIMUM_ROWS if is_room_unproven else 0
-    checked_texts = {line.text for line in history[-max(TITLE_MINIMUM_ROWS, len(history) - target_index) :]}
+    minimum_rows = MINIMUM_PROOF_ROWS if is_room_unproven else 0
+    checked_texts = {line.text for line in history[-max(MINIMUM_PROOF_ROWS, len(history) - target_index) :]}
     cell = None
-    if not is_room_unproven or len(checked_texts) >= TITLE_MINIMUM_TEXTS:
+    if not is_room_unproven or len(checked_texts) >= MINIMUM_PROOF_TEXTS:
         cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), MENU_WAIT_SECONDS)
     if cell is None and is_room_unproven:
         raise _refused(
             "title_proof_too_weak",
-            f"The window named by --title is not proven to be this chat: it takes {TITLE_MINIMUM_ROWS} matching "
-            f"text rows with {TITLE_MINIMUM_TEXTS} different texts",
+            f"The window named by --title is not proven to be this chat: it takes {MINIMUM_PROOF_ROWS} matching "
+            f"text rows with {MINIMUM_PROOF_TEXTS} different texts",
             "Ask the user to add this reaction in KakaoTalk",
         )
     if cell is None:

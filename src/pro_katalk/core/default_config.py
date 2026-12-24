@@ -23,6 +23,8 @@ DEFAULT_CONFIG: dict = {
         # Chats where the agent may add the default reaction without asking (config auto-reaction on|off <chat>)
         "auto_chat_ids": [],
     },
+    # Who is speaking and how: values by field name (style show lists them); empty means built-in
+    "speaking_styles": {"default": {}, "people": {}, "rooms": {}},
     "send": {
         # Ask the user before every send. Off only when the user asks (config confirmation off); the window check always runs
         "requires_confirmation": True,

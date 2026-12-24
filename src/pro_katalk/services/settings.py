@@ -6,22 +6,22 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
-from pro_katalk.core.reaction_catalog import build_keys, find_matches
 from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import resolve_chat_id
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
-from pro_katalk.services.reaction_preferences import load_cached_catalog, load_reaction_preferences
+from pro_katalk.services.reaction_preferences import check_reaction_setting, load_reaction_preferences
 from pro_katalk.services.safety_loosening import check_loosening
+from pro_katalk.services.speaking_styles import load_speaking_styles, resolve_chat_style
 
 
 def _read_valid_config() -> dict:
     """A broken file stops here instead of being rewritten."""
     load_send_preferences()
     load_chat_preferences()
-    load_reaction_preferences()
+    load_speaking_styles()
     return read_config()
 
 
@@ -54,6 +54,7 @@ def show_settings() -> CommandResult:
             "excluded_room_titles": list(chat_preferences.excluded_room_titles),
             "default_reaction": reaction_preferences.default_reaction,
             "auto_reaction_chat_ids": sorted(reaction_preferences.auto_chat_ids),
+            "speaking_styles": read_config().get("speaking_styles", {}),
         },
     )
 
@@ -162,22 +163,8 @@ def include_chat(chat_text: str, confirm_token: str | None) -> CommandResult:
 
 
 def set_default_reaction(query: str) -> CommandResult:
-    """Checked against the saved list when there is one, else when it is first used"""
     config = _read_valid_config()
-    cleaned = query.strip()
-    if not cleaned:
-        raise ProKaTalkError("setting_invalid", "A reaction cannot be empty", ["pro-katalk react --list"])
-    entries = load_cached_catalog()
-    if entries:
-        matches, keys = find_matches(entries, cleaned), build_keys(entries)
-        if len(matches) != 1:
-            raise ProKaTalkError(
-                "reaction_name_ambiguous" if matches else "reaction_not_available",
-                "Not exactly one usable reaction has this name; nothing was changed",
-                ["pro-katalk react --list"],
-                data={"candidates": [keys[index] for index in matches]},
-            )
-        cleaned = keys[matches[0]]
+    cleaned = check_reaction_setting(query)
     config.setdefault("react", {})["default_reaction"] = cleaned
     write_config(config)
     return _saved("The default reaction was saved", {"default_reaction": cleaned})
@@ -186,7 +173,8 @@ def set_default_reaction(query: str) -> CommandResult:
 def set_auto_reaction(is_on: bool, chat_selector: str, confirm_token: str | None) -> CommandResult:
     """On lets the agent react in that chat without asking, so it takes the user's yes; off applies at once"""
     config = _read_valid_config()
-    chat_id = resolve_chat_id(chat_selector, open_database())
+    database = open_database()
+    chat_id = resolve_chat_id(chat_selector, database)
     chat_ids = set(load_reaction_preferences().auto_chat_ids)
     if is_on and chat_id not in chat_ids:
         refusal = check_loosening({"setting": "react.auto_chat_ids", "reacts_without_asking": chat_id}, confirm_token)
@@ -195,8 +183,12 @@ def set_auto_reaction(is_on: bool, chat_selector: str, confirm_token: str | None
     chat_ids = chat_ids | {chat_id} if is_on else chat_ids - {chat_id}
     config.setdefault("react", {})["auto_chat_ids"] = sorted(chat_ids)
     write_config(config)
-    state_text = "on" if is_on else "off"
-    return _saved(f"Automatic reaction is {state_text} for this chat", {"chat_id": chat_id, "is_auto_reaction_on": is_on})
+    is_held_back = is_on and resolve_chat_style(database, chat_id, load_speaking_styles()).is_me
+    state_text = f"{'on' if is_on else 'off'} for this chat"
+    if is_held_back:
+        state_text = "saved, but stays off while this room is in Me mode"
+    data = {"chat_id": chat_id, "is_auto_reaction_on": is_on and not is_held_back}
+    return _saved(f"Automatic reaction is {state_text}", data)
 
 
 def set_chat_alias(name: str, chat_id_text: str) -> CommandResult:
@@ -221,7 +213,7 @@ def reset_settings(confirm_token: str | None) -> CommandResult:
     """Works on a broken file too, without parsing the settings it replaces."""
     change = {
         "setting": "all",
-        "to": "defaults: excluded chats become readable, aliases and the own chat title are forgotten",
+        "to": "defaults: excluded chats become readable, aliases, speaking styles and the own chat title are forgotten",
     }
     refusal = check_loosening(change, confirm_token)
     if refusal is not None:

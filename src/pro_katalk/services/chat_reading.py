@@ -71,14 +71,19 @@ def exclusion_condition(column_name: str) -> tuple[str, list[int]]:
     return f"{column_name} NOT IN ({', '.join('?' * len(excluded_chat_ids))})", excluded_chat_ids
 
 
+def read_member_ids(member_ids_plist: bytes | None) -> list[int]:
+    """NTChatRoom.displayMemberIds; empty when there is none or it cannot be read"""
+    if not member_ids_plist:
+        return []
+    try:
+        return [member_id for member_id in plistlib.loads(member_ids_plist) if isinstance(member_id, int)]
+    except (plistlib.InvalidFileException, ValueError, TypeError):
+        return []
+
+
 def _member_names_label(database: ChatDatabase, member_ids_plist: bytes | None) -> str | None:
     """Names of the shown members of an untitled group, as the app lists them (own name left out)"""
-    if not member_ids_plist:
-        return None
-    try:
-        member_ids = [member_id for member_id in plistlib.loads(member_ids_plist) if isinstance(member_id, int)]
-    except (plistlib.InvalidFileException, ValueError, TypeError):
-        return None
+    member_ids = read_member_ids(member_ids_plist)
     names = []
     for member_id in member_ids:
         if member_id == database.own_user_id:

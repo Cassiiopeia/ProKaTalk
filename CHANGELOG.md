@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.27.1  
-**Last updated:** 2026-12-24T05:42:58Z  
+**Current version:** 0.27.2  
+**Last updated:** 2026-12-24T06:07:26Z  
+
+---
+
+## [0.27.2] - 2026-12-24
+
+**PR:** #258  
+
+**Bug fixes**
+- Sending several photos for the first time no longer gets blocked by the photo bundle notice (Windows)
+- When ProKaTalk cannot tell whether something was sent, it no longer says it was not sent; it asks you to check
+- Saving photos for a date range now saves every photo in a bundle, and tells you when some are missing
 
 ---
 

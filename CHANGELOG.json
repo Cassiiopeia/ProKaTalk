@@ -1,14 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T05:42:58Z",
-    "currentVersion": "0.27.1",
+    "lastUpdated": "2026-12-24T06:07:26Z",
+    "currentVersion": "0.27.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 49
+    "totalReleases": 50
   },
   "releases": [
+    {
+      "version": "0.27.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 258,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Sending several photos for the first time no longer gets blocked by the photo bundle notice (Windows)\n  * When ProKaTalk cannot tell whether something was sent, it no longer says it was not sent; it asks you to check\n  * Saving photos for a date range now saves every photo in a bundle, and tells you when some are missing",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Sending several photos for the first time no longer gets blocked by the photo bundle notice (Windows)",
+            "When ProKaTalk cannot tell whether something was sent, it no longer says it was not sent; it asks you to check",
+            "Saving photos for a date range now saves every photo in a bundle, and tells you when some are missing"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.27.1",
       "project_type": "python",

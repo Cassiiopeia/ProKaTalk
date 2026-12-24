@@ -1,7 +1,20 @@
 # Changelog
 
-**Current version:** 0.28.1  
-**Last updated:** 2026-12-24T11:16:24Z  
+**Current version:** 0.29.0  
+**Last updated:** 2026-12-24T16:08:23Z  
+
+---
+
+## [0.29.0] - 2026-12-24
+
+**PR:** #276  
+
+**New features**
+- Send to a room by its id: `send --chat-id <id>` (macOS), with the same confirmation as before.
+- A sent text is now proved in the local database: the answer carries `is_delivered`, `log_id` and `sent_at` (macOS).
+
+**Other**
+- ruff 0.17.8 for development.
 
 ---
 

@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.25.2  
-**Last updated:** 2026-12-24T01:27:12Z  
+**Current version:** 0.26.0  
+**Last updated:** 2026-12-24T05:06:16Z  
+
+---
+
+## [0.26.0] - 2026-12-24
+
+**PR:** #250  
+
+**New features**
+- Add a reaction to a message on macOS, with a smiling memo note as the default that you can change
+- Find a reaction by its name or set, in your own words
+- Let a room get the default reaction without asking each time (off until you turn it on)
+- A reaction you already placed stays: nothing is pressed when it is there or when that cannot be told
 
 ---
 

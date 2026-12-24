@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.core.history_export_parsing import ExportedMessage, count_drawer_items, parse_history_export
+from pro_katalk.core.history_export_parsing import ExportedMessage, count_media_files, parse_history_export
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.pro_katalk_paths import resolve_temporary_folder
 from pro_katalk.platform.platform_selection import select_room_archive_provider
@@ -108,7 +108,13 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
             labels = [f"{message.date[5:]} {message.time}" for message in wanted]
             found = archive.capture_media_range(title, newer_count, labels, sheet_path)
     items = [
-        {"number": offset + 1, "date": wanted[offset].date, "time": wanted[offset].time, "sender": wanted[offset].sender}
+        {
+            "number": offset + 1,
+            "date": wanted[offset].date,
+            "time": wanted[offset].time,
+            "sender": wanted[offset].sender,
+            "file_count": count_media_files(wanted[offset].text),
+        }
         for offset in (found.offsets if wanted else [])
     ]
     data = {
@@ -178,9 +184,25 @@ def save_media_range(
             )
         downloaded = archive.save_media_range(title, newer_count, [number - 1 for number in chosen])
     saved_paths = _move_downloads(downloaded.files, folder)
-    data = {"chat": title, "files": saved_paths, "requested": len(chosen), "seconds": round(time.monotonic() - started, 1)}
+    expected_files = sum(count_media_files(wanted[number - 1].text) for number in chosen)
+    data = {
+        "chat": title,
+        "files": saved_paths,
+        "requested": len(chosen),
+        "expected_files": expected_files,
+        "seconds": round(time.monotonic() - started, 1),
+    }
     if downloaded.is_stopped:
         return _stopped_result(f"{len(saved_paths)} file(s) downloaded before that", data)
+    if len(saved_paths) < expected_files:
+        return CommandResult(
+            is_ok=False,
+            code="media_incomplete",
+            summary=f"{len(saved_paths)} of {expected_files} file(s) were downloaded",
+            data=data,
+            next_steps=["Some may have expired or still be on the way: look at the files, then run it again for the rest"],
+            hints=[DATA_WARNING],
+        )
     return CommandResult(
         is_ok=True,
         code="media_saved",
@@ -208,13 +230,12 @@ def _select_drawer_items(
     """Newest first: how many items are newer than the range, and one entry per item inside it"""
     newer_count, wanted = 0, []
     for message in reversed(messages):
-        item_count = count_drawer_items(message.text)
-        if not item_count:
+        if not count_media_files(message.text):
             continue
         if until is not None and datetime.fromisoformat(f"{message.date}T{message.time or '00:00'}") >= until:
-            newer_count += item_count
+            newer_count += 1
         elif _is_between(message, since, until):
-            wanted += [message] * item_count
+            wanted.append(message)
     return newer_count, wanted
 
 

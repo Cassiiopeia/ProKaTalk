@@ -6,6 +6,8 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+from PIL import Image
+
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS
 from pro_katalk.platform.windows import screen_elements
@@ -15,6 +17,9 @@ DRAWER_WAIT_SECONDS = 10.0
 DOWNLOAD_WAIT_SECONDS = 180.0
 SETTLE_SECONDS = 1.5
 POLL_SECONDS = 0.2
+# Clicks without a pause between them leave only the last item selected
+SELECTION_PAUSE_SECONDS = 0.2
+SELECTION_ATTEMPTS = 3
 WHEEL_NOTCHES_PER_PAGE = 3
 CSIDL_DOCUMENTS = 5
 
@@ -75,10 +80,57 @@ def _list_files(folder: Path) -> set[str]:
 
 def download_item(desktop, drawer: int, x: int, y: int, received_folder: Path) -> list[Path]:
     """x and y are a point of the drawer picture. Returns the files the app wrote for it."""
-    return download_items(desktop, drawer, [(x, y)], received_folder)
+    return _download(desktop, drawer, [(x, y)], received_folder, _click_items)
+
+
+def _click_items(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
+    content_left = round(screen_elements.DRAWER_CONTENT_LEFT * desktop.scale(drawer))
+    for x, y in points:
+        # The check circle is there only until the app notices that the real mouse is elsewhere, so the click is not held
+        desktop.post_click(drawer, content_left + x, y, hold_seconds=0)
+        time.sleep(SELECTION_PAUSE_SECONDS)
+
+
+def _has_check_mark(picture: Image.Image, x: int, y: int, radius: int) -> bool:
+    circle = picture.crop((x - radius, y - radius, x + radius, y + radius))
+    yellow_count = sum(
+        count
+        for count, (red, green, blue) in circle.getcolors(circle.width * circle.height)
+        if red > 230 and green > 200 and blue < 60
+    )
+    return yellow_count > circle.width * circle.height * 0.3
+
+
+def _tick_items(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
+    """points are check circles. A click is lost now and then, so the picture decides which ones to click again"""
+    scale = desktop.scale(drawer)
+    content_left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
+    radius = round(screen_elements.DRAWER_CHECK_CIRCLE_RADIUS * scale)
+    unticked = points
+    for _ in range(SELECTION_ATTEMPTS):
+        _click_items(desktop, drawer, unticked)
+        time.sleep(SELECTION_PAUSE_SECONDS)
+        picture = desktop.capture_window(drawer).convert("RGB")
+        unticked = [(x, y) for x, y in points if not _has_check_mark(picture, content_left + x, y, radius)]
+        if not unticked:
+            return
+    raise ProKaTalkError("media_not_saved", "The items could not be selected in the drawer", ["Run the command again"])
+
+
+def clear_selection(desktop, drawer: int) -> None:
+    scale = desktop.scale(drawer)
+    offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_CLEAR_SELECTION_OFFSET)
+    content_left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
+    desktop.post_click(drawer, content_left + offset_x, desktop.window_size(drawer)[1] - offset_y)
+    time.sleep(SELECTION_PAUSE_SECONDS)
 
 
 def download_items(desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path) -> list[Path]:
+    """points: the check circles of the wanted items"""
+    return _download(desktop, drawer, points, received_folder, _tick_items)
+
+
+def _download(desktop, drawer: int, points: list[tuple[int, int]], received_folder: Path, select) -> list[Path]:
     """Select the item at every point, then one press of the download button"""
     scale = desktop.scale(drawer)
     width, height = desktop.window_size(drawer)
@@ -89,8 +141,7 @@ def download_items(desktop, drawer: int, points: list[tuple[int, int]], received
         raise ProKaTalkError("media_point_outside", "That point is not on an item", ["Take x and y from the media picture"])
     windows_before = set(desktop.list_kakaotalk_windows())
     files_before = _list_files(received_folder)
-    for x, y in points:
-        desktop.post_click(drawer, content_left + x, y)
+    select(desktop, drawer, points)
     time.sleep(SETTLE_SECONDS)
     offset_x, offset_y = (round(value * scale) for value in screen_elements.DRAWER_DOWNLOAD_OFFSET)
     desktop.post_click(drawer, width - offset_x, height - offset_y)

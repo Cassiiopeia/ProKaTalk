@@ -16,6 +16,9 @@ LIST_CONTROL_CLASS_NAME = "EVA_VH_ListControl_Dblclk"
 # Height of one search result, at 100% scale
 SEARCH_RESULT_HEIGHT = 72
 # The file send window after files are dropped on a chat: the chat window class, no title (its words are drawn), no message box
+# The one-time notice "send photos as one bundle" that comes up after the send window of two or more photos, before
+# anything is sent. Its words are drawn, so only its size (100% scale) tells it apart. Enter is its OK, with bundling on
+PHOTO_BUNDLE_NOTICE_SIZE = (262, 220)
 # The chat room drawer (photos, videos, files)
 DRAWER_WINDOW_TITLE = "채팅방 서랍"
 # Left of this is the drawer's list of other rooms, which is never captured
@@ -24,6 +27,14 @@ DRAWER_PHOTOS_TAB_POINT = (320, 196)
 # Items are only clicked between the tabs and the download bar
 DRAWER_ITEMS_TOP = 224
 DRAWER_BOTTOM_BAR_HEIGHT = 60
+# The check circle in a thumbnail's top left corner, from that corner. Only a click there adds to the selection:
+# a click elsewhere on the thumbnail selects it alone
+DRAWER_CHECK_CIRCLE_OFFSET = (15, 15)
+DRAWER_CHECK_CIRCLE_RADIUS = 9
+# The x that clears the selection, from the left of the items and the bottom of the drawer
+DRAWER_CLEAR_SELECTION_OFFSET = (28, 31)
+# Scroll bar and window edge on the right, beside the items
+DRAWER_SCROLL_BAR_WIDTH = 16
 # Download button, measured from the drawer's bottom right corner
 DRAWER_DOWNLOAD_OFFSET = (40, 30)
 # Windows save dialog: class and control ids

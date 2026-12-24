@@ -10,6 +10,8 @@ SEND_WAIT_SECONDS = 5.0
 FILE_DIALOG_WAIT_SECONDS = 5.0
 # A large file keeps uploading after the dialog closes; only the dialog is waited for
 FILE_DIALOG_CLOSE_WAIT_SECONDS = 15.0
+# KakaoTalk may answer the send window with one more window (a notice) before it sends anything
+FOLLOW_UP_WAIT_SECONDS = 1.0
 POLL_SECONDS = 0.1
 
 
@@ -108,7 +110,15 @@ class WindowsOpenedChat:
         windows_before = set(self._desktop.list_kakaotalk_windows())
         self._desktop.drop_files(self._window_handle, file_paths)
         if not _is_true_within(lambda: self._find_file_dialog(windows_before) is not None, FILE_DIALOG_WAIT_SECONDS):
-            failure = _nothing_sent("file_dialog_not_found", "KakaoTalk showed no send dialog for the files")
+            # With the app's "confirm before sending files" setting off, the files are already in the chat
+            failure = ProKaTalkError(
+                "send_not_confirmed",
+                "KakaoTalk showed no send window, so the files may already be sent",
+                [
+                    "Look at the chat with read or view before sending again, or the files may go twice",
+                    "To get a sure answer, the user turns on KakaoTalk settings > Chats > confirm before sending files",
+                ],
+            )
             failure.data = self._describe_after_drop(windows_before)
             self._clear_after_failed_drop(windows_before)
             raise failure
@@ -118,8 +128,28 @@ class WindowsOpenedChat:
             self._desktop.close_window(dialog_handle)
             raise _nothing_sent("unexpected_file_dialog", "The file dialog is not in front")
         self._desktop.press_enter()
-        if not _is_true_within(lambda: self._find_file_dialog(windows_before) is None, FILE_DIALOG_CLOSE_WAIT_SECONDS):
+        # This very window: a notice may take its place within a few milliseconds
+        has_closed = lambda: dialog_handle not in self._desktop.list_kakaotalk_windows()  # noqa: E731
+        if not _is_true_within(has_closed, FILE_DIALOG_CLOSE_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
+        self._answer_follow_up(windows_before | {dialog_handle})
+
+    def _answer_follow_up(self, known_windows: set[int]) -> None:
+        """The photo bundle notice gets its OK; any other window is left alone and never reported as sent."""
+        if not _is_true_within(lambda: self._find_file_dialog(known_windows) is not None, FOLLOW_UP_WAIT_SECONDS):
+            return
+        notice_handle = self._find_file_dialog(known_windows)
+        if notice_handle is None:
+            return
+        if self._desktop.window_size(notice_handle) == screen_elements.PHOTO_BUNDLE_NOTICE_SIZE:
+            if _is_true_within(lambda: self._desktop.foreground_window() == notice_handle, FOCUS_WAIT_SECONDS):
+                self._desktop.press_enter()
+        if not _is_true_within(lambda: self._find_file_dialog(known_windows) is None, FOCUS_WAIT_SECONDS):
+            raise ProKaTalkError(
+                "send_not_confirmed",
+                "KakaoTalk shows a window over the chat, so the files are probably not sent",
+                ["Ask the user to answer the window in KakaoTalk, then look at the chat before sending again"],
+            )
 
     def _describe_after_drop(self, windows_before: set[int]) -> dict:
         """What the drop changed, to name an unknown dialog. Chat windows are left out."""

@@ -6,7 +6,7 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS
@@ -102,18 +102,53 @@ def _has_check_mark(picture: Image.Image, x: int, y: int, radius: int) -> bool:
     return yellow_count > circle.width * circle.height * 0.3
 
 
+def measure_shift(before: Image.Image, after: Image.Image, limit: int) -> int:
+    """How many pixels, below limit, the content moved up between the two pictures.
+
+    A limit under one row keeps rows of identical thumbnails from matching one row off.
+    """
+    old, new = before.convert("L"), after.convert("L")
+    width, height = old.size
+
+    def mismatch(shift: int) -> float:
+        overlap = ImageChops.difference(old.crop((0, shift, width, height)), new.crop((0, 0, width, height - shift)))
+        return ImageStat.Stat(overlap).mean[0]
+
+    return min(range(min(limit, height // 2)), key=mismatch)
+
+
+def _capture_items(desktop, drawer: int) -> Image.Image:
+    """The drawer between its tabs and the download bar"""
+    scale = desktop.scale(drawer)
+    width, height = desktop.window_size(drawer)
+    top = round(screen_elements.DRAWER_ITEMS_TOP * scale)
+    bottom = height - round(screen_elements.DRAWER_BOTTOM_BAR_HEIGHT * scale)
+    left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
+    right = width - round(screen_elements.DRAWER_SCROLL_BAR_WIDTH * scale)
+    return desktop.capture_window(drawer).convert("RGB").crop((left, top, right, bottom))
+
+
 def _tick_items(desktop, drawer: int, points: list[tuple[int, int]]) -> None:
-    """points are check circles. A click is lost now and then, so the picture decides which ones to click again"""
+    """points: check circles as the list is now; the picture decides which clicks were lost.
+    A click on an item under the first tick's bar only scrolls it into view, so the move is measured every time."""
     scale = desktop.scale(drawer)
     content_left = round(screen_elements.DRAWER_CONTENT_LEFT * scale)
     radius = round(screen_elements.DRAWER_CHECK_CIRCLE_RADIUS * scale)
-    unticked = points
-    for _ in range(SELECTION_ATTEMPTS):
-        _click_items(desktop, drawer, unticked)
-        time.sleep(SELECTION_PAUSE_SECONDS)
+    # The list moves by no more than the bar's height, which is under one row of thumbnails
+    limit = round(screen_elements.DRAWER_BOTTOM_BAR_HEIGHT * scale) + radius
+    before = _capture_items(desktop, drawer)
+
+    def locate_unticked(wanted: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Those without a check mark, at the height where the list has them now"""
+        moved = measure_shift(before, _capture_items(desktop, drawer), limit)
         picture = desktop.capture_window(drawer).convert("RGB")
-        unticked = [(x, y) for x, y in points if not _has_check_mark(picture, content_left + x, y, radius)]
-        if not unticked:
+        return [(x, y - moved) for x, y in wanted if not _has_check_mark(picture, content_left + x, y - moved, radius)]
+
+    for _ in range(SELECTION_ATTEMPTS):
+        for point in points:
+            _click_items(desktop, drawer, locate_unticked([point]))
+        time.sleep(SELECTION_PAUSE_SECONDS)
+        if not locate_unticked(points):
             return
     raise ProKaTalkError("media_not_saved", "The items could not be selected in the drawer", ["Run the command again"])
 

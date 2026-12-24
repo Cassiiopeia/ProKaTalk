@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from pro_katalk.core.errors import ProKaTalkError
+
 MEDIA_TAB_PHOTOS = "photos"
 MEDIA_TAB_FILES = "files"
 
@@ -20,6 +22,7 @@ class MediaRange:
 class MediaDownload:
     files: list[Path]
     is_stopped: bool = False
+    failure: ProKaTalkError | None = None  # why the walk broke off; files still holds what had arrived
 
 
 class RoomArchive(Protocol):

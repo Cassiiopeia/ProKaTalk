@@ -199,6 +199,15 @@ def save_media_range(
         "expected_files": expected_files,
         "seconds": round(time.monotonic() - started, 1),
     }
+    if downloaded.failure:
+        return CommandResult(
+            is_ok=False,
+            code=downloaded.failure.code,
+            summary=f"{downloaded.failure.summary}; {len(saved_paths)} of {expected_files} file(s) were saved before that",
+            data=data,
+            next_steps=["The saved files are listed in data.files; run it again for the rest"],
+            hints=[DATA_WARNING],
+        )
     if downloaded.is_stopped:
         return _stopped_result(f"{len(saved_paths)} file(s) downloaded before that", data)
     if len(saved_paths) < expected_files:

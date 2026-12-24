@@ -24,6 +24,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
+from pro_katalk.platform.macos.message_reaction import open_reaction_picker
 from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
@@ -137,6 +138,10 @@ class MacosOpenedChat:
         raise_window(self._window)
         title = read_attribute(self._window, "AXTitle")
         return capture_window_pages(self._process_identifier, title, _history_area(self._window), pages, folder)
+
+    def open_reaction_picker(self, history, target_index: int, is_room_unproven: bool):
+        raise_window(self._window)
+        return open_reaction_picker(self._window, _history_area(self._window), history, target_index, is_room_unproven)
 
     def send_files(self, file_paths: list[str]) -> None:
         failed_before = _count_failed_uploads(self._window)

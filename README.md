@@ -86,6 +86,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | "Who is in the room?" / "Find the links shared this week" | `members`, `links` |
 | "Tell them I'm in" | `send`, after you say yes |
 | "From now on 'lunch' means that room" | `alias add` |
+| "Mark that one as seen" | `react`, after you say yes |
 | "Stop asking me before sending" | `config confirmation off`, after you confirm the change |
 
 ## Safety
@@ -118,6 +119,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `export`: Export to CSV and Excel | ✅ | — |
 | `chats`: Chat aliases, name cache and exclude list | ✅ | — |
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
+| `react`: Add a reaction to a message, with an optional automatic one per chat | ✅ | — |
 | `alias`: Name rooms, then send to them without confirming each time | — | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
 | `view`: Open a room and take pictures of its window | ✅ | ✅ |

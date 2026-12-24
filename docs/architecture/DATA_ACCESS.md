@@ -30,7 +30,7 @@ When one is missing, the result carries `permission_request` (app, sentence to a
 | `NTChatRoom.extra` (`moimMetaData`) | board notices, current one marked |
 | `NTChatMessage.attachment` | files, board posts and polls (`os` parts), mentions |
 | `NTChatMeta` | old-style notices (rooms the board has none for) |
-| `NTChatLogMeta` | reaction counts |
+| `NTChatLogMeta` | reaction counts (`content`), the user's own reactions (`extra.myRx`) |
 | `NTCallHistory`, `NTEvent` | calls, schedules made in KakaoTalk |
 
 Deleted and hidden messages keep their old text in the row (type has the 16384 bit). It is never returned and search never matches it.
@@ -43,6 +43,8 @@ Deleted and hidden messages keep their old text in the row (type has the 16384 b
 | `export --chat X --output f.csv` | every message of one room, streamed row by row |
 
 Room names are chosen in this order: own title, open chat link name, the other person's name. Chats in `excluded_chat_ids` never appear in any query.
+
+**Own reactions.** `content.rx` lists everyone's reactions; `extra.myRx` lists the user's own and is used only while `extraRevision` equals `revision`. It is often missing for messages only others reacted to, and `react` then presses nothing. A message without reactions has none of the user's.
 
 ## Waiting for new messages
 

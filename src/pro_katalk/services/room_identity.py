@@ -49,6 +49,9 @@ class RoomDirectory:
         exact_rooms = [room for room in self._rooms if room.name == room_name]
         return exact_rooms or [room for room in self._rooms if is_same_room_name(room.name, room_name)]
 
+    def find_by_id(self, chat_id: int) -> RoomIdentity | None:
+        return next((room for room in self._rooms if room.chat_id == chat_id), None)
+
     def find_self(self) -> RoomIdentity | None:
         self_rooms = [room for room in self._rooms if room.kind == ROOM_KIND_SELF]
         return max(self_rooms, key=lambda room: room.last_message_at, default=None)

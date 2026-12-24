@@ -3,6 +3,8 @@
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
+from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services import settings
 
 # action -> the values it takes
@@ -17,6 +19,8 @@ ACTION_VALUES = {
     "include": ["chat"],
     "chat-alias": ["name", "chat_id"],
     "remove-chat-alias": ["name"],
+    "reaction": ["reaction"],
+    "auto-reaction": ["on|off", "chat"],
     "reset": [],
 }
 
@@ -31,10 +35,17 @@ def _run(arguments) -> CommandResult:
     action, values = arguments.action, arguments.values
     usage = " ".join(["pro-katalk config", action, *(f"<{name}>" for name in ACTION_VALUES[action])])
     is_on_off_action = action in ("confirmation", "windows-files", "briefing")
+    is_on_off_action = is_on_off_action or action == "auto-reaction"
     if len(values) != len(ACTION_VALUES[action]) or (is_on_off_action and values[0] not in ("on", "off")):
         raise ProKaTalkError("setting_invalid", "Wrong values for this setting", [usage])
+    if action in ("reaction", "auto-reaction") and current_platform_name() == PLATFORM_WINDOWS:
+        raise ProKaTalkError("not_implemented_on_windows", "Reactions are not built for Windows yet", ["pro-katalk features"])
     if action == "show":
         return settings.show_settings()
+    if action == "reaction":
+        return settings.set_default_reaction(values[0])
+    if action == "auto-reaction":
+        return settings.set_auto_reaction(values[0] == "on", values[1], arguments.confirm)
     if action == "confirmation":
         return settings.set_send_confirmation(values[0] == "on", arguments.confirm)
     if action == "briefing":

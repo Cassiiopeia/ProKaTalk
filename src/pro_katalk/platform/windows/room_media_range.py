@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.room_archive import MediaDownload, MediaRange
@@ -84,21 +84,6 @@ def _measure_grid(boxes: list[tuple[int, int, int, int]]) -> _Grid:
     pitch_x = lefts[1] - lefts[0] if len(lefts) > 1 else side_x
     pitch_y = tops[1] - tops[0] if len(tops) > 1 else side_y
     return _Grid(lefts[0], tops[0], pitch_x, pitch_y, len(lefts))
-
-
-def _measure_shift(before: Image.Image, after: Image.Image, limit: int) -> int:
-    """How many pixels, below limit, the content moved up between the two pictures.
-
-    A limit under one row keeps rows of identical thumbnails from matching one row off.
-    """
-    old, new = before.convert("L"), after.convert("L")
-    width, height = old.size
-
-    def mismatch(shift: int) -> float:
-        overlap = ImageChops.difference(old.crop((0, shift, width, height)), new.crop((0, 0, width, height - shift)))
-        return ImageStat.Stat(overlap).mean[0]
-
-    return min(range(min(limit, height // 2)), key=mismatch)
 
 
 class _StoppedByUser(Exception):
@@ -193,7 +178,7 @@ def _walk_to_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_pict
     if all(index in found for index in wanted):
         return
     previous = drawer.scroll(1)
-    pixels_per_notch = _measure_shift(content, previous, content.height // 2)
+    pixels_per_notch = room_drawer.measure_shift(content, previous, content.height // 2)
     if pixels_per_notch <= 0:
         on_picture(_collect(content, drawer.scale, grid, 0, found, is_list_end=True))
         return  # the list does not scroll: everything is on the first picture
@@ -213,7 +198,7 @@ def _walk_to_items(drawer: _Drawer, newer_count: int, wanted_count: int, on_pict
     limit = min(pixels_per_notch + pixels_per_notch // 10 + 1, grid.pitch_y)
     while not all(index in found for index in wanted) and drawer.stops < last_stop:
         content = drawer.scroll(1)
-        shift = _measure_shift(previous, content, limit)
+        shift = room_drawer.measure_shift(previous, content, limit)
         if shift == 0:
             on_picture(_collect(content, drawer.scale, grid, scrolled, found, is_list_end=True))
             break
@@ -285,7 +270,13 @@ def download_range_items(
                 raise _SelectionKept from error
 
     first = min(remaining)
-    gather_items(drawer, first, max(remaining) - first + 1, download_visible)
+    try:
+        gather_items(drawer, first, max(remaining) - first + 1, download_visible)
+    except ProKaTalkError as error:
+        files.extend(received_folder / name for name in error.data.get("arrived", []))
+        if not files:
+            raise
+        return MediaDownload(files=files, failure=error)
     if remaining and not files and not drawer.is_stopped:
         raise ProKaTalkError("media_not_saved", "The drawer did not reach those items", ["Run media --date again"])
     return MediaDownload(files=files, is_stopped=drawer.is_stopped)

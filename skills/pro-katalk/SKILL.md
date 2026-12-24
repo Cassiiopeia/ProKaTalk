@@ -268,6 +268,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `other_device_login_dialog` | Confirming signs the other device out: ask the user, never press it yourself |
+| `login_dialog_open` | A KakaoTalk dialog is waiting on the login screen: ask the user to read and answer it (it may log out another device), never press it yourself |
 | `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered`, `login_attempted_recently` | One attempt per hour protects the account: do not retry in a loop, ask the user to finish by hand |
 | `kakaotalk_folder_blocked`, `accessibility_not_granted` | Follow **Ask the user for a permission** (sending still works without Full Disk Access) |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |

@@ -88,10 +88,22 @@ Windows has no database access here. A room is read with what KakaoTalk itself o
 |---|---|
 | Open a closed room | Main window search; only when it shows exactly one chat, and the window is closed again unless its title matches |
 | Text and history (`read`) | The app's chat export (Ctrl+S) into a temporary file, parsed and deleted at once. Korean app only |
+| `search`, `links`, `mentions`, `export` | The same export of one room. `mentions` matches the written `@name` against the title of the user's own chat |
 | Pictures of the chat | `PrintWindow` of the chat window, scrolled with posted wheel messages |
 | Photos, videos, files | The chat room drawer (Ctrl+J), captured without its room list; download of the item the agent points at |
 
 Limits: positions in the drawer and the main window are pixels at 100% scale times the window's DPI, so an app update can move them. Keys are real key presses, so hands off while a command runs. A room whose name matches several chats in the search cannot be opened. Opening or reading a room marks its messages as read.
+
+### What stays different from macOS
+
+| Command | Why it is not on Windows |
+|---|---|
+| `search`, `links`, `mentions` across all rooms | There is no database: every room would have to be opened, which marks it as read. One room works |
+| `chats`, `rooms` | The chat list is one drawn control with no element per row; names could only be guessed from pictures |
+| `unread`, `watch`, `waiting`, `briefing` | They need the chat list or system notifications (see above); neither gives dependable text |
+| `recover-account` | It only serves the database reader, and no key can be derived from on-disk values on a current build |
+| `style` for a room or a person | Styles are kept by chat id, which Windows does not have. The default style works |
+| `notices`, `posts`, `members`, `calls`, `events`, `attachments` | Not built yet (#210). Pictures of the window (`view`, `media`) are what can be read today |
 
 ## Freshness (macOS)
 

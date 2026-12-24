@@ -11,6 +11,10 @@ LINK_PATTERN = re.compile(r"https?://[^\s<>\"']+")
 LINK_TRAILING_CHARACTERS = ".,;:!?)]}"
 
 
+def find_links(text: str) -> list[str]:
+    return [found.rstrip(LINK_TRAILING_CHARACTERS) for found in LINK_PATTERN.findall(text)]
+
+
 def _text_messages(database, chat_selector, since, until, extra_condition: str):
     """Text and reply messages (newest first) matching one more SQL condition"""
     condition, parameters = build_filter(database, "chatId", "sentAt", chat_selector, since, until)
@@ -39,9 +43,8 @@ def list_links(chat_selector: str | None, limit: int, since: str | None, until: 
     for chat_id, log_id, author_id, sent_at, message_text, _attachment in _text_messages(
         database, chat_selector, since, until, "message LIKE '%http%'"
     ):
-        for found in LINK_PATTERN.findall(message_text or ""):
-            entry = _entry(directory, chat_id, log_id, author_id, sent_at)
-            links.append({**entry, "url": found.rstrip(LINK_TRAILING_CHARACTERS)})
+        for url in find_links(message_text or ""):
+            links.append({**_entry(directory, chat_id, log_id, author_id, sent_at), "url": url})
         if 0 < limit <= len(links):
             return links[:limit]
     return links

@@ -32,7 +32,7 @@ def _create_adapter(module_name: str, class_names: dict[str, str]):
         raise ProKaTalkError(
             "not_implemented_on_this_platform",
             f"This is not built for {platform_name} yet",
-            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
+            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/210"],
         )
     module = import_module(f"pro_katalk.platform.{platform_name}.{module_name}")
     return getattr(module, class_names[platform_name])()

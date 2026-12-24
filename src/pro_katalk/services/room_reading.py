@@ -59,9 +59,10 @@ def open_room(room_name: str) -> CommandResult:
     )
 
 
-def _is_between(message: ExportedMessage, since: datetime | None, until: datetime | None) -> bool:
+def is_between(message: ExportedMessage | dict, since: datetime | None, until: datetime | None) -> bool:
     """A notice of the app has no time of its own and counts as the start of its day."""
-    moment = datetime.fromisoformat(f"{message.date}T{message.time or '00:00'}")
+    fields = message if isinstance(message, dict) else message.to_json_dict()
+    moment = datetime.fromisoformat(f"{fields['date']}T{fields['time'] or '00:00'}")
     return (since is None or moment >= since) and (until is None or moment < until)
 
 
@@ -83,7 +84,7 @@ def read_history(room_name: str, limit: int, since: str | None, until: str | Non
             "The exported history could not be understood",
             ["Only the Korean app is verified; post the shape of the export lines on ProKaTalk issue 48"],
         )
-    selected = [message for message in messages if _is_between(message, since_time, until_time)]
+    selected = [message for message in messages if is_between(message, since_time, until_time)]
     shown = selected[-limit:] if limit > 0 else selected
     return CommandResult(
         is_ok=True,
@@ -250,7 +251,7 @@ def _select_drawer_items(
             continue
         if until is not None and datetime.fromisoformat(f"{message.date}T{message.time or '00:00'}") >= until:
             newer_count += 1
-        elif _is_between(message, since, until):
+        elif is_between(message, since, until):
             wanted.append(message)
     return newer_count, wanted
 

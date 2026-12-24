@@ -177,7 +177,7 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 1. Show the user the room name (with `data.room`: kind, members, last message, when present) and the content exactly as returned, and ask.
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
 
-When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it.
+When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
 
 ## Named rooms
 

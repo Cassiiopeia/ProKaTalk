@@ -58,7 +58,7 @@ Limit: a title is all there is to recognize a room by. In a one-to-one chat it i
 
 `send --chat-id <id>` looks the id up in the database, then runs the same checks as a send by that room's title, and refuses unless the room it picked is that id. Two rooms of one title stay refused. The user's yes is asked exactly as for a title.
 
-After a text is sent, the database is searched for a new message of this account with that text in that room (only messages newer than the newest one before the send). Found: `is_delivered`, `log_id`, `sent_at`. Not found within 8 seconds: `send_not_confirmed`. Without a readable database (Windows) and for files there is no such proof.
+After a text is sent, the database is searched for a new message of this account with that text in that room (only messages newer than the newest one before the send). Spaces and line breaks are ignored, and a long text is compared by the 3999 characters the database keeps. Found: `is_delivered`, `log_id`, `sent_at`. A new message of this account with another text: the same plus `is_text_changed`, and it must not be sent again. No new message within 8 seconds: `send_not_confirmed`. Without a readable database (Windows) and for files there is no such proof.
 
 ## When only part goes out
 

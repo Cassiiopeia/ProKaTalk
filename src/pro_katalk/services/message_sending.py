@@ -109,10 +109,9 @@ def send_message(
                     if not resolved_paths:
                         raise
                     raise _files_sent_but_not_text(resolved_paths, error) from error
-    return CommandResult(
-        is_ok=True,
-        code="sent",
-        summary="Sent: the message is in the chat" if delivery else "Handed to KakaoTalk",
-        data={**plan, **delivery},
-        hints=["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"],
-    )
+    hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
+    summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
+    if delivery.get("is_text_changed"):
+        summary = "Sent, but the chat holds it with a different text"
+        hints.append("Never send this text again: tell the user and let them look at the chat")
+    return CommandResult(is_ok=True, code="sent", summary=summary, data={**plan, **delivery}, hints=hints)

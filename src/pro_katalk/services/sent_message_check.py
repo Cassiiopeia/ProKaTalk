@@ -12,14 +12,29 @@ from pro_katalk.services.chat_reading import _open_chat_database
 # How long KakaoTalk gets to write the sent message into its database
 DELIVERY_WAIT_SECONDS = 8.0
 DELIVERY_POLL_SECONDS = 0.5
+# The message column keeps this much of a long text; the whole text goes into an attached file
+STORED_TEXT_LIMIT = 3999
 # logId of a row the server has not accepted yet: replaced by the real id once it has (int64 maximum)
 PENDING_LOG_ID = 2**63 - 1
 
 NEWEST_LOG_ID_SQL = "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?"
 SENT_TEXT_SQL = (
-    "SELECT logId, sentAt FROM NTChatMessage WHERE chatId = ? AND logId > ? AND logId < ? AND authorId = ? AND message = ? "
-    f"AND type IN ({', '.join('?' * len(TEXT_MESSAGE_TYPES))}) ORDER BY logId LIMIT 1"
+    "SELECT logId, sentAt, message FROM NTChatMessage WHERE chatId = ? AND logId > ? AND logId < ? AND authorId = ? "
+    f"AND type IN ({', '.join('?' * len(TEXT_MESSAGE_TYPES))}) ORDER BY logId"
 )
+
+
+def _is_same_text(sent_text: str, stored_text: str) -> bool:
+    """Spaces and line breaks aside; a long text matches by the part the database keeps"""
+    sent, stored = " ".join(sent_text.split()), " ".join(stored_text.split())
+    return sent.startswith(stored) if len(stored_text) >= STORED_TEXT_LIMIT else sent == stored
+
+
+def _to_delivery(row: tuple, is_text_changed: bool) -> dict:
+    log_id, sent_at, _ = row
+    moment = datetime.fromtimestamp(int(sent_at)).isoformat()
+    delivery = {"is_delivered": True, "log_id": log_id, "sent_at": moment}
+    return {**delivery, "is_text_changed": True} if is_text_changed else delivery
 
 
 @dataclass(frozen=True)
@@ -31,17 +46,20 @@ class SentMessageCheck:
     newest_log_id_before: int
 
     def find(self, text: str) -> dict:
-        """The id and time of the sent message; raises send_not_confirmed when it does not show up"""
+        """The id and time of the sent message. A new own text that reads differently counts as sent (is_text_changed),
+        so it is never sent twice; no new own text at all raises send_not_confirmed"""
         parameters = (
-            self.chat_id, self.newest_log_id_before, PENDING_LOG_ID, self.database.own_user_id, text, *TEXT_MESSAGE_TYPES
+            self.chat_id, self.newest_log_id_before, PENDING_LOG_ID, self.database.own_user_id, *TEXT_MESSAGE_TYPES
         )
         deadline = time.monotonic() + DELIVERY_WAIT_SECONDS
         while True:
-            row = self.database.connection.execute(SENT_TEXT_SQL, parameters).fetchone()
-            if row:
-                log_id, sent_at = row
-                return {"is_delivered": True, "log_id": log_id, "sent_at": datetime.fromtimestamp(sent_at).isoformat()}
+            rows = self.database.connection.execute(SENT_TEXT_SQL, parameters).fetchall()
+            matched_row = next((row for row in rows if _is_same_text(text, row[2] or "")), None)
+            if matched_row:
+                return _to_delivery(matched_row, is_text_changed=False)
             if time.monotonic() >= deadline:
+                if rows:
+                    return _to_delivery(rows[-1], is_text_changed=True)
                 raise ProKaTalkError(
                     "send_not_confirmed",
                     "The text was handed to KakaoTalk but is not in the chat yet",

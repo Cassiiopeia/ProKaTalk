@@ -27,7 +27,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
-from pro_katalk.platform.macos.message_reaction import open_reaction_picker
+from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
@@ -46,13 +46,17 @@ HISTORY_ROW_DEPTH = 5
 AX_ERROR_INVALID_ELEMENT = -25202
 
 
+# Pause between the two reads that have to agree
+HISTORY_SETTLE_SECONDS = 0.7
+
+
 def _nothing_sent(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
     return ProKaTalkError(
         code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"], data
     )
 
 
-def _windows_titled(application, title: str) -> list:
+def windows_titled(application, title: str) -> list:
     windows = read_attribute(application, "AXWindows") or []
     return [
         window
@@ -192,6 +196,22 @@ class MacosOpenedChat:
         title = read_attribute(self._window, "AXTitle")
         return capture_window_pages(self._process_identifier, title, _history_area(self._window), pages, folder)
 
+    def shown_messages(self):
+        raise_window(self._window)
+        previous = None
+
+        # The history fills in after the window shows: two equal reads in a row mean it settled
+        def read_settled():
+            nonlocal previous
+            latest = read_shown_messages(_history_area(self._window))
+            is_settled = bool(latest) and latest == previous
+            previous = latest
+            if not is_settled:
+                time.sleep(HISTORY_SETTLE_SECONDS)
+            return latest if is_settled else None
+
+        return wait_until(read_settled, WINDOW_WAIT_SECONDS) or []
+
     def open_reaction_picker(self, history, target_index: int, is_room_unproven: bool):
         raise_window(self._window)
         return open_reaction_picker(self._window, _history_area(self._window), history, target_index, is_room_unproven)
@@ -234,7 +254,7 @@ class MacosOpenedChat:
 def open_chat_window(
     running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False
 ):
-    already_open = _windows_titled(application, row.name)
+    already_open = windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
     if already_open and row.is_self and not (len(already_open) == 1 and is_own_window(running_application, already_open[0])):
         raise ProKaTalkError(
@@ -245,7 +265,7 @@ def open_chat_window(
     if not already_open:
         _select_and_open_row(running_application, main_window, row, find_fresh_row)
     # Exactly one window with the requested title, or nothing is typed
-    windows = wait_until(lambda: _windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
+    windows = wait_until(lambda: windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
     if not windows or len(windows) != 1:
         raise _chat_not_opened(running_application, "No single window with the requested chat name opened")
     input_field = wait_until(lambda: _message_input(windows[0]), WINDOW_WAIT_SECONDS)

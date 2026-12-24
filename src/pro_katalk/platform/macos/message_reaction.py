@@ -4,12 +4,15 @@ import re
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 
 import HIServices
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.chat_screen import MessageLine
+# The same strength of proof for a window named by --title as for two chats of one title
+from pro_katalk.platform.chat_screen import MINIMUM_PROOF_ROWS as TITLE_MINIMUM_ROWS
+from pro_katalk.platform.chat_screen import MINIMUM_PROOF_TEXTS as TITLE_MINIMUM_TEXTS
+from pro_katalk.platform.chat_screen import CLOCK_PATTERN, MessageLine, ShownMessage, is_same_clock
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -33,14 +36,15 @@ PICKER_SCROLL_OVERLAP = 60
 CONTEXT_ROWS = 3
 # A screen lagging by up to this many messages must be told apart from a current one
 LAG_LIMIT = 3
-# Proof that a window named by --title is the chat: the database cannot say so itself
-TITLE_MINIMUM_ROWS = 8
-TITLE_MINIMUM_TEXTS = 3
 # How long nothing may show up before a menu or picker counts as gone (longer after a failure: it may come late)
 CLOSE_QUIET_SECONDS = 1.0
 LATE_QUIET_SECONDS = 3.0
 CLOSE_LIMIT_SECONDS = 10.0
-CLOCK_PATTERN = re.compile(r"(\d{1,2}):(\d{2})")
+# A date divider holds the date and nothing else: "2026년 12월 25일 금요일", "2026. 12. 25. (금)", "Friday, December 25, 2026"
+NUMERIC_DIVIDER_PATTERN = re.compile(
+    r"(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*[일.]?(\s*\(?[월화수목금토일](요일)?\)?)?"
+)
+ENGLISH_DIVIDER_PATTERN = re.compile(r"([A-Z][a-z]+day, )?([A-Z][a-z]+) (\d{1,2}), (\d{4})")
 
 
 def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac and run the command again") -> ProKaTalkError:
@@ -70,15 +74,42 @@ def _is_same_message(row: tuple, line: MessageLine) -> bool:
     _, text, clock, is_own = row
     if text.rstrip() != line.text.rstrip() or is_own != line.is_own:
         return False
-    found = CLOCK_PATTERN.search(clock)
-    if found is None:
-        return True
-    moment = datetime.fromtimestamp(line.sent_at)
-    is_morning_label = "오전" in clock or "AM" in clock.upper()
-    is_afternoon_label = "오후" in clock or "PM" in clock.upper()
-    if (is_morning_label and moment.hour >= 12) or (is_afternoon_label and moment.hour < 12):
-        return False
-    return (int(found[1]) % 12, int(found[2])) == (moment.hour % 12, moment.minute)
+    # A grouped row carries no time: text and side are all it can be checked by
+    return CLOCK_PATTERN.search(clock) is None or is_same_clock(clock, line.sent_at)
+
+
+def _divider_day(row) -> date | None:
+    """The date of a divider row: one label that is only a date (a file row's expiry date is not one)"""
+    parts = [part for cell in children_of(row, "AXCell") for part in children_of(cell)]
+    if any(read_attribute(part, "AXRole") != "AXStaticText" for part in parts):
+        return None
+    labels = [label for label in (str(read_attribute(part, "AXValue") or "").strip() for part in parts) if label]
+    if len(labels) != 1:
+        return None
+    numeric, english = NUMERIC_DIVIDER_PATTERN.fullmatch(labels[0]), ENGLISH_DIVIDER_PATTERN.fullmatch(labels[0])
+    try:
+        if numeric:
+            return date(int(numeric[1]), int(numeric[2]), int(numeric[3]))
+        if english:
+            return datetime.strptime(f"{english[2]} {english[3]} {english[4]}", "%B %d %Y").date()
+    except ValueError:
+        return None
+    return None
+
+
+def read_shown_messages(history_area) -> list[ShownMessage]:
+    """Text rows top to bottom, each with the day of the divider above it"""
+    table = find_child(history_area, "AXTable") if history_area else None
+    text_rows = {row[0]: row for row in _text_rows(history_area)}
+    shown, day = [], None
+    for table_row in children_of(table, "AXRow") if table else []:
+        cells = [cell for cell in children_of(table_row, "AXCell") if cell in text_rows]
+        if not cells:
+            day = _divider_day(table_row) or day
+        for cell in cells:
+            _, text, clock, is_own = text_rows[cell]
+            shown.append(ShownMessage(text, is_own, clock, day))
+    return shown
 
 
 def _do_rows_match(rows: list[tuple], lines: list[MessageLine]) -> bool:

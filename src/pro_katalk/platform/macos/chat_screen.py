@@ -18,7 +18,7 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.chat_window import open_chat_window
+from pro_katalk.platform.macos.chat_window import open_chat_window, windows_titled
 from pro_katalk.platform.macos.kakaotalk_application import (
     WINDOW_WAIT_SECONDS,
     find_main_window,
@@ -62,6 +62,15 @@ def _room_name(label: str) -> str:
         if label.startswith(prefix):
             return label[len(prefix) :]
     return label
+
+
+def _member_count(row) -> int | None:
+    for cell in children_of(row, "AXCell"):
+        for child in children_of(cell, "AXStaticText"):
+            if read_attribute(child, "AXIdentifier") == screen_elements.MEMBER_COUNT_LABEL:
+                digits = str(read_attribute(child, "AXValue") or "").replace(",", "")
+                return int(digits) if digits.isdigit() else None
+    return None
 
 
 def _room_kind(row, label: str) -> str:
@@ -167,7 +176,12 @@ class MacosChatScreen:
         self._last_query = query
         self._type_search(query)
         labelled_rows = ((_row_label(row), row) for row in self._list_rows())
-        return [ChatRow(_room_name(label), row) for label, row in labelled_rows if label]
+        return [
+            ChatRow(_room_name(label), row, member_count=_member_count(row)) for label, row in labelled_rows if label
+        ]
+
+    def has_open_window(self, room_name: str) -> bool:
+        return bool(windows_titled(self._application, room_name))
 
     def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         self.close_search()

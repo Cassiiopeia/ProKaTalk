@@ -1,12 +1,20 @@
 """Chat screen: the port every OS implements to find a chat in the running app and send into it."""
 
+import re
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
 from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, CHAT_KIND_GROUP, CHAT_KIND_OPEN
+
+CLOCK_PATTERN = re.compile(r"(\d{1,2}):(\d{2})")
+
+# Text rows of an open window needed to prove which chat it is when its title cannot
+MINIMUM_PROOF_ROWS = 8
+MINIMUM_PROOF_TEXTS = 3
 
 # Kinds shared with the database side come from its model; team and self are only seen on screen
 ROOM_KIND_OPEN = CHAT_KIND_OPEN
@@ -27,6 +35,7 @@ class ChatRow:
     name: str  # room name as the window title shows it
     handle: object  # OS element, opaque to services
     is_self: bool = False  # found by the self chat badge, not by name
+    member_count: int | None = None  # as the list shows it: None for one-to-one chats and where rows are not listed
 
 
 @dataclass(frozen=True)
@@ -36,6 +45,29 @@ class MessageLine:
     text: str
     is_own: bool
     sent_at: int  # epoch seconds
+
+
+@dataclass(frozen=True)
+class ShownMessage:
+    """A text row as the window shows it"""
+
+    text: str
+    is_own: bool
+    clock_label: str  # "" on a row the app draws without a time
+    day: date | None  # from the date divider above it; None when none is on screen
+
+
+def is_same_clock(clock_label: str, sent_at: int) -> bool:
+    """False for a label without a time"""
+    found = CLOCK_PATTERN.search(clock_label)
+    if found is None:
+        return False
+    moment = datetime.fromtimestamp(sent_at)
+    is_morning_label = "오전" in clock_label or "AM" in clock_label.upper()
+    is_afternoon_label = "오후" in clock_label or "PM" in clock_label.upper()
+    if (is_morning_label and moment.hour >= 12) or (is_afternoon_label and moment.hour < 12):
+        return False
+    return (int(found[1]) % 12, int(found[2])) == (moment.hour % 12, moment.minute)
 
 
 class ReactionPicker(Protocol):
@@ -52,6 +84,10 @@ class OpenedChat(Protocol):
     def send_text(self, text: str) -> None: ...
 
     def send_files(self, file_paths: list[str]) -> None: ...
+
+    def shown_messages(self) -> list[ShownMessage]:
+        """Text rows of this window once it stopped loading, top to bottom; macOS only"""
+        ...
 
     def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
         """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
@@ -72,6 +108,8 @@ class ChatScreen(Protocol):
     missing_room_next_step: str  # what to try when no room has the requested name
 
     def search_chat_rows(self, query: str) -> list[ChatRow]: ...
+
+    def has_open_window(self, room_name: str) -> bool: ...
 
     def find_self_chat_row(self, self_chat_name: str) -> ChatRow | None:
         """The user's own chat; the name is for an OS that cannot recognize it on screen."""

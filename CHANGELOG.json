@@ -1,14 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T05:20:02Z",
-    "currentVersion": "0.27.0",
+    "lastUpdated": "2026-12-24T05:42:58Z",
+    "currentVersion": "0.27.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 48
+    "totalReleases": 49
   },
   "releases": [
+    {
+      "version": "0.27.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 254,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Improvements**\n  * A reaction is added only when you ask for it; the automatic reaction is gone\n  * How messages read (as the assistant or as you) no longer has anything to do with reactions\n  * The option to remove a reaction, which did nothing, is gone: tap it in KakaoTalk",
+      "parsed_changes": {
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "A reaction is added only when you ask for it; the automatic reaction is gone",
+            "How messages read (as the assistant or as you) no longer has anything to do with reactions",
+            "The option to remove a reaction, which did nothing, is gone: tap it in KakaoTalk"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.27.0",
       "project_type": "python",

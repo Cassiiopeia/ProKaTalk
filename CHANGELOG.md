@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.27.0  
-**Last updated:** 2026-12-24T05:20:02Z  
+**Current version:** 0.27.1  
+**Last updated:** 2026-12-24T05:42:58Z  
+
+---
+
+## [0.27.1] - 2026-12-24
+
+**PR:** #254  
+
+**Improvements**
+- A reaction is added only when you ask for it; the automatic reaction is gone
+- How messages read (as the assistant or as you) no longer has anything to do with reactions
+- The option to remove a reaction, which did nothing, is gone: tap it in KakaoTalk
 
 ---
 

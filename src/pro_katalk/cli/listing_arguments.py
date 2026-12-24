@@ -4,7 +4,8 @@ DEFAULT_LISTING_LIMIT = 30
 
 
 def add_listing_arguments(parser, has_time_range: bool = True) -> None:
-    parser.add_argument("chat", nargs="?", help="chat id, alias or name part (every chat when left out)")
+    chat_help = "chat id, alias or name part (every chat when left out). Windows: exact room title, where supported"
+    parser.add_argument("chat", nargs="?", help=chat_help)
     parser.add_argument("--limit", type=int, default=DEFAULT_LISTING_LIMIT, help="newest N; 0 for all")
     if has_time_range:
         parser.add_argument("--since", help="local time, e.g. 2026-12-01 or 2026-12-01T09:30")

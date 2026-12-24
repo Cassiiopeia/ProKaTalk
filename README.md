@@ -111,9 +111,11 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `features`: List every feature and where it runs | ✅ | ✅ |
 | `recover-account`: Find and save the Kakao user id so chats can be read without login | ✅ | — |
 | `read`: Read a chat's messages, older ones included | ✅ | ✅ |
-| `chats`: List chats, search, open chats | ✅ | — |
+| `chats`: List chats, open chats | ✅ | — |
+| `search`: Search messages (Windows: one room at a time) | ✅ | ✅ |
 | `notices`, `posts`: Room notices, Talk board posts and polls | ✅ | — |
-| `unread`, `links`, `mentions`: Unread messages, shared links and mentions | ✅ | — |
+| `unread`: Unread messages | ✅ | — |
+| `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
 | `watch`: Wait for new messages and see who has not answered | ✅ | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |

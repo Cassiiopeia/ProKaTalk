@@ -3,7 +3,10 @@
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.cli.listing_arguments import add_listing_arguments
 from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
+from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.data_freshness import with_freshness
+from pro_katalk.services.exported_room_listing import list_room_mentions
 from pro_katalk.services.shared_items import list_mentions
 
 
@@ -11,6 +14,8 @@ def _add_arguments(parser) -> None:
     add_listing_arguments(parser)
 
 def _run(arguments) -> CommandResult:
+    if current_platform_name() == PLATFORM_WINDOWS:
+        return list_room_mentions(arguments.chat, arguments.limit, arguments.since, arguments.until)
     mentions = list_mentions(arguments.chat, arguments.limit, arguments.since, arguments.until)
     return with_freshness(CommandResult(
         is_ok=True,
@@ -25,5 +30,5 @@ COMMAND = CommandSpec(
     summary="List messages that mention me",
     run=_run,
     add_arguments=_add_arguments,
-    feature_key="digest",
+    feature_key="links_and_mentions",
 )

@@ -12,5 +12,5 @@ class WindowsChatDatabaseProvider:
         raise ProKaTalkError(
             "not_implemented_on_windows",
             "Reading chats on Windows is still being researched",
-            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/3"],
+            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/210"],
         )

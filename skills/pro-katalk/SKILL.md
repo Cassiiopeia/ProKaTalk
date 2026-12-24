@@ -247,7 +247,8 @@ A change that loosens safety answers `change_confirmation_required` and changes 
 - Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `style` for a room or person, `rooms`, `chats`, `search`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
+- `style` for a room or person, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
+- `search --chat "<exact title>" "<word>"`, `links "<exact title>"` and `mentions "<exact title>"` work on one room at a time, from its export: they open the room (marking it read) and follow the same "only when asked" rule as `read`. There is no search across all rooms: ask which room. `mentions` and `--sender me` need `config self-chat "<title>"`.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
 
@@ -314,4 +315,4 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; `--me` is the chat with yourself; never overwrites). Photo and video links last about 3 days, files 14: on `attachment_expired` tell the user the link has expired and to save it from the chat in the KakaoTalk app.
-- Not on Windows yet: `chats`, `search`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `links`, `mentions`, `calls`, `events`, `watch`, `waiting`, `react`. Photos and files from a room: `media`.
+- Not on Windows yet: `chats`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting`, `react`. Photos and files from a room: `media`.

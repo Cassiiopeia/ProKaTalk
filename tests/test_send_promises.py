@@ -9,7 +9,7 @@ import pytest
 
 from pro_katalk.cli.main import main
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room
-from pro_katalk.services import chat_selection, login, message_sending
+from pro_katalk.services import chat_selection, login, message_sending, screen_lock
 
 
 class RecordingScreen:
@@ -46,6 +46,8 @@ class RecordingScreen:
 @pytest.fixture
 def send(monkeypatch, capsys, tmp_path):
     monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    # the screen lock is one per machine: a real command running now must not fail the test
+    monkeypatch.setattr(screen_lock, "resolve_temporary_folder", lambda: tmp_path / "temporary")
 
     def run(screen, *arguments):
         monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)

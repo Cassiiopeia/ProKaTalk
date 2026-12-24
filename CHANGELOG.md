@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.27.5  
-**Last updated:** 2026-12-24T09:25:19Z  
+**Current version:** 0.28.0  
+**Last updated:** 2026-12-24T10:42:22Z  
+
+---
+
+## [0.28.0] - 2026-12-24
+
+**PR:** #271  
+
+**New features**
+- Windows: search, links and mentions of one room, read from the app's own export.
+
+**Bug fixes**
+- The feature table now shows export and the alias and exclude list as working on Windows.
 
 ---
 

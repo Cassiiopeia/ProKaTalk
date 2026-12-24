@@ -1,14 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T09:25:19Z",
-    "currentVersion": "0.27.5",
+    "lastUpdated": "2026-12-24T10:42:22Z",
+    "currentVersion": "0.28.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 53
+    "totalReleases": 54
   },
   "releases": [
+    {
+      "version": "0.28.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 271,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Windows: search, links and mentions of one room, read from the app's own export.\n\n* **Bug fixes**\n  * The feature table now shows export and the alias and exclude list as working on Windows.",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Windows: search, links and mentions of one room, read from the app's own export."
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "The feature table now shows export and the alias and exclude list as working on Windows."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.27.5",
       "project_type": "python",

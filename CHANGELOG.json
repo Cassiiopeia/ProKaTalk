@@ -1,14 +1,36 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T06:07:26Z",
-    "currentVersion": "0.27.2",
+    "lastUpdated": "2026-12-24T06:48:27Z",
+    "currentVersion": "0.27.3",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 50
+    "totalReleases": 51
   },
   "releases": [
+    {
+      "version": "0.27.3",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 260,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Saving photos from a period with many photos no longer misses some; photos it cannot find are reported by number (Windows)\n  * Saving a photo bundle now waits until every file has arrived (Windows)\n  * When a KakaoTalk notice window covers the login screen, ProKaTalk does not type and tells you (Windows)\n  * The photo bundle notice is now recognised at other display scales (not yet checked on real 125% or 150% screens)",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Saving photos from a period with many photos no longer misses some; photos it cannot find are reported by number (Windows)",
+            "Saving a photo bundle now waits until every file has arrived (Windows)",
+            "When a KakaoTalk notice window covers the login screen, ProKaTalk does not type and tells you (Windows)",
+            "The photo bundle notice is now recognised at other display scales (not yet checked on real 125% or 150% screens)"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.27.2",
       "project_type": "python",

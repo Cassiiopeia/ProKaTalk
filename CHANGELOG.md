@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.27.2  
-**Last updated:** 2026-12-24T06:07:26Z  
+**Current version:** 0.27.3  
+**Last updated:** 2026-12-24T06:48:27Z  
+
+---
+
+## [0.27.3] - 2026-12-24
+
+**PR:** #260  
+
+**Bug fixes**
+- Saving photos from a period with many photos no longer misses some; photos it cannot find are reported by number (Windows)
+- Saving a photo bundle now waits until every file has arrived (Windows)
+- When a KakaoTalk notice window covers the login screen, ProKaTalk does not type and tells you (Windows)
+- The photo bundle notice is now recognised at other display scales (not yet checked on real 125% or 150% screens)
 
 ---
 

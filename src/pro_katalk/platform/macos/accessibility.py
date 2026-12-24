@@ -16,8 +16,13 @@ def read_attribute(element, name: str):
     return value if error == 0 else None
 
 
+def set_attribute_error_code(element, name: str, value) -> int:
+    """AXError of the write, 0 when done (-25202 invalid element, -25204 cannot complete)."""
+    return HIServices.AXUIElementSetAttributeValue(element, name, value)
+
+
 def write_attribute(element, name: str, value) -> bool:
-    return HIServices.AXUIElementSetAttributeValue(element, name, value) == 0
+    return set_attribute_error_code(element, name, value) == 0
 
 
 def press(element) -> bool:

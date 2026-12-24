@@ -15,6 +15,7 @@ from pro_katalk.platform.macos.accessibility import (
     press,
     raise_window,
     read_attribute,
+    set_attribute_error_code,
     wait_until,
     write_attribute,
 )
@@ -41,10 +42,14 @@ CLOSE_QUESTION_WAIT_SECONDS = 1.5
 # Newest history rows looked at for a failed upload, and how deep a row nests its text
 HISTORY_ROWS_TO_CHECK = 8
 HISTORY_ROW_DEPTH = 5
+# kAXErrorInvalidUIElement, reported for a row without a parent table
+AX_ERROR_INVALID_ELEMENT = -25202
 
 
-def _nothing_sent(code: str, summary: str) -> ProKaTalkError:
-    return ProKaTalkError(code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"])
+def _nothing_sent(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
+    return ProKaTalkError(
+        code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"], data
+    )
 
 
 def _windows_titled(application, title: str) -> list:
@@ -57,23 +62,58 @@ def _windows_titled(application, title: str) -> list:
     ]
 
 
-def _select_row(running_application, main_window, table, row: ChatRow) -> bool:
-    """Once in the background, then once more with KakaoTalk in front: other apps or system dialogs can block it."""
+def _select_row(running_application, main_window, row: ChatRow) -> int:
+    """Once in the background, then once more with KakaoTalk in front: other apps or system dialogs can block it.
+
+    Returns 0 when the row is selected, else the last AXError.
+    """
+    table = read_attribute(row.handle, "AXParent")
+    if table is None:
+        return AX_ERROR_INVALID_ELEMENT
+    error_code = 0
+
     # The list may still be redrawing after the search: nothing is typed yet, so retrying is safe
-    select = lambda: write_attribute(table, "AXSelectedRows", [row.handle])  # noqa: E731
+    def is_selected() -> bool:
+        nonlocal error_code
+        error_code = set_attribute_error_code(table, "AXSelectedRows", [row.handle])
+        return error_code == 0
+
     raise_window(main_window)
-    if wait_until(select, ROW_SELECT_WAIT_SECONDS):
-        return True
+    if wait_until(is_selected, ROW_SELECT_WAIT_SECONDS):
+        return 0
     with brought_to_front(running_application):
         raise_window(main_window)
-        return bool(wait_until(select, ROW_SELECT_WAIT_SECONDS))
+        wait_until(is_selected, ROW_SELECT_WAIT_SECONDS)
+    return error_code
 
 
-def _chat_not_opened(running_application, summary: str) -> ProKaTalkError:
+def _select_and_open_row(running_application, main_window, row: ChatRow, find_fresh_row) -> None:
+    """Select the row and press Return: works even when the row is scrolled out of view.
+
+    A row that cannot be selected may be a stale handle of a redrawn list: the list is read once more.
+    """
+    error_code = _select_row(running_application, main_window, row)
+    if error_code:
+        row = find_fresh_row()
+        if row is not None:
+            error_code = _select_row(running_application, main_window, row)
+    if error_code:
+        raise _chat_not_opened(running_application, "The chat row could not be selected", {"ax_error": error_code})
+    write_attribute(read_attribute(row.handle, "AXParent"), "AXFocused", True)
+    time.sleep(0.3)
+    press_key(running_application.processIdentifier(), KEY_CODE_RETURN)
+
+
+def _chat_not_opened(running_application, summary: str, data: dict | None = None) -> ProKaTalkError:
     """The other-device question can sit over a visible chat list and swallow the open"""
     if is_other_device_dialog_shown(running_application):
         return other_device_login_error()
-    return _nothing_sent("chat_not_opened", summary)
+    error = _nothing_sent("chat_not_opened", summary, data)
+    error.next_steps = [
+        "Close any alert or dialog on this Mac and keep hands off it",
+        "Then run the command again; if it had --confirm, that token is used up, so run it without it for a new preview",
+    ]
+    return error
 
 
 def _is_below(area, history_frame) -> bool:
@@ -191,7 +231,9 @@ class MacosOpenedChat:
 
 
 @contextmanager
-def open_chat_window(running_application, application, main_window, row: ChatRow, should_keep_open: bool = False):
+def open_chat_window(
+    running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False
+):
     already_open = _windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
     if already_open and row.is_self and not (len(already_open) == 1 and is_own_window(running_application, already_open[0])):
@@ -201,13 +243,7 @@ def open_chat_window(running_application, application, main_window, row: ChatRow
             ["Close that window, then run again"],
         )
     if not already_open:
-        # Select the row and press Return: works even when the row is scrolled out of view
-        table = read_attribute(row.handle, "AXParent")
-        if not _select_row(running_application, main_window, table, row):
-            raise _chat_not_opened(running_application, "The chat row could not be selected")
-        write_attribute(table, "AXFocused", True)
-        time.sleep(0.3)
-        press_key(running_application.processIdentifier(), KEY_CODE_RETURN)
+        _select_and_open_row(running_application, main_window, row, find_fresh_row)
     # Exactly one window with the requested title, or nothing is typed
     windows = wait_until(lambda: _windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
     if not windows or len(windows) != 1:

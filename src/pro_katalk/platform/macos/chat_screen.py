@@ -85,6 +85,7 @@ class MacosChatScreen:
         self._running_application = running_application
         self._application = application
         self._main_window = main_window
+        self._last_query = ""
 
     def _list_rows(self) -> list:
         for scroll_area in children_of(self._main_window, "AXScrollArea"):
@@ -163,6 +164,7 @@ class MacosChatScreen:
         time.sleep(SEARCH_SETTLE_SECONDS)
 
     def search_chat_rows(self, query: str) -> list[ChatRow]:
+        self._last_query = query
         self._type_search(query)
         labelled_rows = ((_row_label(row), row) for row in self._list_rows())
         return [ChatRow(_room_name(label), row) for label, row in labelled_rows if label]
@@ -180,8 +182,23 @@ class MacosChatScreen:
         labelled_rows = ((_row_label(row), row) for row in self._list_rows())
         return [Room(_room_name(label), _room_kind(row, label)) for label, row in labelled_rows if label]
 
+    def _find_row_again(self, row: ChatRow) -> ChatRow | None:
+        """The same room read from the list again; None unless exactly one row carries its name."""
+        if row.is_self:
+            fresh_row = self.find_self_chat_row(row.name)
+            return fresh_row if fresh_row and fresh_row.name == row.name else None
+        same_name_rows = [found for found in self.search_chat_rows(self._last_query) if found.name == row.name]
+        return same_name_rows[0] if len(same_name_rows) == 1 else None
+
     def open_chat(self, row: ChatRow, should_keep_open: bool = False):
-        return open_chat_window(self._running_application, self._application, self._main_window, row, should_keep_open)
+        return open_chat_window(
+            self._running_application,
+            self._application,
+            self._main_window,
+            row,
+            lambda: self._find_row_again(row),
+            should_keep_open,
+        )
 
 
 class MacosChatScreenProvider:

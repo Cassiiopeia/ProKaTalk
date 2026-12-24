@@ -2,14 +2,18 @@
 
 import json
 import re
+import sqlite3
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from pro_katalk.cli.main import main
-from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room
+from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
 from pro_katalk.services import chat_selection, login, message_sending, screen_lock
+from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
 
 
 class RecordingScreen:
@@ -68,6 +72,70 @@ def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send):
     assert send(screen, "work", "hello", "--confirm", token)["code"] == "sent"
     assert send(screen, "work", "hello", "--confirm", token)["code"] == "confirmation_invalid"
     assert screen.sent == [("work", "hello")]
+
+
+FIRST_SENT_AT = 1_790_000_000
+WANTED_TEXTS = [f"wanted {number}" for number in range(10)]
+RIVAL_TEXTS = [f"rival {number}" for number in range(10)]
+
+
+def shown_rows(texts, numbers):
+    """Window rows of message number n, sent n minutes after the first"""
+    return [
+        ShownMessage(texts[n], False, f"{datetime.fromtimestamp(FIRST_SENT_AT + n * 60):%H:%M}", None) for n in numbers
+    ]
+
+
+@pytest.mark.parametrize(
+    "rival_stored, window, expected",
+    [
+        (RIVAL_TEXTS, shown_rows(WANTED_TEXTS, range(2, 10)), "sent"),
+        # the other chat's window, its database one message behind the two chats' common texts
+        (WANTED_TEXTS[:9], shown_rows(WANTED_TEXTS, range(2, 10)), "chat_id_not_proven"),
+        # the other chat's window, scrolled up or still loading
+        (RIVAL_TEXTS, shown_rows(RIVAL_TEXTS, range(3)), "chat_id_not_proven"),
+        # nothing of the other chat stored on this computer
+        ([], shown_rows(WANTED_TEXTS, range(2, 10)), "chat_id_not_proven"),
+        # both chats hold the same messages
+        (WANTED_TEXTS, shown_rows(WANTED_TEXTS, range(2, 10)), "chat_id_not_proven"),
+    ],
+)
+def test_two_chats_of_one_title_get_a_text_only_on_rows_no_other_chat_has(
+    send, monkeypatch, capsys, rival_stored, window, expected
+):
+    database = sqlite3.connect(":memory:")
+    database.execute("CREATE TABLE NTChatMessage (chatId, logId, message, authorId, sentAt, type)")
+    for chat_id, texts in ((1, WANTED_TEXTS), (2, rival_stored)):
+        database.executemany(
+            "INSERT INTO NTChatMessage VALUES (?, ?, ?, 9, ?, 1)",
+            [(chat_id, n, text, FIRST_SENT_AT + n * 60) for n, text in enumerate(texts)],
+        )
+    rooms = RoomDirectory([RoomIdentity(chat_id, "work", ROOM_KIND_GROUP, 3, 0) for chat_id in (1, 2)])
+
+    class SharedTitleScreen(RecordingScreen):
+        def has_open_window(self, room_name):
+            return True
+
+        def shown_messages(self):
+            return window
+
+    screen = SharedTitleScreen(["work", "work"])
+    monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
+    monkeypatch.setattr(message_sending, "prepare_sent_message_check", lambda chat_id: None)
+    monkeypatch.setattr(chat_selection, "load_room_directory", lambda: rooms)
+    monkeypatch.setattr(
+        chat_selection, "_open_chat_database", lambda: SimpleNamespace(connection=database, own_user_id=1)
+    )
+
+    def run(*arguments):
+        main(["send", "--chat-id", "1", "hello", *arguments])
+        return json.loads(capsys.readouterr().out)
+
+    result = run()
+    if result["code"] == "confirmation_required":
+        result = run("--confirm", result["data"]["confirm_token"])
+    assert result["code"] == expected
+    assert screen.sent == ([("work", "hello")] if expected == "sent" else [])
 
 
 def run_with_yes(capsys, *arguments):

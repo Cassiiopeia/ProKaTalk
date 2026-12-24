@@ -1,12 +1,16 @@
 """Chat screen: the port every OS implements to find a chat in the running app and send into it."""
 
+import re
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
 from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, CHAT_KIND_GROUP, CHAT_KIND_OPEN
+
+CLOCK_PATTERN = re.compile(r"(\d{1,2}):(\d{2})")
 
 # Text rows of an open window needed to prove which chat it is when its title cannot
 MINIMUM_PROOF_ROWS = 8
@@ -43,6 +47,29 @@ class MessageLine:
     sent_at: int  # epoch seconds
 
 
+@dataclass(frozen=True)
+class ShownMessage:
+    """A text row as the window shows it"""
+
+    text: str
+    is_own: bool
+    clock_label: str  # "" on a row the app draws without a time
+    day: date | None  # from the date divider above it; None when none is on screen
+
+
+def is_same_clock(clock_label: str, sent_at: int) -> bool:
+    """False for a label without a time"""
+    found = CLOCK_PATTERN.search(clock_label)
+    if found is None:
+        return False
+    moment = datetime.fromtimestamp(sent_at)
+    is_morning_label = "오전" in clock_label or "AM" in clock_label.upper()
+    is_afternoon_label = "오후" in clock_label or "PM" in clock_label.upper()
+    if (is_morning_label and moment.hour >= 12) or (is_afternoon_label and moment.hour < 12):
+        return False
+    return (int(found[1]) % 12, int(found[2])) == (moment.hour % 12, moment.minute)
+
+
 class ReactionPicker(Protocol):
     def list_reactions(self) -> list[tuple[str, str]]:
         """(set name, button description) of every usable reaction, in screen order"""
@@ -58,12 +85,8 @@ class OpenedChat(Protocol):
 
     def send_files(self, file_paths: list[str]) -> None: ...
 
-    def matching_histories(self, histories: list[list[MessageLine]]) -> list[int]:
-        """Indexes of the histories (oldest first) whose newest messages this window shows; macOS only"""
-        ...
-
-    def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
-        """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
+    def shown_messages(self) -> list[ShownMessage]:
+        """Text rows of this window once it stopped loading, top to bottom; macOS only"""
         ...
 
     def open_reaction_picker(

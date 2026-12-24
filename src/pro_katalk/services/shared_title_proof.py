@@ -1,20 +1,31 @@
-"""Which of two rooms of one title an open window is: its newest text messages against the database, or nothing."""
+"""Which of two rooms of one title an open window is: rows only the wanted room has ever had, or nothing."""
+
+from datetime import datetime
 
 from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.platform.chat_screen import MINIMUM_PROOF_ROWS, MINIMUM_PROOF_TEXTS, MessageLine, OpenedChat
+from pro_katalk.platform.chat_screen import (
+    MINIMUM_PROOF_ROWS,
+    MINIMUM_PROOF_TEXTS,
+    MessageLine,
+    OpenedChat,
+    ShownMessage,
+    is_same_clock,
+)
 
-# Newest text messages compared with the screen
+# Newest text messages a reaction target is looked for in
 HISTORY_LIMIT = 150
+# Rows on screen that no other chat of the title has, needed before anything is sent
+MINIMUM_OWN_ROWS = 3
 
 
-def load_text_history(database: ChatDatabase, chat_id: int) -> list[tuple[int, MessageLine]]:
-    """(log id, line) of the newest text messages, oldest first"""
+def load_text_history(database: ChatDatabase, chat_id: int, limit: int = HISTORY_LIMIT) -> list[tuple[int, MessageLine]]:
+    """(log id, line) of the newest text messages, oldest first; limit -1 reads them all"""
     rows = database.connection.execute(
         f"SELECT logId, message, authorId, sentAt FROM NTChatMessage WHERE chatId = ? AND type IN {TEXT_MESSAGE_TYPES} "
         "ORDER BY logId DESC LIMIT ?",
-        (chat_id, HISTORY_LIMIT),
+        (chat_id, limit),
     ).fetchall()[::-1]
     return [(row[0], MessageLine(row[1] or "", row[2] == database.own_user_id, row[3] or 0)) for row in rows]
 
@@ -22,6 +33,28 @@ def load_text_history(database: ChatDatabase, chat_id: int) -> list[tuple[int, M
 def has_enough_to_prove(history: list[MessageLine]) -> bool:
     recent = history[-MINIMUM_PROOF_ROWS:]
     return len(recent) == MINIMUM_PROOF_ROWS and len({line.text for line in recent}) >= MINIMUM_PROOF_TEXTS
+
+
+def _is_shown_message(shown: ShownMessage, line: MessageLine) -> bool:
+    """Same side, text and time; the day too when the window shows it"""
+    return (
+        shown.is_own == line.is_own
+        and shown.text.rstrip() == line.text.rstrip()
+        and is_same_clock(shown.clock_label, line.sent_at)
+        and (shown.day is None or shown.day == datetime.fromtimestamp(line.sent_at).date())
+    )
+
+
+def count_own_rows(shown: list[ShownMessage], wanted: list[MessageLine], rivals: list[list[MessageLine]]) -> int:
+    """Different rows on screen that the wanted chat has and no other chat ever had.
+    "Does not match the other chat" is no proof: its database may lag, or its window may be scrolled or loading"""
+    rival_lines = [line for history in rivals for line in history]
+    return len({
+        (row.is_own, row.text.rstrip(), row.clock_label, row.day)
+        for row in shown
+        if any(_is_shown_message(row, line) for line in wanted)
+        and not any(_is_shown_message(row, line) for line in rival_lines)
+    })
 
 
 class SharedTitleProof:
@@ -32,22 +65,26 @@ class SharedTitleProof:
         self._chat_ids = [chat_id, *rival_chat_ids]
 
     def _histories(self) -> list[list[MessageLine]]:
+        """Whole histories, wanted chat first: an old row of another chat must be recognized as its own"""
         database = self._open_database()
-        return [[line for _, line in load_text_history(database, chat_id)] for chat_id in self._chat_ids]
+        return [[line for _, line in load_text_history(database, chat_id, -1)] for chat_id in self._chat_ids]
 
     def ensure_provable(self) -> None:
-        """Before the user is asked: a room with too few or repeated messages can never be proven"""
-        if not has_enough_to_prove(self._histories()[0]):
+        """Before the user is asked: a chat with little history cannot be compared, this one or another"""
+        if not all(has_enough_to_prove(history) for history in self._histories()):
             raise ProKaTalkError(
                 "chat_id_not_proven",
-                f"Another chat has this title, and this one has too few messages to be told apart "
-                f"({MINIMUM_PROOF_ROWS} text messages with {MINIMUM_PROOF_TEXTS} different texts); nothing was sent",
+                f"Another chat has this title, and one of them has too few messages in this computer's database to be "
+                f"told apart ({MINIMUM_PROOF_ROWS} text messages with {MINIMUM_PROOF_TEXTS} different texts); "
+                "nothing was sent",
                 ["Ask the user to send this in KakaoTalk, or to rename one of the two chats"],
             )
 
     def verify(self, chat: OpenedChat) -> None:
-        """Only the wanted room's history fits the window, else nothing is sent. Read now: the open synced the room"""
-        if chat.matching_histories(self._histories()) != [0]:
+        """Read the window first, then the database: opening synced the room"""
+        shown = chat.shown_messages()
+        wanted, *rivals = self._histories()
+        if count_own_rows(shown, wanted, rivals) < MINIMUM_OWN_ROWS:
             raise ProKaTalkError(
                 "chat_id_not_proven",
                 "The open window could not be proven to be this chat id; nothing was sent",

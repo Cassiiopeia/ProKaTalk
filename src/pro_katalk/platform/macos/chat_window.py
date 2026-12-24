@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.chat_screen import MINIMUM_PROOF_ROWS, ChatRow
+from pro_katalk.platform.chat_screen import ChatRow
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -27,7 +27,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
-from pro_katalk.platform.macos.message_reaction import find_message_cell, open_reaction_picker
+from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
@@ -44,6 +44,10 @@ HISTORY_ROWS_TO_CHECK = 8
 HISTORY_ROW_DEPTH = 5
 # kAXErrorInvalidUIElement, reported for a row without a parent table
 AX_ERROR_INVALID_ELEMENT = -25202
+
+
+# Pause between the two reads that have to agree
+HISTORY_SETTLE_SECONDS = 0.7
 
 
 def _nothing_sent(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
@@ -192,19 +196,21 @@ class MacosOpenedChat:
         title = read_attribute(self._window, "AXTitle")
         return capture_window_pages(self._process_identifier, title, _history_area(self._window), pages, folder)
 
-    def matching_histories(self, histories) -> list[int]:
+    def shown_messages(self):
         raise_window(self._window)
+        previous = None
 
-        def find_matching() -> list[int]:
-            area = _history_area(self._window)
-            return [
-                index
-                for index, history in enumerate(histories)
-                if history and find_message_cell(area, history, len(history) - 1, MINIMUM_PROOF_ROWS) is not None
-            ]
+        # The history fills in after the window shows: two equal reads in a row mean it settled
+        def read_settled():
+            nonlocal previous
+            latest = read_shown_messages(_history_area(self._window))
+            is_settled = bool(latest) and latest == previous
+            previous = latest
+            if not is_settled:
+                time.sleep(HISTORY_SETTLE_SECONDS)
+            return latest if is_settled else None
 
-        # The history loads after the window shows
-        return wait_until(find_matching, WINDOW_WAIT_SECONDS) or []
+        return wait_until(read_settled, WINDOW_WAIT_SECONDS) or []
 
     def open_reaction_picker(self, history, target_index: int, is_room_unproven: bool):
         raise_window(self._window)

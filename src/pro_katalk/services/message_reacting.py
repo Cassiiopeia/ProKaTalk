@@ -23,6 +23,7 @@ from pro_katalk.services.reaction_preferences import (
 )
 from pro_katalk.services.reaction_target import ReactionTarget, load_target, pick_verified_room, resolve_screen_room
 from pro_katalk.services.screen_lock import hold_screen_lock
+from pro_katalk.services.speaking_styles import is_auto_reaction_allowed, load_speaking_styles, resolve_chat_style
 
 PURPOSE = "react"
 # The database's name for some reactions, which tells nothing apart
@@ -212,7 +213,8 @@ def react_to_message(request: ReactRequest) -> CommandResult:
     send_preferences, reaction_preferences = load_send_preferences(), load_reaction_preferences()
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
-    query = request.reaction or reaction_preferences.default_reaction
+    style = resolve_chat_style(database, chat_id, load_speaking_styles())
+    query = request.reaction or style.reaction
     is_default = request.reaction is None
     state = read_reaction_state(database, chat_id, request.log_id)
     if request.should_remove:
@@ -234,12 +236,16 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         # The automatic reaction covers only the default one, added to another person's message
         is_automatic = (
-            chat_id in reaction_preferences.auto_chat_ids
-            and (is_default or query == reaction_preferences.default_reaction)
+            is_auto_reaction_allowed(chat_id, reaction_preferences.auto_chat_ids, style)
+            and (is_default or query == style.reaction)
             and not target.history[target.index].is_own
         )
         is_exempt_as_alias_or_setting = picked.alias is not None or not send_preferences.requires_confirmation
-        needs_confirmation = picked.should_always_confirm or not (is_exempt_as_alias_or_setting or is_automatic)
+        # A Me room with automatic reaction on: this call cannot be told from an automatic one, so it asks
+        is_held_back_by_me_mode = (style.is_me or style.has_me_member) and chat_id in reaction_preferences.auto_chat_ids
+        needs_confirmation = (
+            picked.should_always_confirm or is_held_back_by_me_mode or not (is_exempt_as_alias_or_setting or is_automatic)
+        )
         # Only the automatic setting spares the question here, so it has to hold until the press
         is_allowed_by_automatic = not needs_confirmation and not is_exempt_as_alias_or_setting
         if needs_confirmation:
@@ -259,7 +265,9 @@ def react_to_message(request: ReactRequest) -> CommandResult:
             def should_still_press() -> bool:
                 if is_allowed_by_automatic:
                     latest = load_reaction_preferences()
-                    if chat_id not in latest.auto_chat_ids or latest.default_reaction != query:
+                    latest_style = resolve_chat_style(database, chat_id, load_speaking_styles())
+                    is_still_allowed = is_auto_reaction_allowed(chat_id, latest.auto_chat_ids, latest_style)
+                    if not is_still_allowed or latest_style.reaction != query:
                         return False
                 return read_reaction_state(database, chat_id, request.log_id).own == state.own
 

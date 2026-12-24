@@ -11,7 +11,7 @@ LOCK_FOLDER_NAME = "lock"
 LOCK_FILE_NAME = "screen.lock"
 
 
-def _lock_without_waiting(handle) -> None:
+def lock_without_waiting(handle) -> None:
     """The system drops the lock when the process ends, so a killed command never blocks the next one."""
     if sys.platform == "win32":
         import msvcrt
@@ -29,7 +29,7 @@ def hold_screen_lock():
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / LOCK_FILE_NAME, "ab") as handle:
         try:
-            _lock_without_waiting(handle)
+            lock_without_waiting(handle)
         except OSError as error:
             raise ProKaTalkError(
                 "another_command_running",

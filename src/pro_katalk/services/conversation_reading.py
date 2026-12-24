@@ -1,5 +1,6 @@
 """read: one conversation in the same shape on every system, from wherever that system keeps it."""
 
+from dataclasses import replace
 from datetime import datetime
 
 from pro_katalk.core.command_result import CommandResult
@@ -8,12 +9,13 @@ from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.attachment_listing import list_attachments
-from pro_katalk.services.chat_directory import open_database
-from pro_katalk.services.chat_reading import read_chat
+from pro_katalk.services.chat_directory import ChatDirectory, open_database
+from pro_katalk.services.chat_reading import read_chat, resolve_chat_id
 from pro_katalk.services.data_freshness import with_freshness
 from pro_katalk.services.reaction_counting import with_reaction_counts
 from pro_katalk.services.reply_source import add_reply_sources
 from pro_katalk.services.room_reading import DATA_WARNING, read_history
+from pro_katalk.services.speaking_styles import RoomFacts, describe_room_style, load_speaking_styles, read_room_facts
 
 DEFAULT_READ_LIMIT = 50
 PHOTO_KINDS = ("photo", "multi-photo")
@@ -23,13 +25,24 @@ def read_conversation(chat: str, limit: int, since: str | None, until: str | Non
     """Windows has no database access: the app's own export is read instead."""
     parse_time_range(since, until)
     if current_platform_name() == PLATFORM_WINDOWS:
-        return read_history(chat, limit, since, until)
+        history = read_history(chat, limit, since, until)
+        # No chat ids on Windows: only the default style applies there
+        style = describe_room_style(RoomFacts(room_name=history.data["chat"]), load_speaking_styles())
+        return replace(history, data={**history.data, "style": style})
+    styles = load_speaking_styles()
     name, messages, total = read_chat(chat, limit, since, until)
+    database = open_database()
+    facts = read_room_facts(ChatDirectory(database), resolve_chat_id(chat, database))
     return with_freshness(CommandResult(
         is_ok=True,
         code="messages_read",
         summary=f"{len(messages)} of {total} message(s), oldest first",
-        data={"chat": name, "messages": add_reply_sources(open_database(), with_reaction_counts(messages)), "total": total},
+        data={
+            "chat": name,
+            "style": describe_room_style(facts, styles),
+            "messages": add_reply_sources(database, with_reaction_counts(messages)),
+            "total": total,
+        },
         hints=[DATA_WARNING],
     ))
 

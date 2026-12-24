@@ -3,8 +3,9 @@
 import json
 from dataclasses import dataclass
 
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
-from pro_katalk.core.reaction_catalog import DEFAULT_REACTION, ReactionEntry
+from pro_katalk.core.reaction_catalog import DEFAULT_REACTION, ReactionEntry, build_keys, find_matches
 from pro_katalk.services.config_file import invalid_config, read_config
 
 WORK_FEATURE = "react"
@@ -52,6 +53,25 @@ def load_cached_catalog() -> list[ReactionEntry]:
 
 def save_catalog(entries: list[ReactionEntry]) -> None:
     _write_work_file(CATALOG_FILE_NAME, entries)
+
+
+def check_reaction_setting(query: str) -> str:
+    """The key to store. Checked against the saved list when there is one, else when it is first used"""
+    cleaned = query.strip()
+    if not cleaned:
+        raise ProKaTalkError("setting_invalid", "A reaction cannot be empty", ["pro-katalk react --list"])
+    entries = load_cached_catalog()
+    if not entries:
+        return cleaned
+    matches, keys = find_matches(entries, cleaned), build_keys(entries)
+    if len(matches) != 1:
+        raise ProKaTalkError(
+            "reaction_name_ambiguous" if matches else "reaction_not_available",
+            "Not exactly one usable reaction has this name; nothing was changed",
+            ["pro-katalk react --list"],
+            data={"candidates": [keys[index] for index in matches]},
+        )
+    return keys[matches[0]]
 
 
 def load_learned_id(key: str) -> tuple | None:

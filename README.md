@@ -87,6 +87,8 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | "Tell them I'm in" | `send`, after you say yes |
 | "From now on 'lunch' means that room" | `alias add` |
 | "Mark that one as seen" | `react`, after you say yes |
+| "Write to Mina the way I would" | `style set` |
+| "What are you watching?" / "Stop watching" | `watch --status`, `watch --stop` |
 | "Stop asking me before sending" | `config confirmation off`, after you confirm the change |
 
 ## Safety
@@ -120,6 +122,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `chats`: Chat aliases, name cache and exclude list | ✅ | — |
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
 | `react`: Add a reaction to a message, with an optional automatic one per chat | ✅ | — |
+| `style`: Say how messages are written, per person or room: as an assistant or as you | ✅ | — |
 | `alias`: Name rooms, then send to them without confirming each time | — | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
 | `view`: Open a room and take pictures of its window | ✅ | ✅ |

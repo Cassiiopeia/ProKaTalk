@@ -1,27 +1,17 @@
-"""Wait until a new message arrives, asking the database only when its file changed."""
+"""What is new in the watched rooms: from where each one counts, and what one answer shows."""
 
-import os
 import time
 from dataclasses import dataclass
 
 from pro_katalk.core.chat_models import SYSTEM_EVENT_TYPE, cut_long_text
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.chat_directory import ChatDirectory, open_database
+from pro_katalk.services.chat_directory import ChatDirectory
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, find_self_chat_id, resolve_chat_id
-from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
-from pro_katalk.services.reaction_preferences import load_reaction_preferences
 from pro_katalk.services.room_filters import list_quiet_chat_ids, list_room_positions
-from pro_katalk.services.watch_state import ALL_ROOMS_WAIT, WatchState, load_watch_state, save_watch_state
+from pro_katalk.services.speaking_styles import describe_room_style, load_speaking_styles, read_room_facts
+from pro_katalk.services.watch_state import ALL_ROOMS_WAIT, WatchState, save_watch_state
 
-FILE_CHECK_SECONDS = 1.0
-# A burst is returned once: wait for this long without another message, but never past the longest wait
-BURST_QUIET_SECONDS = 3.0
-BURST_LONGEST_SECONDS = 6.0
-# Reading the app window costs more than a file check, so the sign-in state is looked at less often
-SIGN_IN_CHECK_SECONDS = 60.0
-# One odd reading of the app must not end a long wait: the warning has to come back this much later
-SIGN_IN_RECHECK_SECONDS = 10.0
 # More than this is left for the next run, which returns at once. One answer stays readable whatever arrived
 MESSAGES_PER_ROOM_LIMIT = 50
 MESSAGES_PER_ANSWER_LIMIT = 100
@@ -36,7 +26,6 @@ SHORTEST_TEXT_LIMIT = 30
 class WatchRequest:
     chat_selectors: tuple[str, ...] = ()  # empty means every room
     reply_to_selector: str | None = None
-    timeout_seconds: float = 30 * 60
     should_include_own: bool = False
     should_include_muted_and_channels: bool = False
 
@@ -186,85 +175,24 @@ class MessageWatch:
         directory = ChatDirectory(self.database)
         message_count = sum(len(rows) for _, rows in found)
         text_limit = max(SHORTEST_TEXT_LIMIT, min(MESSAGE_TEXT_LIMIT, ANSWER_TEXT_BUDGET // max(message_count, 1)))
-        auto_chat_ids = load_reaction_preferences().auto_chat_ids
+        styles = load_speaking_styles()
         rooms = []
         for chat_id, rows in found:
             self.state.mark_reported(chat_id, rows[-1][1])
             messages = [_to_chat_message(row, self.database.own_user_id).to_json_dict() for row in rows]
+            style = describe_room_style(read_room_facts(directory, chat_id), styles)
             rooms.append({
                 "chat_id": chat_id,
                 "chat": directory.room_name(chat_id),
-                "is_auto_reaction_on": chat_id in auto_chat_ids,
+                "is_auto_reaction_on": style.pop("is_auto_reaction_on"),
+                "style": style,
                 "messages": [cut_long_text(message, text_limit) for message in messages],
             })
-        remaining = [count for count in (self._count_messages(room) for room in self._watched_rooms()) if count]
+        remaining = self.count_unreported()
         self.save_alive()
         return WatchOutcome(rooms, remaining_rooms=len(remaining), remaining_messages=sum(remaining))
 
+    def count_unreported(self) -> list[int]:
+        """Per room holding something not reported yet, how many messages"""
+        return [count for count in (self._count_messages(room) for room in self._watched_rooms()) if count]
 
-def _file_signature(paths) -> tuple:
-    """Size and change time of the database files; the -wal file takes new messages first"""
-    signature = []
-    for path in paths:
-        try:
-            status = os.stat(path)
-            signature.append((status.st_mtime_ns, status.st_size))
-        except OSError:
-            signature.append(None)
-    return tuple(signature)
-
-
-def _find_stale_freshness(database: ChatDatabase) -> dict | None:
-    """A signed-out or closed app receives nothing: waiting on it would be silence that looks like quiet"""
-    freshness = describe_freshness(database)
-    return freshness if freshness and freshness["warning"] else None
-
-
-def _collect_burst(watch: MessageWatch, found: list) -> list:
-    """Returns once nothing has been added for a moment"""
-    started_at = changed_at = time.monotonic()
-    count = sum(len(rows) for _, rows in found)
-    while True:
-        now = time.monotonic()
-        if now - changed_at >= BURST_QUIET_SECONDS or now - started_at >= BURST_LONGEST_SECONDS:
-            return found
-        time.sleep(FILE_CHECK_SECONDS)
-        latest = watch.find_new_messages()
-        latest_count = sum(len(rows) for _, rows in latest)
-        if latest_count > count:
-            found, count, changed_at = latest, latest_count, time.monotonic()
-
-
-def watch_for_messages(request: WatchRequest) -> WatchOutcome | None:
-    """What arrived (or was missed during a break), or None when the time ran out"""
-    database = open_database()
-    watch = MessageWatch(request, database, load_watch_state())
-    missed = watch.start()
-    if missed:
-        return missed
-    deadline = time.monotonic() + request.timeout_seconds
-    next_sign_in_check_at = time.monotonic()
-    was_stale = False
-    seen_signature = None
-    while True:
-        # The signature is taken before the query, so a message written during it is seen on the next turn
-        signature = _file_signature(database.file_paths)
-        if signature != seen_signature:
-            seen_signature = signature
-            found = watch.find_new_messages()
-            if found:
-                return watch.report(_collect_burst(watch, found))
-        now = time.monotonic()
-        if now >= next_sign_in_check_at:
-            freshness = _find_stale_freshness(database)
-            if freshness and was_stale:
-                raise ProKaTalkError(
-                    "not_receiving", freshness["warning"], [SIGN_IN_NEXT_STEP], data={"freshness": freshness}
-                )
-            was_stale = freshness is not None
-            watch.save_alive()
-            next_sign_in_check_at = now + (SIGN_IN_RECHECK_SECONDS if was_stale else SIGN_IN_CHECK_SECONDS)
-        if now >= deadline:
-            watch.save_alive()
-            return None
-        time.sleep(min(FILE_CHECK_SECONDS, max(deadline - now, 0)))

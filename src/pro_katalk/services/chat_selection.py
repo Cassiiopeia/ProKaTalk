@@ -159,3 +159,23 @@ def pick_room(screen: ChatScreen, chat_name: str | None, preferences: SendPrefer
     else:
         should_always_confirm = preferences.should_always_confirm_room(row.name)
     return PickedRoom(row, identity, alias, should_always_confirm)
+
+
+def pick_room_by_chat_id(screen: ChatScreen, chat_id: int, preferences: SendPreferences) -> PickedRoom:
+    """Database id > its title > the same screen checks as a title > the picked room must be that id"""
+    directory = load_room_directory()
+    room = directory.find_by_id(chat_id) if directory else None
+    if room is None:
+        raise ProKaTalkError(
+            "chat_id_unknown" if directory else "chat_id_unavailable",
+            "No chat has this id; nothing was sent" if directory else
+            "Sending by chat id needs the local chat database (macOS); nothing was sent",
+            ["Take the id from: pro-katalk chats" if directory else "Send with the exact room name instead"],
+        )
+    picked = pick_room(screen, None if room.kind == ROOM_KIND_SELF else room.name, preferences)
+    if picked.identity is None or picked.identity.chat_id != chat_id:
+        raise ProKaTalkError(
+            "chat_id_not_proven", "The room on screen could not be proven to be this id; nothing was sent",
+            ["Ask the user to open that room, then run again"],
+        )
+    return picked

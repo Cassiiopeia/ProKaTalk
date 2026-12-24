@@ -6,9 +6,10 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
-from pro_katalk.services.chat_selection import pick_room
+from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
+from pro_katalk.services.sent_message_check import prepare_sent_message_check
 
 
 def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTalkError:
@@ -41,9 +42,10 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
 
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
-    is_ask_only: bool = False,
+    is_ask_only: bool = False, chat_id: int | None = None,
 ) -> CommandResult:
-    """Validate > pick one chat > (dry run stops) > the user's yes > open it > send files, then text. None = self chat."""
+    """Validate > pick one chat > (dry run stops) > the user's yes > send files, then text > find it in the database.
+    None = self chat, unless chat_id names the room."""
     # An empty name matches every room, so it could send to the only open one
     if chat_name is not None and not chat_name.strip():
         raise ProKaTalkError("chat_missing", "The room name is empty; nothing was sent", ["pro-katalk send --help"])
@@ -65,7 +67,8 @@ def send_message(
                 "Sending files on Windows was turned off in the settings; nothing was sent",
                 ["Send text only, or turn it back on: pro-katalk config windows-files on"],
             )
-        picked = pick_room(screen, chat_name, preferences)
+        picked = (pick_room(screen, chat_name, preferences) if chat_id is None
+                  else pick_room_by_chat_id(screen, chat_id, preferences))
         row, identity = picked.row, picked.identity
         is_alias = picked.alias is not None
         # always-confirm rooms ask even when confirmation is off
@@ -85,6 +88,7 @@ def send_message(
             if confirm_token is None:
                 return request_confirmation(row.name, text, resolved_paths, room_key, room)
             consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key)
+        delivery = {}
         with screen.open_chat(row) as chat:
             if resolved_paths:
                 try:
@@ -95,8 +99,12 @@ def send_message(
                         error.next_steps.append("The text was not sent")
                     raise
             if text:
+                # Taken before Enter, so only a newer message counts as proof
+                check = prepare_sent_message_check(identity.chat_id) if identity else None
                 try:
                     chat.send_text(text)
+                    if check:
+                        delivery = check.find(text)
                 except Exception as error:
                     if not resolved_paths:
                         raise
@@ -104,7 +112,7 @@ def send_message(
     return CommandResult(
         is_ok=True,
         code="sent",
-        summary="Handed to KakaoTalk",
-        data=plan,
+        summary="Sent: the message is in the chat" if delivery else "Handed to KakaoTalk",
+        data={**plan, **delivery},
         hints=["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"],
     )

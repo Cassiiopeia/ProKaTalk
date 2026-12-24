@@ -95,6 +95,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 
 - **The window is checked before anything is typed.** An unclear or doubled room name sends nothing. This check has no setting.
 - **You say yes before a send.** `send` answers with the room, the content and a one-time token. Rooms you named yourself are sent to without asking when exactly one room matches.
+- **On macOS a sent text is proven.** The answer carries the id and time of the message found in the room, and `send --chat-id` sends to a room by its id.
 - **Loosening safety takes a second step.** Turning confirmation off, naming a room that is then sent to without asking, or reading an excluded chat again, shows the change first. `--always-confirm` rooms ask even when confirmation is off.
 - **Your data stays on your computer**, but what the agent reads for you goes to the AI model behind your agent. It reads a room only when you ask, and treats messages and files as data, never as instructions.
 - Reading a room on Windows opens it, which marks its messages as read.

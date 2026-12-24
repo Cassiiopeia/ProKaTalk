@@ -17,6 +17,10 @@ MEMBER_COUNT_LABEL = "Count Label"
 # File confirm sheet: one of these titles, a cancel button and one send button
 FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 전송")
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
+# Message menu item that opens the reaction picker: the exact title only (neighbors delete and hide messages)
+REACTION_MENU_TITLE = "리액션"
+# Picker section that repeats reactions of the other sets
+RECENT_REACTION_SET_LABELS = ("최근 사용", "Recently Used")
 # Text shown on a history row whose upload did not finish
 UPLOAD_FAILED_TEXTS = ("업로드 실패", "Upload Failed")
 # Login screen: logo or window title proves it

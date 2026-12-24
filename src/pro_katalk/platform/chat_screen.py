@@ -1,5 +1,6 @@
 """Chat screen: the port every OS implements to find a chat in the running app and send into it."""
 
+from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +29,25 @@ class ChatRow:
     is_self: bool = False  # found by the self chat badge, not by name
 
 
+@dataclass(frozen=True)
+class MessageLine:
+    """A text message as the database has it, to find its row on screen"""
+
+    text: str
+    is_own: bool
+    sent_at: int  # epoch seconds
+
+
+class ReactionPicker(Protocol):
+    def list_reactions(self) -> list[tuple[str, str]]:
+        """(set name, button description) of every usable reaction, in screen order"""
+        ...
+
+    def press_reaction(self, index: int, should_still_press: Callable[[], bool]) -> None:
+        """Press the reaction at that index of list_reactions, only if the message row and the check still hold"""
+        ...
+
+
 class OpenedChat(Protocol):
     def send_text(self, text: str) -> None: ...
 
@@ -35,6 +55,13 @@ class OpenedChat(Protocol):
 
     def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
         """Pictures of this chat window only, newest screen first (macOS; Windows captures through RoomArchive)."""
+        ...
+
+    def open_reaction_picker(
+        self, history: list[MessageLine], target_index: int, is_room_unproven: bool
+    ) -> AbstractContextManager[ReactionPicker]:
+        """The reaction picker of exactly history[target_index] (oldest first, ending at the newest); macOS only.
+        is_room_unproven: the title came from the caller, so many more rows have to match"""
         ...
 
 

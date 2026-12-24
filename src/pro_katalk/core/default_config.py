@@ -1,5 +1,7 @@
 """Default config.json: settings only, never secrets (the saved login goes to the OS keychain)."""
 
+from pro_katalk.core.reaction_catalog import DEFAULT_REACTION
+
 CONFIG_SCHEMA_VERSION = 1
 
 DEFAULT_CONFIG: dict = {
@@ -15,6 +17,12 @@ DEFAULT_CONFIG: dict = {
     # Windows only: room titles that reading and exporting skip (no chat ids there)
     "excluded_room_titles": [],
     "export": {"default_format": "csv"},
+    "react": {
+        # Change with: config reaction
+        "default_reaction": DEFAULT_REACTION,
+        # Chats where the agent may add the default reaction without asking (config auto-reaction on|off <chat>)
+        "auto_chat_ids": [],
+    },
     "send": {
         # Ask the user before every send. Off only when the user asks (config confirmation off); the window check always runs
         "requires_confirmation": True,

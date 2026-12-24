@@ -1,0 +1,287 @@
+"""One message of an open chat window: find its row, open its menu, pick a reaction. No coordinate clicks."""
+
+import re
+import threading
+import time
+from contextlib import contextmanager
+from datetime import datetime
+
+import HIServices
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.chat_screen import MessageLine
+from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos.accessibility import children_of, find_child, press, read_attribute, wait_until, write_attribute
+
+MENU_WAIT_SECONDS = 5.0
+PICKER_WAIT_SECONDS = 5.0
+PICKER_SEARCH_DEPTH = 7
+# The picker loads rows while scrolling
+PICKER_SCROLL_SETTLE_SECONDS = 0.7
+PICKER_SCROLL_STEP_LIMIT = 60
+# Pixels kept between two scroll steps, so no row falls in between
+PICKER_SCROLL_OVERLAP = 60
+# Older rows that must also match
+CONTEXT_ROWS = 3
+# A screen lagging by up to this many messages must be told apart from a current one
+LAG_LIMIT = 3
+# Proof that a window named by --title is the chat: the database cannot say so itself
+TITLE_MINIMUM_ROWS = 8
+TITLE_MINIMUM_TEXTS = 3
+# How long nothing may show up before a menu or picker counts as gone (longer after a failure: it may come late)
+CLOSE_QUIET_SECONDS = 1.0
+LATE_QUIET_SECONDS = 3.0
+CLOSE_LIMIT_SECONDS = 10.0
+CLOCK_PATTERN = re.compile(r"(\d{1,2}):(\d{2})")
+
+
+def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac and run the command again") -> ProKaTalkError:
+    return ProKaTalkError(code, f"{summary}; no reaction was changed", [next_step])
+
+
+def _frame(element) -> tuple[float, float, float, float] | None:
+    position, size = read_attribute(element, "AXPosition"), read_attribute(element, "AXSize")
+    if position is None or size is None:
+        return None
+    point = HIServices.AXValueGetValue(position, HIServices.kAXValueCGPointType, None)[1]
+    extent = HIServices.AXValueGetValue(size, HIServices.kAXValueCGSizeType, None)[1]
+    return point.x, point.y, extent.width, extent.height
+
+
+def _text_rows(history_area) -> list[tuple]:
+    """(cell, text, clock label or "", is own side) of every row that shows message text, top to bottom"""
+    table = find_child(history_area, "AXTable") if history_area else None
+    rows = []
+    for row in children_of(table, "AXRow") if table else []:
+        for cell in children_of(row, "AXCell"):
+            text_area = find_child(cell, "AXTextArea")
+            if text_area is None:
+                continue
+            labels = (str(read_attribute(label, "AXValue") or "") for label in children_of(cell, "AXStaticText"))
+            clock = next((label for label in labels if CLOCK_PATTERN.search(label)), "")
+            cell_frame, text_frame = _frame(cell), _frame(text_area)
+            if cell_frame is None or text_frame is None:
+                continue
+            is_own = text_frame[0] - cell_frame[0] > cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
+            rows.append((cell, str(read_attribute(text_area, "AXValue") or ""), clock, is_own))
+    return rows
+
+
+def _is_same_message(row: tuple, line: MessageLine) -> bool:
+    _, text, clock, is_own = row
+    if text.rstrip() != line.text.rstrip() or is_own != line.is_own:
+        return False
+    found = CLOCK_PATTERN.search(clock)
+    if found is None:
+        return True
+    moment = datetime.fromtimestamp(line.sent_at)
+    is_morning_label = "오전" in clock or "AM" in clock.upper()
+    is_afternoon_label = "오후" in clock or "PM" in clock.upper()
+    if (is_morning_label and moment.hour >= 12) or (is_afternoon_label and moment.hour < 12):
+        return False
+    return (int(found[1]) % 12, int(found[2])) == (moment.hour % 12, moment.minute)
+
+
+def _do_rows_match(rows: list[tuple], lines: list[MessageLine]) -> bool:
+    """Bottom up, as far as both reach"""
+    return all(_is_same_message(row, line) for row, line in zip(reversed(rows), reversed(lines), strict=False))
+
+
+def find_message_cell(history_area, history: list[MessageLine], target_index: int, minimum_rows: int = 0):
+    """The cell of history[target_index], only when every row from there to the newest matches in order
+    and the screen cannot also be read as missing the newest messages"""
+    rows = _text_rows(history_area)
+    newer_count = len(history) - 1 - target_index
+    checked_count = max(newer_count + 1 + min(CONTEXT_ROWS, target_index), minimum_rows)
+    if len(rows) <= newer_count or (minimum_rows and min(len(rows), len(history)) < checked_count):
+        return None
+    compared_count = min(checked_count, len(rows))
+    if not _do_rows_match(rows, history[len(history) - checked_count :]):
+        return None
+    for lag in range(1, LAG_LIMIT + 1):
+        older = history[: max(len(history) - lag, 0)]
+        if len(older) >= compared_count and _do_rows_match(rows, older[-checked_count:]):
+            return None
+    return rows[-1 - newer_count][0]
+
+
+def _choose_reaction_item(cell) -> None:
+    menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+    if menu is None:
+        raise _refused("message_menu_not_opened", "The menu of this message did not open")
+    items = [
+        item
+        for item in children_of(menu, "AXMenuItem")
+        if read_attribute(item, "AXTitle") == screen_elements.REACTION_MENU_TITLE
+    ]
+    if len(items) != 1:
+        raise _refused(
+            "reaction_not_in_menu",
+            "This message menu has no reaction item (the chat with yourself has none)",
+            "Tell the user this message cannot be given a reaction here",
+        )
+    if not press(items[0]):
+        raise _refused("reaction_menu_not_pressed", "The reaction item of the menu could not be pressed")
+
+
+def _find_popover(element, depth: int):
+    if read_attribute(element, "AXRole") == "AXPopover":
+        return element
+    if depth == 0:
+        return None
+    for child in children_of(element):
+        found = _find_popover(child, depth - 1)
+        if found is not None:
+            return found
+    return None
+
+
+def _buttons_under(element, depth: int = 4) -> list:
+    buttons = []
+    for child in children_of(element):
+        if read_attribute(child, "AXRole") == "AXButton":
+            buttons.append(child)
+        elif depth:
+            buttons.extend(_buttons_under(child, depth - 1))
+    return buttons
+
+
+class MacosReactionPicker:
+    """The picker's browse list only: its search also returns locked (paid) reactions, so it is never used"""
+
+    def __init__(self, popover, history_area, history: list[MessageLine], target_index: int, cell, minimum_rows: int):
+        self._minimum_rows = minimum_rows
+        self._popover = popover
+        self._history_area = history_area
+        self._history = history
+        self._target_index = target_index
+        self._cell = cell
+        self._positions: list[tuple] = []  # (set name, y, x, description, scroll value)
+
+    def _scroll_area(self):
+        scroll_area = find_child(self._popover, "AXScrollArea")
+        if scroll_area is None:
+            raise self._changed()
+        return scroll_area
+
+    @staticmethod
+    def _changed() -> ProKaTalkError:
+        return _refused("reaction_picker_changed", "The reaction picker looks different than expected", "Report it in an issue")
+
+    def _visible_buttons(self) -> dict[tuple, object]:
+        """(set name, y, x) inside the list > button"""
+        content = children_of(self._scroll_area())[0]
+        origin = _frame(content)
+        found = {}
+        for set_list in children_of(content, "AXList"):
+            set_name = str(read_attribute(set_list, "AXDescription") or "")
+            if set_name in screen_elements.RECENT_REACTION_SET_LABELS:
+                continue
+            for button in _buttons_under(set_list):
+                frame = _frame(button)
+                if not set_name or frame is None or origin is None:
+                    raise self._changed()
+                found[(set_name, round(frame[1] - origin[1]), round(frame[0] - origin[0]))] = button
+        return found
+
+    def _scroll_to(self, value: float) -> None:
+        bar = read_attribute(self._scroll_area(), "AXVerticalScrollBar")
+        if bar is not None:
+            write_attribute(bar, "AXValue", value)
+        time.sleep(PICKER_SCROLL_SETTLE_SECONDS)
+
+    def list_reactions(self) -> list[tuple[str, str]]:
+        seen: dict[tuple, tuple[str, float]] = {}
+        position = 0.0
+        for _step in range(PICKER_SCROLL_STEP_LIMIT):
+            content, view = _frame(children_of(self._scroll_area())[0]), _frame(self._scroll_area())
+            if content is None or view is None:
+                raise self._changed()
+            hidden_height = max(content[3] - view[3], 1)
+            value = min(1.0, position / hidden_height)
+            self._scroll_to(value)
+            for place, button in self._visible_buttons().items():
+                seen[place] = (str(read_attribute(button, "AXDescription") or ""), value)
+            if value >= 1.0:
+                # Rows that loaded at the end make the list longer: go on until it stops growing
+                grown = _frame(children_of(self._scroll_area())[0])
+                if grown is None or grown[3] <= content[3]:
+                    break
+            position += max(view[3] - PICKER_SCROLL_OVERLAP, 1)
+        else:
+            raise _refused("reaction_list_incomplete", "The reaction list did not reach its end")
+        order = sorted(seen, key=lambda place: (place[1], place[2]))
+        self._positions = [(*place, *seen[place]) for place in order]
+        return [(entry[0], entry[3]) for entry in self._positions]
+
+    def press_reaction(self, index: int, should_still_press) -> None:
+        set_name, top, left, description, scroll_value = self._positions[index]
+        self._scroll_to(scroll_value)
+        button = self._visible_buttons().get((set_name, top, left))
+        if button is None or read_attribute(button, "AXDescription") != description:
+            raise self._changed()
+        if read_attribute(button, "AXEnabled") is False:
+            raise _refused("reaction_locked", "This reaction is locked on this account", "Ask the user for another reaction")
+        # Last look: the row may have moved while the picker was open
+        cell = find_message_cell(self._history_area, self._history, self._target_index, self._minimum_rows)
+        if cell != self._cell or not should_still_press():
+            raise _refused("reaction_target_moved", "The message, its reactions or the settings changed while choosing")
+        if not press(button):
+            raise _refused("reaction_not_pressed", "The reaction could not be pressed")
+
+
+def _close_menu_and_picker(window, cell, opener: threading.Thread, quiet_seconds: float) -> bool:
+    """Cancel whatever shows up until nothing has for a while; False when something stays open"""
+    started_at = quiet_since = time.monotonic()
+    while True:
+        leftovers = [e for e in (find_child(cell, "AXMenu"), _find_popover(window, PICKER_SEARCH_DEPTH)) if e is not None]
+        for element in leftovers:
+            HIServices.AXUIElementPerformAction(element, "AXCancel")
+        now = time.monotonic()
+        if leftovers or opener.is_alive():
+            quiet_since = now
+        if now - quiet_since >= quiet_seconds:
+            return True
+        if now - started_at >= CLOSE_LIMIT_SECONDS:
+            return False
+        time.sleep(0.2)
+
+
+@contextmanager
+def open_reaction_picker(window, history_area, history: list[MessageLine], target_index: int, is_room_unproven: bool):
+    minimum_rows = TITLE_MINIMUM_ROWS if is_room_unproven else 0
+    checked_texts = {line.text for line in history[-max(TITLE_MINIMUM_ROWS, len(history) - target_index) :]}
+    cell = None
+    if not is_room_unproven or len(checked_texts) >= TITLE_MINIMUM_TEXTS:
+        cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), MENU_WAIT_SECONDS)
+    if cell is None and is_room_unproven:
+        raise _refused(
+            "title_proof_too_weak",
+            f"The window named by --title is not proven to be this chat: it takes {TITLE_MINIMUM_ROWS} matching "
+            f"text rows with {TITLE_MINIMUM_TEXTS} different texts",
+            "Ask the user to add this reaction in KakaoTalk",
+        )
+    if cell is None:
+        raise _refused(
+            "reaction_target_uncertain",
+            "The message could not be told apart on screen (not loaded, or the rows do not match the database)",
+            "Run read again and check the log_id; an old message cannot be given a reaction",
+        )
+    if find_child(cell, "AXMenu") is not None or _find_popover(window, PICKER_SEARCH_DEPTH) is not None:
+        raise _refused("reaction_popover_already_open", "A menu or popover is already open here", "Close it, then run again")
+    # AXShowMenu may not return while the menu is open, so it runs beside the reader
+    opener = threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True)
+    try:
+        opener.start()
+        _choose_reaction_item(cell)
+        popover = wait_until(lambda: _find_popover(window, PICKER_SEARCH_DEPTH), PICKER_WAIT_SECONDS)
+        if popover is None:
+            raise _refused("reaction_picker_not_opened", "The reaction picker did not appear")
+        yield MacosReactionPicker(popover, history_area, history, target_index, cell, minimum_rows)
+    except BaseException as error:
+        is_closed = _close_menu_and_picker(window, cell, opener, LATE_QUIET_SECONDS)
+        if not is_closed and isinstance(error, ProKaTalkError):
+            error.next_steps.append("A menu or picker is still open in KakaoTalk: ask the user to close it")
+        raise
+    else:
+        _close_menu_and_picker(window, cell, opener, CLOSE_QUIET_SECONDS)

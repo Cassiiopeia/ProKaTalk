@@ -9,6 +9,10 @@
   "export": {
     "default_format": "csv"
   },
+  "react": {
+    "default_reaction": "미니 문방구/메모지",
+    "auto_chat_ids": []
+  },
   "send": {
     "requires_confirmation": true,
     "self_chat_name": "",

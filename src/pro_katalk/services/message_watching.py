@@ -10,6 +10,7 @@ from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, find_self_chat_id, resolve_chat_id
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
+from pro_katalk.services.reaction_preferences import load_reaction_preferences
 from pro_katalk.services.room_filters import list_quiet_chat_ids, list_room_positions
 from pro_katalk.services.watch_state import ALL_ROOMS_WAIT, WatchState, load_watch_state, save_watch_state
 
@@ -185,6 +186,7 @@ class MessageWatch:
         directory = ChatDirectory(self.database)
         message_count = sum(len(rows) for _, rows in found)
         text_limit = max(SHORTEST_TEXT_LIMIT, min(MESSAGE_TEXT_LIMIT, ANSWER_TEXT_BUDGET // max(message_count, 1)))
+        auto_chat_ids = load_reaction_preferences().auto_chat_ids
         rooms = []
         for chat_id, rows in found:
             self.state.mark_reported(chat_id, rows[-1][1])
@@ -192,6 +194,7 @@ class MessageWatch:
             rooms.append({
                 "chat_id": chat_id,
                 "chat": directory.room_name(chat_id),
+                "is_auto_reaction_on": chat_id in auto_chat_ids,
                 "messages": [cut_long_text(message, text_limit) for message in messages],
             })
         remaining = [count for count in (self._count_messages(room) for room in self._watched_rooms()) if count]

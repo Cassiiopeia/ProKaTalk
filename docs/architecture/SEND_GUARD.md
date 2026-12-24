@@ -29,6 +29,14 @@ Off switch: `pro-katalk config confirmation off`, run when the user asks for it.
 
 The CLI cannot tell who typed `--confirm`. Asking the user is the agent's job, written in `skills/pro-katalk/SKILL.md`; the CLI makes sure a preview happened and that what is sent is what was previewed.
 
+## Reactions
+
+`react` (macOS) asks for the same one-time yes, except for the default reaction on another person's message in a chat where the user turned automatic reaction on. The words are resolved to one exact key before the preview; the yes is bound to that key, its set's content, the chat, the message and `--title`. The message is found by its `log_id`: every text row from it down to the newest must match the database in text, side and time (AM/PM included), and the screen must not also fit a history missing its newest 1 to 3 messages, or nothing happens. Only the menu item titled exactly `리액션` is pressed, only from the picker's browse list (locked reactions appear only in its search), and only when it cannot take one of the user's reactions away. A menu or popover already open stops the command, and every refusal closes what it opened.
+
+A team chat or unnamed group has no title in the database: `--title` names the window by its exact title, and at least 8 text rows with at least 3 different texts must match in order. This proves the window shows the same recent text messages as the chat. It does not prove the room id: another room whose recent texts, sides and minutes are all the same would pass, and photos and other non-text messages are not compared.
+
+Known limit: a reaction just placed on a phone and not synced to this computer yet cannot be seen.
+
 ## Rooms the user has named
 
 `send.room_aliases` maps what the user calls a room to its exact title. It is separate from `chat_aliases`, which names chat ids for reading.

@@ -72,6 +72,12 @@ def _run(arguments) -> CommandResult:
     if outcome.remaining_messages:
         data["remaining"] = {"rooms": outcome.remaining_rooms, "messages": outcome.remaining_messages}
         next_steps = ["Run the same command again at once for the rest"]
+    next_steps += [
+        f"Auto reaction is on for chat {room['chat_id']}: for a message there that needs no answer, "
+        f"pro-katalk react {room['chat_id']} <log_id>"
+        for room in outcome.rooms
+        if room["is_auto_reaction_on"]
+    ]
     return CommandResult(
         is_ok=True,
         code="answered" if arguments.reply_to else "new_messages",

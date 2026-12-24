@@ -14,7 +14,6 @@ from pro_katalk.platform.windows.win32_desktop import Win32Desktop
 
 PRINT_WINDOW_FULL_CONTENT = 2
 PER_MONITOR_DPI_AWARE = 2
-BASE_DPI = 96
 WHEEL_STEP = 120
 INPUT_SETTLE_SECONDS = 0.05
 # Held down now, or pressed since the last read
@@ -59,9 +58,6 @@ class Win32RoomDesktop(Win32Desktop):
     def bring_to_front(self, window_handle: int) -> None:
         # Focus on the window itself: the program keeps its own inner focus
         self.focus_control(window_handle, window_handle)
-
-    def scale(self, window_handle: int) -> float:
-        return ctypes.windll.user32.GetDpiForWindow(window_handle) / BASE_DPI
 
     def control_box(self, window_handle: int, control_handle: int) -> tuple[int, int, int, int]:
         """The control's rectangle inside its top-level window."""

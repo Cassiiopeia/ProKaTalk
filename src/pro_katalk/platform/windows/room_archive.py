@@ -115,19 +115,21 @@ class WindowsRoomArchive:
         # Imported here: the sheet needs Pillow, which only Windows installs with the package
         from pro_katalk.platform.windows import room_media_range
 
+        cursor = self._desktop.cursor_position()
         drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
         try:
-            return room_media_range.build_media_range(self._desktop, drawer, newer_count, labels, destination)
+            return room_media_range.build_media_range(self._desktop, drawer, cursor, newer_count, labels, destination)
         finally:
             self._desktop.close_window(drawer)
 
-    def save_media_range(self, title: str, newer_count: int, offsets: list[int]) -> MediaDownload:
+    def save_media_range(self, title: str, newer_count: int, file_counts: dict[int, int]) -> MediaDownload:
         from pro_katalk.platform.windows import room_media_range
 
+        cursor = self._desktop.cursor_position()
         drawer = room_drawer.open_drawer(self._desktop, self._window_of(title), title, MEDIA_TAB_PHOTOS, 1)
         try:
             return room_media_range.download_range_items(
-                self._desktop, drawer, newer_count, offsets, room_drawer.resolve_received_folder()
+                self._desktop, drawer, cursor, newer_count, file_counts, room_drawer.resolve_received_folder()
             )
         finally:
             self._desktop.close_window(drawer)

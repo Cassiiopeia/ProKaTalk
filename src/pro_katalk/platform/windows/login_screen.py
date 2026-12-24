@@ -28,6 +28,7 @@ class WindowsLoginScreen:
 
             desktop = Win32RoomDesktop()
         self._desktop = desktop
+        self._is_login_submitted = False
 
     def _main_windows(self) -> list[int]:
         return [
@@ -68,8 +69,30 @@ class WindowsLoginScreen:
             if any(known in text for text in texts for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
                 raise ProKaTalkError(
                     "other_device_login_dialog",
-                    "KakaoTalk asks whether to log out the other device and log in here; nothing was done",
+                    f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
                     ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+                )
+        self._raise_if_unread_dialog_over_login()
+
+    def _describe_done(self) -> str:
+        return "the login was submitted and is waiting for the answer" if self._is_login_submitted else "nothing was done"
+
+    def _raise_if_unread_dialog_over_login(self) -> None:
+        """The app draws its dialogs, so the text above can be empty; an untitled window on the login screen is one."""
+        if not self.is_login_screen_shown():
+            return
+        for handle in self._desktop.list_kakaotalk_windows():
+            is_app_window = self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            if is_app_window and not self._desktop.window_title(handle):
+                summary = (
+                    "The login was submitted and a KakaoTalk dialog is waiting"
+                    if self._is_login_submitted
+                    else "A KakaoTalk dialog is open over the login screen; nothing was typed"
+                )
+                raise ProKaTalkError(
+                    "login_dialog_open",
+                    summary,
+                    ["Ask the user to read and answer it: it may log out another device. Do not press it for them"],
                 )
 
     def _focus(self, window: int, field: int) -> None:
@@ -108,6 +131,7 @@ class WindowsLoginScreen:
             # Checked again right before Enter: the key goes to whatever has the keyboard
             self._focus(window, password_field)
             self._desktop.press_enter()
+            self._is_login_submitted = True
             return _is_true_within(self.is_chat_list_shown, LOGIN_RESULT_WAIT_SECONDS)
         finally:
             # A typed password must not stay in the form, whatever happened

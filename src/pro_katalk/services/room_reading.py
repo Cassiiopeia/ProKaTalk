@@ -128,13 +128,19 @@ def list_media_range(room_name: str, since: str, until: str | None) -> CommandRe
     if wanted and found.is_stopped:
         data["picture"] = str(sheet_path) if items else None
         return _stopped_result(f"{len(items)} of {len(wanted)} item(s) seen", data)
+    hints = [DATA_WARNING, "Time and sender are estimated from the history; check that the pictures fit"]
+    data["not_seen"] = sorted(set(range(1, len(wanted) + 1)) - {item["number"] for item in items})
+    summary = f"{len(items)} of {len(wanted)} item(s) of that time on one sheet, newest first"
+    if data["not_seen"]:
+        summary = f"Saw only {len(items)} of {len(wanted)} item(s) of that time; the rest are missing from the sheet"
+        hints.insert(0, "Tell the user which numbers in not_seen are missing: do not present the sheet as complete")
     return CommandResult(
         is_ok=True,
         code="media_listed",
-        summary=f"{len(items)} of {len(wanted)} item(s) of that time on one sheet, newest first",
+        summary=summary,
         data=data,
         next_steps=["Look at the picture, then run: pro-katalk discard"] if wanted else [],
-        hints=[DATA_WARNING, "Time and sender are estimated from the history; check that the pictures fit"],
+        hints=hints,
     )
 
 
@@ -201,7 +207,7 @@ def save_media_range(
             code="media_incomplete",
             summary=f"{len(saved_paths)} of {expected_files} file(s) were downloaded",
             data=data,
-            next_steps=["Some may have expired or still be on the way: look at the files, then run it again for the rest"],
+            next_steps=["Some were not found, have expired or are still on the way: look at the files, then run it again"],
             hints=[DATA_WARNING],
         )
     return CommandResult(

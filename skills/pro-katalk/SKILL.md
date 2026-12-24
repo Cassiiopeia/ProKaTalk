@@ -43,6 +43,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 | Send text (runs in the background) | `pro-katalk send "<room>" "<text>"` |
 | Send photos, videos, files (KakaoTalk comes to the front for a few seconds) | `pro-katalk send "<room>" --file PATH [--file PATH ...]` |
 | Send to the user's own chat | `pro-katalk send --me "<text>"` |
+| Send to a room by its id from `chats` (macOS) | `pro-katalk send --chat-id <id> "<text>"`; same checks and the same yes as by name |
 | Check the room without sending | add `--dry-run` |
 | Send after the user said yes | the same command plus `--confirm <token>` |
 | Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
@@ -175,6 +176,8 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 
 1. Show the user the room name (with `data.room`: kind, members, last message, when present) and the content exactly as returned, and ask.
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
+
+When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
 
 ## Named rooms
 

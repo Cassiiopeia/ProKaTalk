@@ -54,6 +54,12 @@ The second check is skipped only when all of these hold: the send names a regist
 
 Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
 
+## Sending by chat id, and proof of the send (macOS)
+
+`send --chat-id <id>` looks the id up in the database, then runs the same checks as a send by that room's title, and refuses unless the room it picked is that id. Two rooms of one title stay refused. The user's yes is asked exactly as for a title.
+
+After a text is sent, the database is searched for a new message of this account with that text in that room (only messages newer than the newest one before the send). Spaces and line breaks are ignored, and a long text is compared by the 3999 characters the database keeps. Found: `is_delivered`, `log_id`, `sent_at`. A new message of this account with another text: the same plus `is_text_changed`, and it must not be sent again. No new message within 8 seconds: `send_not_confirmed`. Without a readable database (Windows) and for files there is no such proof.
+
 ## When only part goes out
 
 Files go first, then the text. If the text then fails, the answer is `partly_sent` with `data.sent_files` and `data.text_state` (`not_sent`, or `unknown` when Enter was already pressed), so a retry never attaches the files again.

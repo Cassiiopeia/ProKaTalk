@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 
-from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES
+from pro_katalk.core.chat_models import PENDING_LOG_ID, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_reading import _open_chat_database
@@ -14,8 +14,6 @@ DELIVERY_WAIT_SECONDS = 8.0
 DELIVERY_POLL_SECONDS = 0.5
 # The message column keeps this much of a long text; the whole text goes into an attached file
 STORED_TEXT_LIMIT = 3999
-# logId of a row the server has not accepted yet: replaced by the real id once it has (int64 maximum)
-PENDING_LOG_ID = 2**63 - 1
 
 NEWEST_LOG_ID_SQL = "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?"
 SENT_TEXT_SQL = (

@@ -15,6 +15,8 @@ DELETED_TYPE_FLAG = 16384
 DELETED_TYPE_LABEL = "deleted"
 DELETED_MESSAGE_TEXT = "(deleted message)"
 SYSTEM_EVENT_TYPE = 0
+# logId of a row the server has not accepted yet: replaced by the real id once it has (int64 maximum)
+PENDING_LOG_ID = 2**63 - 1
 
 # NTChatMessage.type > readable label; text messages keep their own text
 MESSAGE_TYPE_LABELS = {
@@ -90,10 +92,13 @@ class ChatMessage:
     type_label: str
     text: str
     sent_at: int  # epoch seconds
+    is_unsent: bool = False  # KakaoTalk has not accepted it: nobody else has it
 
     def to_json_dict(self) -> dict:
         """date, time and sender are the keys every system answers with."""
         moment = datetime.fromtimestamp(self.sent_at)
         # sent_at·sender_name은 date/time·sender와 같은 값이라 싣지 않음 (메시지 50개면 출력의 1/4)
         fields = {key: value for key, value in asdict(self).items() if key not in ("sent_at", "sender_name")}
+        if not self.is_unsent:
+            del fields["is_unsent"]
         return {**fields, "date": f"{moment:%Y-%m-%d}", "time": f"{moment:%H:%M}", "sender": self.sender_name}

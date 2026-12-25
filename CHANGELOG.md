@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.29.3  
-**Last updated:** 2026-12-25T07:14:00Z  
+**Current version:** 0.29.4  
+**Last updated:** 2026-12-25T07:32:52Z  
+
+---
+
+## [0.29.4] - 2026-12-25
+
+**PR:** #304  
+
+**Bug fixes**
+- macOS: a message that did not go out, or was deleted, no longer counts as said. `waiting` and `briefing` list the question that is still open, `read` and `search` mark an unsent message, and `watch` no longer misses the answer after one.
+- A list that was cut at `--limit` now says so (`has_more`), and the briefing finds a mention that lies under many later messages.
+- `watch` warns when KakaoTalk is signed out, instead of answering that nothing came in.
+- The briefing lists today's all-day schedules and the ones going on now. An unknown call time is left empty instead of 1970.
+- `--brief` tells two rooms with the same title apart.
+
+**Documentation**
+- The Korean README matches the English one.
 
 ---
 

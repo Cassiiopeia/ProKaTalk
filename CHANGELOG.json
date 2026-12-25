@@ -1,14 +1,43 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T07:14:00Z",
-    "currentVersion": "0.29.3",
+    "lastUpdated": "2026-12-25T07:32:52Z",
+    "currentVersion": "0.29.4",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 59
+    "totalReleases": 60
   },
   "releases": [
+    {
+      "version": "0.29.4",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 304,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * macOS: a message that did not go out, or was deleted, no longer counts as said. `waiting` and `briefing` list the question that is still open, `read` and `search` mark an unsent message, and `watch` no longer misses the answer after one.\n  * A list that was cut at `--limit` now says so (`has_more`), and the briefing finds a mention that lies under many later messages.\n  * `watch` warns when KakaoTalk is signed out, instead of answering that nothing came in.\n  * The briefing lists today's all-day schedules and the ones going on now. An unknown call time is left empty instead of 1970.\n  * `--brief` tells two rooms with the same title apart.\n\n* **Documentation**\n  * The Korean README matches the English one.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "macOS: a message that did not go out, or was deleted, no longer counts as said. `waiting` and `briefing` list the question that is still open, `read` and `search` mark an unsent message, and `watch` no longer misses the answer after one.",
+            "A list that was cut at `--limit` now says so (`has_more`), and the briefing finds a mention that lies under many later messages.",
+            "`watch` warns when KakaoTalk is signed out, instead of answering that nothing came in.",
+            "The briefing lists today's all-day schedules and the ones going on now. An unknown call time is left empty instead of 1970.",
+            "`--brief` tells two rooms with the same title apart."
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "The Korean README matches the English one."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.3",
       "project_type": "python",

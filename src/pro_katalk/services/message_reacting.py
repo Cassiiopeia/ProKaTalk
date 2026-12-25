@@ -218,7 +218,7 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         # The same exemptions as a send: a room named by alias, or confirmation turned off
         needs_confirmation = picked.should_always_confirm or (send_preferences.requires_confirmation and picked.alias is None)
-        if needs_confirmation:
+        if needs_confirmation or request.confirm_token is not None:
             preview = _ask_first(request, key, set_descriptions, picked.row.name, target)
             if preview:
                 return preview

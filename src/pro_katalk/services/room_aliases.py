@@ -19,6 +19,13 @@ def _is_same_target(entry: dict, title: str, is_self_chat: bool) -> bool:
     return is_same_room_name(entry["title"], title)
 
 
+def _is_already_approved(entry: dict, title: str, is_self_chat: bool) -> bool:
+    """Exact title only: a yes for one title says nothing about a look-alike one"""
+    if entry.get("should_always_confirm"):
+        return False
+    return _is_same_target(entry, title, is_self_chat) if is_self_chat else entry.get("title") == title
+
+
 def _check_alias_loosening(
     entries: dict, stored_name: str | None, alias: str, title: str, is_self_chat: bool,
     should_always_confirm: bool, is_confirmation_required: bool, confirm_token: str | None,
@@ -30,9 +37,7 @@ def _check_alias_loosening(
         is_replaced = name == stored_name and not (should_always_confirm and is_same_room)
         if entry.get("should_always_confirm") and (is_replaced or (is_same_room and not should_always_confirm)):
             stops_asking.append(name)
-    is_already_unasked = any(
-        not entry.get("should_always_confirm") and _is_same_target(entry, title, is_self_chat) for entry in entries.values()
-    )
+    is_already_unasked = any(_is_already_approved(entry, title, is_self_chat) for entry in entries.values())
     starts_unasked = not should_always_confirm and is_confirmation_required and not is_already_unasked
     if not stops_asking and not starts_unasked:
         return None

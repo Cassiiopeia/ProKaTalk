@@ -207,7 +207,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | Start over, or a broken file (`config_invalid`) | `config reset` (keeps a copy) |
 | Room names for sending | `alias add`, `alias list`, `alias remove` |
 
-A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, and any `alias` change that drops an always-confirm flag or makes a room send without asking. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
+A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, on Windows a new `self-chat` title while sends to it can go out unasked, and any `alias` change that drops an always-confirm flag or makes a room send without asking. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
 
 - Do it only when the user explicitly asks for that change. Never to get a send or a read through, and never offer it because a confirmation is in the way.
 - Never edit the file yourself, and never point `PRO_KATALK_HOME` elsewhere.

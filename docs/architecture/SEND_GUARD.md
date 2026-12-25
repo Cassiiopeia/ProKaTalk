@@ -17,13 +17,13 @@ On macOS the database is asked first: when two rooms have the title (exact, else
 
 Windows draws the chat list and the message list as single custom controls with no element per row, so a closed room cannot be listed or verified. Only exact titles count there: with `work!` open and `work` closed, a looser match would send `work` to the wrong room.
 
-On Windows the check runs before the text is entered and again before Enter. If it fails in between, the text is removed.
+On both systems the check runs before the text is entered and again before Enter. If it fails in between, the text is removed.
 
 Limits: two rooms with the same name look alike if only one of them is open. A key press after the last check still goes to whatever takes focus in that instant.
 
 ## 2. The user's yes (on by default)
 
-`send` answers `confirmation_required` with the room, the content and a token, and sends nothing. The same command with `--confirm <token>` sends. The token is single use, lasts 10 minutes and is bound to the room, the text and each file's path, size and time. Only a hash is stored.
+`send` answers `confirmation_required` with the room, the content and a token, and sends nothing. The same command with `--confirm <token>` sends. The token is single use, lasts 10 minutes and is bound to the room, the text and each file's path, size and time. Only a hash is stored. A token that is given is always checked, also for a send that would not have asked.
 
 Off switch: `pro-katalk config confirmation off`, run when the user asks for it. It answers `change_confirmation_required` with what would change and a token, and only the same command with `--confirm <token>` writes it. `config confirmation on` applies at once. Only a literal `false` in the file turns it off.
 
@@ -48,9 +48,9 @@ Known limit: a reaction just placed on a phone and not synced to this computer y
 }
 ```
 
-The second check is skipped only when all of these hold: the send names a registered alias (case and outer spaces aside), exactly one verified room has exactly its title, and `should_always_confirm` is false. Sending by the title itself still asks. A renamed room gives `chat_not_found`; duplicate titles, or another room called like the alias, give `chat_name_ambiguous`. An entry with an unknown key stops every send with `config_invalid`, so a typo cannot switch confirmation off.
+The second check is skipped only when all of these hold: the send names a registered alias (case and outer spaces aside), exactly one verified room has exactly its title, and `should_always_confirm` is false. Sending by the title itself still asks. A renamed room gives `chat_not_found`; duplicate titles, or another room called like the alias, give `chat_name_ambiguous`. The chat with yourself keeps its always-confirm flag however it is named. An entry with an unknown key stops every send with `config_invalid`, so a typo cannot switch confirmation off.
 
-`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone. Dropping a `should_always_confirm` flag (replacing or removing the alias, or a second name for the same room without it) takes the same token step, and so does a new name without the flag, because it makes the room send without asking. Flagged rooms ask even when confirmation is off.
+`pro-katalk alias add|list|remove` edits the entries and leaves the rest of `config.json` alone. Dropping a `should_always_confirm` flag (replacing or removing the alias, or a second name for the same room without it) takes the same token step, and so does a new name without the flag, because it makes the room send without asking; only the exact same title counts as already approved. Flagged rooms ask even when confirmation is off.
 
 Limit: a title is all there is to recognize a room by. In a one-to-one chat it is the other person's display name, so if the named room is closed or gone and someone else's open chat carries the same title, the alias reaches them. Use `--always-confirm` for rooms where that matters.
 
@@ -70,4 +70,4 @@ Only one command drives KakaoTalk at a time; a second one answers `another_comma
 
 ## Settings
 
-The user does not edit the file: `pro-katalk config` and `pro-katalk alias` write it. A change that loosens safety (confirmation off, `include`, `reset`, dropping an always-confirm flag) takes the token step; the rest applies at once. `config.sample.json` in the repository root shows every setting with its default.
+The user does not edit the file: `pro-katalk config` and `pro-katalk alias` write it. A change that loosens safety (confirmation off, `include`, `reset`, dropping an always-confirm flag, on Windows a new own chat title while sends to it can go out unasked) takes the token step; the rest applies at once. `config.sample.json` in the repository root shows every setting with its default.

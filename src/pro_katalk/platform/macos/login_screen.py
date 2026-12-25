@@ -6,6 +6,7 @@ import time
 import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼움
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.login_dialogs import LOGGED_OUT_NOTICE, WRONG_PASSWORD, wrong_password_error
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -16,6 +17,7 @@ from pro_katalk.platform.macos.accessibility import (
     write_attribute,
 )
 from pro_katalk.platform.macos.kakaotalk_application import (
+    find_login_dialogs,
     find_main_window,
     find_shown_main_window,
     is_other_device_dialog_shown,
@@ -26,6 +28,8 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, t
 
 # The server round trip after pressing the button
 LOGIN_RESULT_WAIT_SECONDS = 30.0
+# The login form coming up after the logged-out notice is closed
+NOTICE_CLOSE_WAIT_SECONDS = 5.0
 FIELD_SEARCH_DEPTH = 4
 
 
@@ -78,6 +82,16 @@ class MacosLoginScreen:
     def is_chat_list_shown(self) -> bool:
         window = self._main_window()
         return window is not None and self._is_chat_list_in(window)
+
+    def close_logged_out_notice(self) -> None:
+        for kind, buttons in find_login_dialogs(running_kakaotalk()):
+            if kind == LOGGED_OUT_NOTICE and len(buttons) == 1:
+                press(buttons[0])
+                wait_until(self.is_login_screen_shown, NOTICE_CLOSE_WAIT_SECONDS)
+
+    def raise_if_wrong_password_shown(self) -> None:
+        if any(kind == WRONG_PASSWORD for kind, _ in find_login_dialogs(running_kakaotalk())):
+            raise wrong_password_error()
 
     def raise_if_other_device_dialog_shown(self) -> None:
         if is_other_device_dialog_shown(running_kakaotalk()):

@@ -5,6 +5,7 @@ import subprocess
 import AppKit
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.login_dialogs import LOGIN_DIALOG_TEXTS, OTHER_DEVICE_QUESTION, classify_login_dialog
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import application_element, children_of, read_attribute, wait_until
 from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
@@ -20,17 +21,42 @@ def running_kakaotalk():
     return applications[0]
 
 
-def is_other_device_dialog_shown(running_application) -> bool:
-    """Any KakaoTalk window or sheet that carries the other-device login question (read only, nothing is pressed)"""
+def _walk(element, depth: int):
+    """The element and everything under it, down to depth"""
+    yield element
+    if depth > 0:
+        for child in children_of(element):
+            yield from _walk(child, depth - 1)
+
+
+def _text_of(element) -> str:
+    text = read_attribute(element, "AXValue") or read_attribute(element, "AXTitle") or ""
+    return text if isinstance(text, str) else ""
+
+
+def find_login_dialogs(running_application) -> list[tuple[str, list]]:
+    """(kind, buttons) of every login dialog in a KakaoTalk window or sheet (read only, nothing is pressed)"""
     application = application_element(running_application.processIdentifier())
+    found = []
+    for window in read_attribute(application, "AXWindows") or []:
+        sheets = [e for e in _walk(window, DIALOG_SEARCH_DEPTH) if read_attribute(e, "AXRole") == "AXSheet"]
+        # A sheet is the dialog by itself; without one the whole window is
+        for container in sheets or [window]:
+            elements = list(_walk(container, DIALOG_SEARCH_DEPTH))
+            texts = [_text_of(e) for e in elements]
+            if not any(known in text for text in texts for known in LOGIN_DIALOG_TEXTS):
+                continue
+            # Titled buttons only: the close and zoom controls of a window have no title
+            buttons = [e for e in elements if read_attribute(e, "AXRole") == "AXButton" and read_attribute(e, "AXTitle")]
+            kind = classify_login_dialog(texts, len(buttons))
+            if kind:
+                found.append((kind, buttons))
+    return found
 
-    def has_question(element, depth: int) -> bool:
-        text = read_attribute(element, "AXValue") or read_attribute(element, "AXTitle") or ""
-        if isinstance(text, str) and any(known in text for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
-            return True
-        return depth > 0 and any(has_question(child, depth - 1) for child in children_of(element))
 
-    return any(has_question(window, DIALOG_SEARCH_DEPTH) for window in read_attribute(application, "AXWindows") or [])
+def is_other_device_dialog_shown(running_application) -> bool:
+    """The question whether to log out the other device is on screen"""
+    return any(kind == OTHER_DEVICE_QUESTION for kind, _ in find_login_dialogs(running_application))
 
 
 def other_device_login_error() -> ProKaTalkError:

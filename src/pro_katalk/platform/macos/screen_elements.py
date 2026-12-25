@@ -27,6 +27,3 @@ UPLOAD_FAILED_TEXTS = ("업로드 실패", "Upload Failed")
 LOGIN_LOGO = "Logo"
 LOGIN_WINDOW_TITLES = ("log in", "로그인")
 LOGIN_BUTTON_TITLES = ("로그인", "Log In", "Login")
-# Dialog "logged in on another device: log it out and log in here?"
-# Texts of Login_Modal_Kickout_Title in the app's own ko/en/ja string resources; the dialog itself was seen in Korean only
-OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인", "logged in on another device", "他のPCでログイン中")

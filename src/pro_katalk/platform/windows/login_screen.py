@@ -3,6 +3,13 @@
 import time
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.login_dialogs import (
+    LOGGED_OUT_NOTICE,
+    OTHER_DEVICE_QUESTION,
+    WRONG_PASSWORD,
+    classify_login_dialog,
+    wrong_password_error,
+)
 from pro_katalk.platform.windows import screen_elements
 
 # The server round trip after Enter
@@ -63,15 +70,35 @@ class WindowsLoginScreen:
     def is_chat_list_shown(self) -> bool:
         return any(self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME for handle in self._main_windows())
 
+    def _dialog_kinds(self) -> list[str]:
+        """Login dialogs on screen, told by text: the app draws its buttons, so they cannot be counted."""
+        return [
+            kind
+            for handle in self._desktop.list_kakaotalk_windows()
+            if (kind := classify_login_dialog(self._desktop.window_texts(handle), None))
+        ]
+
+    def close_logged_out_notice(self) -> None:
+        """Nothing is pressed here: without a button count the notice cannot be told apart for certain."""
+
+    def raise_if_wrong_password_shown(self) -> None:
+        if WRONG_PASSWORD in self._dialog_kinds():
+            raise wrong_password_error()
+
     def raise_if_other_device_dialog_shown(self) -> None:
-        for handle in self._desktop.list_kakaotalk_windows():
-            texts = self._desktop.window_texts(handle)
-            if any(known in text for text in texts for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
-                raise ProKaTalkError(
-                    "other_device_login_dialog",
-                    f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
-                    ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
-                )
+        kinds = self._dialog_kinds()
+        if OTHER_DEVICE_QUESTION in kinds:
+            raise ProKaTalkError(
+                "other_device_login_dialog",
+                f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
+                ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+            )
+        if LOGGED_OUT_NOTICE in kinds:
+            raise ProKaTalkError(
+                "login_dialog_open",
+                f"KakaoTalk says another device logged this one out; {self._describe_done()}",
+                ["Ask the user to close that notice, then run pro-katalk login again"],
+            )
         self._raise_if_unread_dialog_over_login()
 
     def _describe_done(self) -> str:

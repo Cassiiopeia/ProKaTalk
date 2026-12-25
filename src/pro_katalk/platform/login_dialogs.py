@@ -42,8 +42,8 @@ class LoginAnswerWatch:
     """Screen readings around one submit > its outcome.
     A wrong-password text left from an earlier try counts only after it has been seen gone."""
 
-    def __init__(self, was_wrong_password_shown: bool):
-        self._is_message_stale = was_wrong_password_shown
+    def __init__(self, has_earlier_wrong_password: bool):
+        self._is_message_stale = has_earlier_wrong_password
 
     def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool) -> str | None:
         if is_chat_list_shown:

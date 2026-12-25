@@ -23,7 +23,7 @@ from pro_katalk.core.room_name_matching import does_room_name_contain, is_same_r
 from pro_katalk.core.system_events import describe_system_event
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
-from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences
+from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
@@ -197,7 +197,7 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
         f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE {condition} ORDER BY lastUpdatedAt DESC", excluded_parameters
     ).fetchall()
     matched_rows = _match_chat_names(rows, chat_selector)
-    _refuse_excluded_title(chat_selector, matched_rows, preferences.excluded_chat_ids, database)
+    _refuse_excluded_title(chat_selector, rows, preferences.excluded_chat_ids, database)
     if not matched_rows:
         # Untitled groups carry no name in the table: match the member names that chats lists
         matched_rows = _match_chat_names(_name_untitled_groups(rows, database), chat_selector)
@@ -214,17 +214,21 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
 
 
 def _refuse_excluded_title(
-    chat_selector: str, matched_rows: list[tuple], excluded_chat_ids: frozenset[int], database: ChatDatabase
+    chat_selector: str, readable_rows: list[tuple], excluded_chat_ids: frozenset[int], database: ChatDatabase
 ) -> None:
     """An excluded room's own title must not fall through to another room that only resembles it"""
     if not excluded_chat_ids:
         return
+    # A send alias stands for its title here too: its word must not be read as part of another room's name
+    alias = load_send_preferences().find_room_alias(chat_selector)
+    is_excluded_self = bool(alias and alias.is_self_chat) and find_self_chat_id(database) in excluded_chat_ids
+    meant_title = alias.title if alias and not alias.is_self_chat else chat_selector
     rows = database.connection.execute(f"SELECT * FROM ({CHAT_SUMMARY_SQL})").fetchall()
     excluded_rows = [row for row in rows if row[0] in excluded_chat_ids]
     excluded_rows = [row for row in excluded_rows if row[6]] + _name_untitled_groups(excluded_rows, database)
-    if not any(is_same_room_name(row[6], chat_selector) for row in excluded_rows):
+    if not is_excluded_self and not any(is_same_room_name(row[6], meant_title) for row in excluded_rows):
         return
-    same_title_rows = [row for row in matched_rows if is_same_room_name(row[6], chat_selector)]
+    same_title_rows = [] if is_excluded_self else [row for row in readable_rows if is_same_room_name(row[6] or "", meant_title)]
     if not same_title_rows:
         raise ProKaTalkError(
             "chat_excluded",

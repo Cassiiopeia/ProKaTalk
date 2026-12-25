@@ -8,6 +8,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
+from pro_katalk.services.data_freshness import with_freshness
 from pro_katalk.services.message_watching import WatchRequest
 from pro_katalk.services.watch_running import WatchRun, continue_watch, list_watches, start_watch, stop_watches
 
@@ -121,8 +122,8 @@ def _run(arguments) -> CommandResult:
             should_include_muted_and_channels=arguments.include_muted,
         ), ends_at)
     if run.outcome is None:
-        return _ended_result(run)
-    return _news_result(run, " --brief" if arguments.brief else "")
+        return with_freshness(_ended_result(run))
+    return with_freshness(_news_result(run, " --brief" if arguments.brief else ""))
 
 
 def _news_result(run: WatchRun, brief_option: str) -> CommandResult:

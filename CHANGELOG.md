@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.29.1  
-**Last updated:** 2026-12-24T21:47:36Z  
+**Current version:** 0.29.2  
+**Last updated:** 2026-12-25T05:29:04Z  
+
+---
+
+## [0.29.2] - 2026-12-25
+
+**PR:** #285  
+
+**Bug fixes**
+- macOS: `login` no longer mistakes the "you were logged out by another device" notice for the question that logs the other device out. It closes the one-button notice and logs in; the two-button question is still left to you.
+- A wrong account or password now stops with `login_wrong_password`, and no further attempt is made until the login is saved again with `pro-katalk auth set`.
+- Windows: database commands now say why they are not available.
+
+**Documentation**
+- The default speaking style is marked as working on Windows.
 
 ---
 

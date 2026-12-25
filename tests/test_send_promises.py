@@ -167,6 +167,17 @@ def test_a_new_name_or_setting_never_gets_around_the_question(send, capsys):
     assert screen.sent == []
 
 
+def test_a_supplied_token_is_checked_for_a_room_that_needs_no_yes(send, capsys):
+    screen = RecordingScreen(["work", "home"])
+    run_with_yes(capsys, "alias", "add", "team", "work")
+    token = send(screen, "team", "draft", "--ask")["data"]["confirm_token"]
+    assert send(screen, "team", "other", "--confirm", token)["code"] == "confirmation_invalid"
+    assert screen.sent == []
+    assert send(screen, "team", "draft", "--confirm", token)["code"] == "sent"
+    assert send(screen, "team", "draft", "--confirm", token)["code"] == "confirmation_invalid"
+    assert screen.sent == [("work", "draft")]
+
+
 @pytest.mark.parametrize("requested_name", ["wo rk", "wor", "work?"])
 def test_an_unclear_name_sends_nothing(send, requested_name):
     screen = RecordingScreen(["work", "work!"])

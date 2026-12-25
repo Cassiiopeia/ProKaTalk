@@ -8,6 +8,7 @@ from pro_katalk.core.chat_models import (
     CHAT_KIND_OPEN,
     DELETED_MESSAGE_TEXT,
     OWN_SENDER_NAME,
+    PENDING_LOG_ID,
     SYSTEM_EVENT_TYPE,
     UNKNOWN_SENDER_NAME,
     UNNAMED_CHAT_NAME,
@@ -132,6 +133,7 @@ def _to_chat_message(row: tuple, own_user_id: int) -> ChatMessage:
         type_label=label_message_type(type_code),
         text=_readable_text(type_code, message_text),
         sent_at=sent_at or 0,
+        is_unsent=log_id == PENDING_LOG_ID,
     )
 
 

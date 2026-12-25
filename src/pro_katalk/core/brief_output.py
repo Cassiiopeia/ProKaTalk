@@ -19,15 +19,16 @@ def _one_line(text: str) -> str:
 
 
 def _message_line(message: dict) -> str:
-    """Shape: > 12-22 14:01 (room) sender: [photo #log_id] text +2 reactions"""
+    """Shape: > 12-22 14:01 (room) sender: [not sent] [photo #log_id] text +2 reactions"""
     mark = MATCH_MARK if message.get("is_match") else ""
     room = f"({_one_line(message['chat'])}) " if message.get("chat") else ""
     type_label = message.get("type_label", "text")
     kind = "" if type_label in PLAIN_TEXT_TYPE_LABELS else f"[{type_label} #{message.get('log_id')}] "
+    unsent = "[not sent] " if message.get("is_unsent") else ""
     reactions = f" +{message['reaction_count']} reactions" if message.get("reaction_count") else ""
     return (
         f"{mark}{_short_date(message['date'])} {message['time']} {room}{_one_line(message['sender'])}: "
-        f"{_quoted(message.get('reply_to'))}{kind}{_one_line(message['text'])}{reactions}"
+        f"{unsent}{_quoted(message.get('reply_to'))}{kind}{_one_line(message['text'])}{reactions}"
     )
 
 

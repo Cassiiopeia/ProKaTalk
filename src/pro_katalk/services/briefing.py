@@ -5,7 +5,13 @@ from datetime import datetime, timedelta
 
 from pro_katalk.core.board_content import parse_post_attachment
 from pro_katalk.core.briefing_rules import has_date_or_time, is_plain_reaction, looks_like_promise
-from pro_katalk.core.chat_models import CHAT_KIND_DIRECT, SYSTEM_EVENT_TYPE, is_deleted_type, label_message_type
+from pro_katalk.core.chat_models import (
+    CHAT_KIND_DIRECT,
+    DELETED_TYPE_FLAG,
+    PENDING_LOG_ID,
+    SYSTEM_EVENT_TYPE,
+    label_message_type,
+)
 from pro_katalk.services.board_reading import POST_TYPE_CODES, list_notices
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import (
@@ -33,7 +39,8 @@ NOTICE_AGE_DAYS = 3
 
 ROOM_MESSAGES_SQL = (
     "SELECT logId, authorId, type, message, attachment, sentAt FROM NTChatMessage "
-    "WHERE chatId = ? AND type != ? ORDER BY logId DESC LIMIT ?"
+    # Delivered messages only: an unsent or deleted one answers nobody and promises nothing
+    "WHERE chatId = ? AND type != ? AND type < ? AND logId != ? ORDER BY logId DESC LIMIT ?"
 )
 
 
@@ -64,7 +71,7 @@ class RoomScan:
         self.unread_count = summary.unread_count
         # Newest first
         self.rows = database.connection.execute(
-            ROOM_MESSAGES_SQL, (self.chat_id, SYSTEM_EVENT_TYPE, MESSAGES_PER_ROOM)
+            ROOM_MESSAGES_SQL, (self.chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID, MESSAGES_PER_ROOM)
         ).fetchall()
         own = database.own_user_id
         self.has_own_message = any(row[1] == own for row in self.rows)
@@ -73,8 +80,7 @@ class RoomScan:
         for row in self.rows:
             if row[1] == own:
                 break
-            if not is_deleted_type(row[2]):
-                self.unanswered.append(row)
+            self.unanswered.append(row)
 
     def find_message_to_answer(self) -> tuple[str, tuple] | None:
         """(why, row): a mention or a reply to me, else the newest message of a direct chat that says something"""

@@ -4,6 +4,7 @@ import json
 import os
 from dataclasses import dataclass, field
 
+from pro_katalk.core.chat_models import PENDING_LOG_ID
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 
 STATE_FILE_NAME = "reported.json"
@@ -41,10 +42,11 @@ def load_watch_state() -> WatchState:
     """A missing or unreadable file starts over from now rather than failing every watch"""
     try:
         saved = json.loads(_state_path().read_text(encoding="utf-8"))
-        rooms = {int(chat_id): int(log_id) for chat_id, log_id in saved["rooms"].items()}
+        # A pending number saved by an earlier version would keep the room silent for good
+        rooms = {int(chat_id): int(log_id) for chat_id, log_id in saved["rooms"].items() if int(log_id) < PENDING_LOG_ID}
         start = saved.get("all_rooms_start_log_id")
         ended = {str(wait): int(at) for wait, at in saved.get("ended_at", {}).items()}
-        return WatchState(None if start is None else int(start), rooms, ended)
+        return WatchState(None if start is None or int(start) >= PENDING_LOG_ID else int(start), rooms, ended)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return WatchState()
 

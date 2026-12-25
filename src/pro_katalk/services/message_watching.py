@@ -3,7 +3,7 @@
 import time
 from dataclasses import dataclass
 
-from pro_katalk.core.chat_models import SYSTEM_EVENT_TYPE, cut_long_text
+from pro_katalk.core.chat_models import PENDING_LOG_ID, SYSTEM_EVENT_TYPE, cut_long_text
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory
@@ -67,8 +67,8 @@ class MessageWatch:
     def _find_last_own_log_id(self) -> int:
         chat_id = next(iter(self.named_chat_ids))
         row = self.database.connection.execute(
-            "SELECT max(logId) FROM NTChatMessage WHERE chatId = ? AND authorId = ?",
-            (chat_id, self.database.own_user_id),
+            "SELECT max(logId) FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND logId != ?",
+            (chat_id, self.database.own_user_id, PENDING_LOG_ID),
         ).fetchone()
         if not row[0]:
             raise ProKaTalkError(
@@ -141,8 +141,9 @@ class MessageWatch:
         return rooms
 
     def _message_condition(self, room: WatchedRoom) -> tuple[str, list]:
-        condition = "m.chatId = ? AND m.logId > ? AND m.type != ?"
-        parameters = [room.chat_id, room.after_log_id, SYSTEM_EVENT_TYPE]
+        # A pending row reported once would put every later message behind it
+        condition = "m.chatId = ? AND m.logId > ? AND m.logId != ? AND m.type != ?"
+        parameters = [room.chat_id, room.after_log_id, PENDING_LOG_ID, SYSTEM_EVENT_TYPE]
         if not room.should_include_own:
             condition += " AND m.authorId != ?"
             parameters.append(self.database.own_user_id)

@@ -1,5 +1,6 @@
 """Which rooms are worth telling the user about: not excluded, not muted, not a channel."""
 
+from pro_katalk.core.chat_models import PENDING_LOG_ID
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_reading import exclusion_condition
 
@@ -23,6 +24,8 @@ def list_quiet_chat_ids(database: ChatDatabase) -> set[int]:
 def list_room_positions(database: ChatDatabase) -> list[tuple[int, int]]:
     """(chat id, newest message number) of every room that is not excluded"""
     condition, excluded_parameters = exclusion_condition("chatId")
-    return database.connection.execute(
+    rows = database.connection.execute(
         f"SELECT chatId, lastLogId FROM NTChatRoom WHERE {condition}", excluded_parameters
     ).fetchall()
+    # A pending number is no position: the room counts from its start until the real number replaces it
+    return [(chat_id, 0 if log_id == PENDING_LOG_ID else log_id) for chat_id, log_id in rows]

@@ -1,7 +1,7 @@
 """attachments: list a chat's photos and files with size and expiry, or download one. Reads the local database; no app login."""
 
 from pro_katalk.cli.command_spec import CommandSpec
-from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.command_result import CommandResult, ask_one_more, cut_to_limit, say_if_cut
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.attachment_download import download_attachment
 from pro_katalk.services.attachment_listing import DEFAULT_ATTACHMENT_LIMIT, list_attachments
@@ -33,9 +33,10 @@ def _run(arguments) -> CommandResult:
                 ["pro-katalk attachments <chat> --save <log_id> --to <folder>"],
             )
         return download_attachment(_resolve_chat(arguments), arguments.save, arguments.item, arguments.to)
-    entries = list_attachments(_resolve_chat(arguments), arguments.limit)
+    found = list_attachments(_resolve_chat(arguments), ask_one_more(arguments.limit))
+    entries, is_cut = cut_to_limit(found, arguments.limit)
     expired_count = sum(1 for entry in entries if entry["is_expired"])
-    return with_freshness(CommandResult(
+    return with_freshness(say_if_cut(CommandResult(
         is_ok=True,
         code="attachments_listed",
         summary=f"{len(entries)} attachment(s), newest first; {expired_count} expired",
@@ -44,7 +45,7 @@ def _run(arguments) -> CommandResult:
             "Links end about 3 days after sending for photos and videos, 14 for files (is_expired)",
             "Download one with --save <log_id> --to <folder>; an expired one has to be saved in the KakaoTalk app",
         ],
-    ))
+    ), is_cut))
 
 
 COMMAND = CommandSpec(

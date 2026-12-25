@@ -2,7 +2,7 @@
 
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.cli.listing_arguments import add_listing_arguments
-from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.command_result import CommandResult, ask_one_more, cut_to_limit, say_if_cut
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.data_freshness import with_freshness
@@ -16,13 +16,14 @@ def _add_arguments(parser) -> None:
 def _run(arguments) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return list_room_mentions(arguments.chat, arguments.limit, arguments.since, arguments.until)
-    mentions = list_mentions(arguments.chat, arguments.limit, arguments.since, arguments.until)
-    return with_freshness(CommandResult(
+    found = list_mentions(arguments.chat, ask_one_more(arguments.limit), arguments.since, arguments.until)
+    mentions, is_cut = cut_to_limit(found, arguments.limit)
+    return with_freshness(say_if_cut(CommandResult(
         is_ok=True,
         code="mentions_listed",
         summary=f"{len(mentions)} mention(s), newest first",
         data={"mentions": mentions},
-    ))
+    ), is_cut))
 
 
 COMMAND = CommandSpec(

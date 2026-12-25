@@ -52,10 +52,24 @@ def _room_line(room: dict) -> str:
     )
 
 
+def _tell_same_titles_apart(items: list) -> list:
+    """Two rooms of one title would read as one conversation: their lines get the chat id too"""
+    chat_ids_by_name: dict[str, set] = {}
+    for item in items:
+        if isinstance(item, dict) and item.get("chat") and item.get("chat_id"):
+            chat_ids_by_name.setdefault(item["chat"], set()).add(item["chat_id"])
+    shared = {name for name, chat_ids in chat_ids_by_name.items() if len(chat_ids) > 1}
+    return [
+        {**item, "chat": f"{item['chat']} #{item['chat_id']}"}
+        if isinstance(item, dict) and item.get("chat") in shared and item.get("chat_id") else item
+        for item in items
+    ]
+
+
 def shorten(value):
     """Messages and rooms become lines; anything else only loses its empty keys (0 and True stay)"""
     if isinstance(value, list):
-        return [shorten(item) for item in value]
+        return [shorten(item) for item in _tell_same_titles_apart(value)]
     if not isinstance(value, dict):
         return value
     if {"date", "time", "sender", "text"} <= value.keys():

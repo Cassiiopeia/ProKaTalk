@@ -1,14 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T07:32:52Z",
-    "currentVersion": "0.29.4",
+    "lastUpdated": "2026-12-25T07:36:22Z",
+    "currentVersion": "0.29.5",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 60
+    "totalReleases": 61
   },
   "releases": [
+    {
+      "version": "0.29.5",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 307,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Naming a room you excluded answers `chat_excluded` instead of reading another room with a similar name. When another room has the same title, it asks which one is meant.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Naming a room you excluded answers `chat_excluded` instead of reading another room with a similar name. When another room has the same title, it asks which one is meant."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.4",
       "project_type": "python",

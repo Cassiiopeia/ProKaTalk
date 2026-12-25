@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.29.4  
-**Last updated:** 2026-12-25T07:32:52Z  
+**Current version:** 0.29.5  
+**Last updated:** 2026-12-25T07:36:22Z  
+
+---
+
+## [0.29.5] - 2026-12-25
+
+**PR:** #307  
+
+**Bug fixes**
+- Naming a room you excluded answers `chat_excluded` instead of reading another room with a similar name. When another room has the same title, it asks which one is meant.
 
 ---
 

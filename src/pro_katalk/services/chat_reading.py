@@ -19,7 +19,7 @@ from pro_katalk.core.chat_models import (
 )
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.local_time import parse_time_range
-from pro_katalk.core.room_name_matching import does_room_name_contain
+from pro_katalk.core.room_name_matching import does_room_name_contain, is_same_room_name
 from pro_katalk.core.system_events import describe_system_event
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
@@ -197,6 +197,7 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
         f"SELECT * FROM ({CHAT_SUMMARY_SQL}) WHERE {condition} ORDER BY lastUpdatedAt DESC", excluded_parameters
     ).fetchall()
     matched_rows = _match_chat_names(rows, chat_selector)
+    _refuse_excluded_title(chat_selector, matched_rows, preferences.excluded_chat_ids, database)
     if not matched_rows:
         # Untitled groups carry no name in the table: match the member names that chats lists
         matched_rows = _match_chat_names(_name_untitled_groups(rows, database), chat_selector)
@@ -210,6 +211,32 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
             data={"candidates": [{"chat_id": row[0], "name": row[6]} for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]},
         )
     return matched_rows[0][0]
+
+
+def _refuse_excluded_title(
+    chat_selector: str, matched_rows: list[tuple], excluded_chat_ids: frozenset[int], database: ChatDatabase
+) -> None:
+    """An excluded room's own title must not fall through to another room that only resembles it"""
+    if not excluded_chat_ids:
+        return
+    rows = database.connection.execute(f"SELECT * FROM ({CHAT_SUMMARY_SQL})").fetchall()
+    excluded_rows = [row for row in rows if row[0] in excluded_chat_ids]
+    excluded_rows = [row for row in excluded_rows if row[6]] + _name_untitled_groups(excluded_rows, database)
+    if not any(is_same_room_name(row[6], chat_selector) for row in excluded_rows):
+        return
+    same_title_rows = [row for row in matched_rows if is_same_room_name(row[6], chat_selector)]
+    if not same_title_rows:
+        raise ProKaTalkError(
+            "chat_excluded",
+            "This chat is on the exclude list",
+            ["Only if the user asks to read it again: pro-katalk config include <chat_id>"],
+        )
+    raise ProKaTalkError(
+        "chat_name_ambiguous",
+        "An excluded chat has this title too; pass the chat id instead",
+        ["Ask the user which one, then pass its chat id"],
+        data={"candidates": [{"chat_id": row[0], "name": row[6]} for row in same_title_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]},
+    )
 
 
 def _name_untitled_groups(rows: list[tuple], database: ChatDatabase) -> list[tuple]:

@@ -83,11 +83,12 @@ def send_message(
         if is_dry_run:
             plan["needs_confirmation"] = needs_confirmation
             return CommandResult(is_ok=True, code="dry_run", summary="The chat was found; nothing was sent", data=plan)
-        if needs_confirmation:
-            room_key = identity.chat_id if identity else None
-            if confirm_token is None:
-                return request_confirmation(row.name, text, resolved_paths, room_key, room)
+        room_key = identity.chat_id if identity else None
+        # A token that is given is always checked, also when this send would not have asked: it covers one send
+        if confirm_token is not None:
             consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key)
+        elif needs_confirmation:
+            return request_confirmation(row.name, text, resolved_paths, room_key, room)
         delivery = {}
         with screen.open_chat(row) as chat:
             # Two chats of one title: the window proves which one it is before anything goes into it

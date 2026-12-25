@@ -63,7 +63,7 @@ def send(monkeypatch, capsys, tmp_path):
     return run
 
 
-def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send):
+def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send, capsys):
     screen = RecordingScreen(["work", "work!"])
     token = send(screen, "work", "hello")["data"]["confirm_token"]
     assert screen.sent == []
@@ -71,6 +71,12 @@ def test_nothing_is_sent_without_a_yes_and_a_yes_counts_once(send):
     token = send(screen, "work", "hello")["data"]["confirm_token"]
     assert send(screen, "work", "hello", "--confirm", token)["code"] == "sent"
     assert send(screen, "work", "hello", "--confirm", token)["code"] == "confirmation_invalid"
+    # a named room does not ask, but a token that is given still covers that one text once
+    main(["alias", "add", "team", "work"])
+    main(["alias", "add", "team", "work", "--confirm", json.loads(capsys.readouterr().out)["data"]["confirm_token"]])
+    capsys.readouterr()
+    token = send(screen, "team", "hi", "--ask")["data"]["confirm_token"]
+    assert send(screen, "team", "changed", "--confirm", token)["code"] == "confirmation_invalid"
     assert screen.sent == [("work", "hello")]
 
 
@@ -164,6 +170,16 @@ def test_a_new_name_or_setting_never_gets_around_the_question(send, capsys):
     run_with_yes(capsys, "config", "confirmation", "off")
     run_with_yes(capsys, "alias", "add", "team", "work")
     assert send(screen, "team", "hello")["code"] == "confirmation_required"
+    # the own chat keeps its flag when named by its title
+    run_with_yes(capsys, "alias", "add", "memo", "--me", "--always-confirm")
+    main(["config", "self-chat", "home"])
+    capsys.readouterr()
+    assert send(screen, "home", "hello")["code"] == "confirmation_required"
+    # a yes for one title says nothing about a title that only looks like it
+    run_with_yes(capsys, "config", "confirmation", "on")
+    run_with_yes(capsys, "alias", "add", "house", "home")
+    main(["alias", "add", "other", "home!"])
+    assert json.loads(capsys.readouterr().out)["code"] == "change_confirmation_required"
     assert screen.sent == []
 
 

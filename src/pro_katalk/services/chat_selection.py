@@ -158,12 +158,14 @@ def pick_room(screen: ChatScreen, chat_name: str | None, preferences: SendPrefer
         row = _pick_aliased_chat(screen, chat_name, alias) if alias else _pick_titled_chat(screen, chat_name, preferences)
         names = [row.name, *([alias.title] if alias else [chat_name])]
         identity = _refuse_shared_title(directory, names) if directory else None
-    if chat_name is None or (alias and alias.is_self_chat):
-        should_always_confirm = preferences.should_always_confirm_self()
-        if chat_name is None:
-            should_always_confirm = should_always_confirm or preferences.should_always_confirm_room(row.name)
-    else:
-        should_always_confirm = preferences.should_always_confirm_room(row.name)
+    # The own chat keeps its flag however it was named: --me, an alias or its title
+    is_own_chat = (
+        chat_name is None or bool(alias and alias.is_self_chat) or row.name == preferences.self_chat_name
+        or bool(identity and identity.kind == ROOM_KIND_SELF)
+    )
+    should_always_confirm = preferences.should_always_confirm_room(row.name) or (
+        is_own_chat and preferences.should_always_confirm_self()
+    )
     return PickedRoom(row, identity, alias, should_always_confirm)
 
 

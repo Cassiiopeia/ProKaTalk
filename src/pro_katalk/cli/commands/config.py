@@ -47,7 +47,7 @@ def _run(arguments) -> CommandResult:
     if action == "briefing":
         return settings.set_briefing_without_asking(values[0] == "on")
     if action == "self-chat":
-        return settings.set_self_chat_name(values[0])
+        return settings.set_self_chat_name(values[0], arguments.confirm)
     if action == "windows-files":
         return settings.set_windows_file_sending(values[0] == "on")
     if action == "max-file-size":

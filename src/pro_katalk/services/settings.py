@@ -82,8 +82,18 @@ def set_briefing_without_asking(is_on: bool) -> CommandResult:
     return _saved(f"The briefing is now shown {state_text}", {"should_look_without_asking": is_on})
 
 
-def set_self_chat_name(title: str) -> CommandResult:
+def set_self_chat_name(title: str, confirm_token: str | None) -> CommandResult:
     config = _read_valid_config()
+    preferences = load_send_preferences()
+    # Windows finds the own chat by this title, so a new one moves every send that does not ask
+    is_sent_unasked = not preferences.should_always_confirm_self() and (
+        not preferences.requires_confirmation or any(alias.is_self_chat for alias in preferences.room_aliases.values())
+    )
+    if current_platform_name() == PLATFORM_WINDOWS and is_sent_unasked and title != preferences.self_chat_name:
+        change = {"setting": "send.self_chat_name", "from": preferences.self_chat_name, "to": title}
+        refusal = check_loosening(change, confirm_token)
+        if refusal is not None:
+            return refusal
     config.setdefault("send", {})["self_chat_name"] = title
     write_config(config)
     return _saved("The title of the user's own chat was saved", {"self_chat_name": title})

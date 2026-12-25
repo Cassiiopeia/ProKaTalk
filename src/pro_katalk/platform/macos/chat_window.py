@@ -148,20 +148,20 @@ def _history_area(window):
     return None
 
 
-def _count_failed_uploads(window) -> int:
-    """Failed uploads among the newest history rows."""
+def _history_rows(window) -> list:
+    history_area = _history_area(window)
+    return children_of(find_child(history_area, "AXTable"), "AXRow") if history_area else []
+
+
+def _count_failed_uploads(window, first_row: int) -> int:
+    """Failed uploads from that history row down."""
 
     def has_failure_text(element, depth: int) -> bool:
         if read_attribute(element, "AXValue") in screen_elements.UPLOAD_FAILED_TEXTS:
             return True
         return depth > 0 and any(has_failure_text(child, depth - 1) for child in children_of(element))
 
-    for scroll_area in children_of(window, "AXScrollArea"):
-        table = find_child(scroll_area, "AXTable")
-        if table is not None:
-            rows = children_of(table, "AXRow")[-HISTORY_ROWS_TO_CHECK:]
-            return sum(has_failure_text(row, HISTORY_ROW_DEPTH) for row in rows)
-    return 0
+    return sum(has_failure_text(row, HISTORY_ROW_DEPTH) for row in _history_rows(window)[first_row:])
 
 
 class MacosOpenedChat:
@@ -187,6 +187,10 @@ class MacosOpenedChat:
         self._focus_input()
         if not write_attribute(self._input_field, "AXValue", text):
             raise _nothing_sent("text_not_entered", "The text could not be entered")
+        # Checked again because anything may have taken the keyboard while the text was entered
+        if read_attribute(self._application, "AXFocusedUIElement") != self._input_field:
+            write_attribute(self._input_field, "AXValue", "")
+            raise _nothing_sent("chat_input_not_focused", "The message input of this chat lost the keyboard")
         press_key(self._process_identifier, KEY_CODE_RETURN)
         if wait_until(lambda: not read_attribute(self._input_field, "AXValue"), WINDOW_WAIT_SECONDS) is None:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
@@ -217,7 +221,9 @@ class MacosOpenedChat:
         return open_reaction_picker(self._window, _history_area(self._window), history, target_index, is_room_unproven)
 
     def send_files(self, file_paths: list[str]) -> None:
-        failed_before = _count_failed_uploads(self._window)
+        # One fixed start for both counts: an older failure leaving a sliding window would hide a new one
+        first_row = max(len(_history_rows(self._window)) - HISTORY_ROWS_TO_CHECK, 0)
+        failed_before = _count_failed_uploads(self._window, first_row)
         with brought_to_front(self._running_application), clipboard_holding_files(file_paths):
             self._focus_input()
             press_key(self._process_identifier, KEY_CODE_V, is_command_held=True)
@@ -226,7 +232,7 @@ class MacosOpenedChat:
                 raise _nothing_sent("file_dialog_missing", "The file confirm dialog did not appear")
             # Inside the block: KakaoTalk reads the file while uploading, so the clipboard must still hold it
             self._confirm_file_sheet(sheet)
-            has_failed = wait_until(lambda: _count_failed_uploads(self._window) > failed_before, UPLOAD_WATCH_SECONDS)
+            has_failed = wait_until(lambda: _count_failed_uploads(self._window, first_row) > failed_before, UPLOAD_WATCH_SECONDS)
         if has_failed:
             raise ProKaTalkError(
                 "upload_failed",

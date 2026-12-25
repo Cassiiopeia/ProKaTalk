@@ -1,7 +1,22 @@
 # Changelog
 
-**Current version:** 0.29.2  
-**Last updated:** 2026-12-25T05:29:04Z  
+**Current version:** 0.29.3  
+**Last updated:** 2026-12-25T07:14:00Z  
+
+---
+
+## [0.29.3] - 2026-12-25
+
+**PR:** #291  
+
+**Bug fixes**
+- Confirmation before sending is stricter: a yes counts for exactly the message and room you were shown, one time only. This also covers reactions.
+- A room with a similar name now needs its own yes when you register it, and rooms set to always ask keep asking however you name them.
+- Windows: changing which chat is your own asks first when messages to it are sent without asking.
+- macOS: a message is sent only while the right chat still has the keyboard, and a failed file upload is no longer reported as sent.
+
+**Documentation**
+- The send guard guide (English and Korean) describes the stricter confirmation.
 
 ---
 

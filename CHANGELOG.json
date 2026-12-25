@@ -1,14 +1,42 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T05:29:04Z",
-    "currentVersion": "0.29.2",
+    "lastUpdated": "2026-12-25T07:14:00Z",
+    "currentVersion": "0.29.3",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 58
+    "totalReleases": 59
   },
   "releases": [
+    {
+      "version": "0.29.3",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 291,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Confirmation before sending is stricter: a yes counts for exactly the message and room you were shown, one time only. This also covers reactions.\n  * A room with a similar name now needs its own yes when you register it, and rooms set to always ask keep asking however you name them.\n  * Windows: changing which chat is your own asks first when messages to it are sent without asking.\n  * macOS: a message is sent only while the right chat still has the keyboard, and a failed file upload is no longer reported as sent.\n\n* **Documentation**\n  * The send guard guide (English and Korean) describes the stricter confirmation.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Confirmation before sending is stricter: a yes counts for exactly the message and room you were shown, one time only. This also covers reactions.",
+            "A room with a similar name now needs its own yes when you register it, and rooms set to always ask keep asking however you name them.",
+            "Windows: changing which chat is your own asks first when messages to it are sent without asking.",
+            "macOS: a message is sent only while the right chat still has the keyboard, and a failed file upload is no longer reported as sent."
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "The send guard guide (English and Korean) describes the stricter confirmation."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.2",
       "project_type": "python",

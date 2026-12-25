@@ -29,7 +29,8 @@ class LoginScreen(Protocol):
         ...
 
     def raise_if_other_device_dialog_shown(self) -> None:
-        """Raises other_device_login_dialog when the app asks to log the other device out."""
+        """Raises other_device_login_dialog for the log-the-other-device-out question; Windows also raises
+        login_dialog_open for the logged-out notice it cannot close."""
         ...
 
     def submit_login(self, email: str, password: str) -> str:

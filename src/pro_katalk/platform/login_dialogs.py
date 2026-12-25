@@ -40,10 +40,7 @@ def classify_login_dialog(texts: list[str], button_count: int | None) -> str | N
 
 class LoginAnswerWatch:
     """Screen readings around one submit > its outcome.
-
-    The wrong-password text stays in the login form after a try, so a text that was already there counts
-    as this try's answer only after it has been seen gone.
-    """
+    A wrong-password text left from an earlier try counts only after it has been seen gone."""
 
     def __init__(self, was_wrong_password_shown: bool):
         self._is_message_stale = was_wrong_password_shown

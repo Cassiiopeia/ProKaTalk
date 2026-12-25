@@ -1,14 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T07:36:22Z",
-    "currentVersion": "0.29.5",
+    "lastUpdated": "2026-12-25T11:38:53Z",
+    "currentVersion": "0.29.6",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 61
+    "totalReleases": 62
   },
   "releases": [
+    {
+      "version": "0.29.6",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 312,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Security**\n  * The skill asks before installing or upgrading the command line tool, and installs the version that matches the skill instead of the newest one.\n* **Bug fixes**\n  * A send alias of a room you excluded no longer reads another room.",
+      "parsed_changes": {
+        "security": {
+          "title": "Security",
+          "items": [
+            "The skill asks before installing or upgrading the command line tool, and installs the version that matches the skill instead of the newest one."
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A send alias of a room you excluded no longer reads another room."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.5",
       "project_type": "python",

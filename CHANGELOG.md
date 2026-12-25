@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.29.5  
-**Last updated:** 2026-12-25T07:36:22Z  
+**Current version:** 0.29.6  
+**Last updated:** 2026-12-25T11:38:53Z  
+
+---
+
+## [0.29.6] - 2026-12-25
+
+**PR:** #312  
+
+**Security**
+- The skill asks before installing or upgrading the command line tool, and installs the version that matches the skill instead of the newest one.
+
+**Bug fixes**
+- A send alias of a room you excluded no longer reads another room.
 
 ---
 

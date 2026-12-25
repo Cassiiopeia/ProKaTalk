@@ -63,7 +63,10 @@ def select_chat_database_provider() -> ChatDatabaseProvider:
 
 
 def select_account_id_recovery_provider() -> AccountIdRecoveryProvider:
-    return _create_adapter("account_id_recovery", {PLATFORM_MACOS: "MacosAccountIdRecoveryProvider"})
+    return _create_adapter(
+        "account_id_recovery",
+        {PLATFORM_MACOS: "MacosAccountIdRecoveryProvider", PLATFORM_WINDOWS: "WindowsAccountIdRecoveryProvider"},
+    )
 
 
 def select_chat_screen_provider() -> ChatScreenProvider:

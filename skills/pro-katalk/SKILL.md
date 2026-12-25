@@ -9,15 +9,26 @@ Drives the KakaoTalk desktop app on this computer. Every command prints one JSON
 
 ## Before you start
 
+Skill version: `0.29.5`
+
 ```bash
-pro-katalk --version || pipx install pro-katalk
+pro-katalk --version
 pro-katalk init        # first run only
 pro-katalk doctor      # what works here right now
 ```
 
-The skill updates itself, the tool does not. The folder this skill was loaded from names the plugin version (`.../pro-katalk/<version>/skills/...`). If `pro-katalk --version` is older, or a command or option here answers `usage_error`, upgrade it yourself once before going on, the way it was installed: `uv tool install pro-katalk@latest` (an `upgrade` keeps an exact pin), `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`.
+The skill updates itself, the tool does not. The tool is the `pro-katalk` package from PyPI (the npm package installs the same one), and the version this skill needs is the skill version above.
 
-Once is all. If the tool is still older than the skill after that (the new tool may not be published yet), do not upgrade again in this session: tell the user in one sentence, then carry on with what the installed version has. `pro-katalk features` lists it, and a command or option that still answers `usage_error` is not in it.
+**Install and upgrade only with the user's yes.** When `pro-katalk` is missing, is older than the skill version, or a command or option here answers `usage_error`, ask in one sentence what you will install, which version, from where and with which command, for example: "Install pro-katalk `<skill version>` from PyPI with `pipx install pro-katalk==<skill version>`?" After a yes, run it with that exact version, the way the tool was installed before (`pipx` for a first install):
+
+| Installed with | Command |
+|---|---|
+| pipx | `pipx install --force pro-katalk==<skill version>` |
+| uv | `uv tool install --force pro-katalk==<skill version>` |
+| pip | `pip install pro-katalk==<skill version>` |
+| npm | `npm install -g pro-katalk@<skill version>` |
+
+The same goes for anything else `doctor` or `next` asks you to install (such as `brew install sqlcipher`): name it and ask first. One yes covers that install for the rest of the session, so do not ask again for it. If the user says no, or that version is not published yet, say so once, do not retry, and carry on with what the installed version has: `pro-katalk features` lists it, and a command or option that still answers `usage_error` is not in it.
 
 ## Personal assistant questions (macOS)
 

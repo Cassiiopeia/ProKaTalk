@@ -56,7 +56,7 @@ Every way installs the same `skills/pro-katalk`, and every release reaches it th
 | Cursor, GitHub Copilot and others | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (or `-a github-copilot`, ...) | `npx skills update -g` |
 | Claude app (account plugins) | Customize > Plugins > Add > Add marketplace, enter `Cassiiopeia/ProKaTalk`, add `pro-katalk` | Check for updates, or turn on Sync automatically |
 
-The skill and the command line tool update separately. After the skill updates, upgrade the tool the way you installed it: `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`. ProKaTalk drives the KakaoTalk app on your computer, so it runs in an agent on your computer; in the Claude app it is added to your account and synced to Claude Code.
+The skill and the command line tool update separately. When the tool is missing or older than the skill, your agent asks before installing the version of the skill. To do it yourself, use the way you installed it: `pipx upgrade pro-katalk`, `pip install -U pro-katalk` or `npm install -g pro-katalk@latest`. ProKaTalk drives the KakaoTalk app on your computer, so it runs in an agent on your computer; in the Claude app it is added to your account and synced to Claude Code.
 
 Python 3.10 or newer. Reading the database on macOS also needs `brew install sqlcipher` and Full Disk Access.
 

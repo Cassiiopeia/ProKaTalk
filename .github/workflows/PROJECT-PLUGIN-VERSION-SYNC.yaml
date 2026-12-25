@@ -9,6 +9,7 @@
 # - .claude-plugin/marketplace.json        (plugins[].version)
 # - .codex-plugin/plugin.json              (Codex)
 # - gemini-extension.json                  (Gemini CLI, Qwen Code)
+# - skills/pro-katalk/SKILL.md             (the CLI version the skill asks to install)
 # Users of these tools get a new copy only when this version changes.
 # Same idea as projectops' PROJECT-TEMPLATE-PLUGIN-VERSION-SYNC.
 # It writes to the default branch, because that is the branch the agents
@@ -66,6 +67,10 @@ jobs:
           set_version .claude-plugin/marketplace.json '.plugins[].version = $v'
           set_version .codex-plugin/plugin.json '.version = $v'
           set_version gemini-extension.json '.version = $v'
+          # The skill installs exactly this CLI version, so it must move with the release
+          SKILL=skills/pro-katalk/SKILL.md
+          sed -i -E "s/^Skill version: \`[^\`]*\`/Skill version: \`$VERSION\`/" "$SKILL"
+          grep -qF "Skill version: \`$VERSION\`" "$SKILL" || { echo "::error::No 'Skill version' line in $SKILL"; exit 1; }
 
       - name: Commit and push
         env:
@@ -74,7 +79,7 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .codex-plugin/plugin.json gemini-extension.json; do
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .codex-plugin/plugin.json gemini-extension.json skills/pro-katalk/SKILL.md; do
             [ -f "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then

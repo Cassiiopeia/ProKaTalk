@@ -58,7 +58,7 @@ npx skills add Cassiiopeia/ProKaTalk
 | Cursor, GitHub Copilot 등 | `npx skills add Cassiiopeia/ProKaTalk -g -a cursor` (또는 `-a github-copilot` 등) | `npx skills update -g` |
 | Claude 앱 (계정 플러그인) | Customize > Plugins > Add > Add marketplace에서 `Cassiiopeia/ProKaTalk` 입력 후 `pro-katalk` 추가 | Check for updates, 또는 Sync automatically 켜기 |
 
-스킬과 명령줄 도구는 따로 업데이트됩니다. 스킬을 업데이트한 뒤 설치했던 방법으로 도구도 올리세요: `pipx upgrade pro-katalk`, `pip install -U pro-katalk`, `npm install -g pro-katalk@latest`. ProKaTalk은 내 컴퓨터의 카카오톡 앱을 움직이므로 내 컴퓨터에서 도는 에이전트에서 동작합니다. Claude 앱에서는 계정에 추가되어 Claude Code로 동기화됩니다.
+스킬과 명령줄 도구는 따로 업데이트됩니다. 도구가 없거나 스킬보다 오래됐으면 에이전트가 먼저 묻고 스킬과 같은 버전을 설치합니다. 직접 올리려면 설치했던 방법을 쓰세요: `pipx upgrade pro-katalk`, `pip install -U pro-katalk`, `npm install -g pro-katalk@latest`. ProKaTalk은 내 컴퓨터의 카카오톡 앱을 움직이므로 내 컴퓨터에서 도는 에이전트에서 동작합니다. Claude 앱에서는 계정에 추가되어 Claude Code로 동기화됩니다.
 
 Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew install sqlcipher`와 전체 디스크 접근 권한도 필요합니다.
 

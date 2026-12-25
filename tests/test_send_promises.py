@@ -187,14 +187,14 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
         def close_logged_out_notice(self):
             pass
 
-        def raise_if_wrong_password_shown(self):
-            pass
+        def is_wrong_password_shown(self):
+            return False
 
         def raise_if_other_device_dialog_shown(self):
             pass
 
         def submit_login(self, email, password):
-            return False
+            return "unanswered"
 
     class Keychain:
         def get_password(self, service, entry):

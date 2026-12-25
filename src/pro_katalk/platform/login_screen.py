@@ -24,14 +24,14 @@ class LoginScreen(Protocol):
         """Closes the one-button notice that another device logged this one out, only when it is certain."""
         ...
 
-    def raise_if_wrong_password_shown(self) -> None:
-        """Raises login_wrong_password when the app says the account or password is wrong."""
+    def is_wrong_password_shown(self) -> bool:
+        """The login form says the account or password is wrong; the text can be left from an earlier try."""
         ...
 
     def raise_if_other_device_dialog_shown(self) -> None:
         """Raises other_device_login_dialog when the app asks to log the other device out."""
         ...
 
-    def submit_login(self, email: str, password: str) -> bool:
-        """One attempt; True when the chat list appeared."""
+    def submit_login(self, email: str, password: str) -> str:
+        """One attempt > succeeded, rejected (wrong account or password) or unanswered."""
         ...

@@ -9,6 +9,13 @@ LOGGED_OUT_NOTICE = "logged_out_notice"
 # "Check the Kakao account or password" (one button)
 WRONG_PASSWORD = "wrong_password"
 
+# What one submitted login came to
+LOGIN_SUCCEEDED = "succeeded"
+LOGIN_REJECTED = "rejected"
+LOGIN_UNANSWERED = "unanswered"
+# The only titles the notice button is pressed under
+NOTICE_BUTTON_TITLES = ("확인", "OK")
+
 # Texts of Login_Modal_Kickout_Title in the app's own ko/en/ja string resources; the notice carries the Korean one too
 OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인", "logged in on another device", "他のPCでログイン中")
 # What only the notice says; both texts below were seen in Korean only
@@ -23,13 +30,31 @@ def classify_login_dialog(texts: list[str], button_count: int | None) -> str | N
     Anything that asks about another device and is not certainly the notice counts as the question, which is never pressed.
     """
     joined = " ".join(texts)
-    if any(known in joined for known in WRONG_PASSWORD_TEXTS):
-        return WRONG_PASSWORD
+    # The other-device dialogs come first: they can lie over a login form that still shows the wrong-password text
     if not any(known in joined for known in OTHER_DEVICE_LOGIN_TEXTS):
-        return None
+        return WRONG_PASSWORD if any(known in joined for known in WRONG_PASSWORD_TEXTS) else None
     if any(known in joined for known in LOGGED_OUT_TEXTS) and button_count in (1, None):
         return LOGGED_OUT_NOTICE
     return OTHER_DEVICE_QUESTION
+
+
+class LoginAnswerWatch:
+    """Screen readings around one submit > its outcome.
+
+    The wrong-password text stays in the login form after a try, so a text that was already there counts
+    as this try's answer only after it has been seen gone.
+    """
+
+    def __init__(self, was_wrong_password_shown: bool):
+        self._is_message_stale = was_wrong_password_shown
+
+    def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool) -> str | None:
+        if is_chat_list_shown:
+            return LOGIN_SUCCEEDED
+        if not is_wrong_password_shown:
+            self._is_message_stale = False
+            return None
+        return None if self._is_message_stale else LOGIN_REJECTED
 
 
 def wrong_password_error() -> ProKaTalkError:

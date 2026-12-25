@@ -1,6 +1,6 @@
 """Command result: the single JSON shape every command prints (ok, code, summary, data, next)."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 # Process exit codes: 0 success, 1 failure the caller can act on, 2 wrong usage
@@ -31,3 +31,26 @@ class CommandResult:
     @property
     def exit_code(self) -> int:
         return EXIT_CODE_SUCCESS if self.is_ok else EXIT_CODE_FAILURE
+
+
+def ask_one_more(limit: int) -> int:
+    """One more than asked for, to tell a list that was cut from one that ends there; 0 or less stays all"""
+    return limit + 1 if limit > 0 else limit
+
+
+def cut_to_limit(items: list, limit: int) -> tuple[list, bool]:
+    """(at most limit items, whether some were left out)"""
+    if limit > 0 and len(items) > limit:
+        return items[:limit], True
+    return items, False
+
+
+def say_if_cut(result: CommandResult, is_cut: bool) -> CommandResult:
+    if not is_cut:
+        return result
+    return replace(
+        result,
+        summary=f"{result.summary}; there are more (--limit 0 for all)",
+        data={**result.data, "has_more": True},
+        hints=[*result.hints, "The list was cut at --limit: never tell the user this is all of them"],
+    )

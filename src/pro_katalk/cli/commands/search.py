@@ -1,7 +1,7 @@
 """search: find messages containing a text, across all chats or one chat."""
 
 from pro_katalk.cli.command_spec import CommandSpec
-from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.command_result import CommandResult, ask_one_more, cut_to_limit, say_if_cut
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
@@ -29,16 +29,17 @@ def _run(arguments) -> CommandResult:
             arguments.query, arguments.chat, arguments.limit,
             arguments.sender, arguments.since, arguments.until, arguments.context,
         )
-    messages = search_messages(
-        arguments.query, arguments.chat, arguments.limit,
+    found = search_messages(
+        arguments.query, arguments.chat, ask_one_more(arguments.limit),
         sender=arguments.sender, since=arguments.since, until=arguments.until,
     )
-    return with_freshness(CommandResult(
+    messages, is_cut = cut_to_limit(found, arguments.limit)
+    return with_freshness(say_if_cut(CommandResult(
         is_ok=True,
         code="messages_found",
         summary=f"{len(messages)} match(es), newest first",
         data={"messages": describe_matches(messages, arguments.context)},
-    ))
+    ), is_cut))
 
 
 COMMAND = CommandSpec(name="search", summary="Search messages", run=_run, add_arguments=_add_arguments, feature_key="search")

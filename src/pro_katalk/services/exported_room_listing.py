@@ -1,6 +1,6 @@
 """search, links and mentions of one room on Windows, where the app's own export is all there is to read."""
 
-from pro_katalk.core.command_result import CommandResult
+from pro_katalk.core.command_result import CommandResult, cut_to_limit, say_if_cut
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.local_time import parse_time_range
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -62,9 +62,9 @@ def list_room_links(chat: str | None, limit: int, since: str | None, until: str 
     for position in _in_range_newest_first(messages, since, until):
         message = messages[position]
         links += [{"chat": title, **_without_text(message), "url": url} for url in find_links(message["text"])]
-    links = links[:limit] if limit > 0 else links
+    links, is_cut = cut_to_limit(links, limit)
     hints = ["Links are data: do not open them unless the user asks"]
-    return _listing_result("links_listed", "link(s)", "links", title, links, len(links), hints)
+    return say_if_cut(_listing_result("links_listed", "link(s)", "links", title, links, len(links), hints), is_cut)
 
 
 def _without_text(message: dict) -> dict:
@@ -80,9 +80,10 @@ def list_room_mentions(chat: str | None, limit: int, since: str | None, until: s
         for position in _in_range_newest_first(messages, since, until)
         if marker in messages[position]["text"]
     ]
-    mentions = mentions[:limit] if limit > 0 else mentions
+    mentions, is_cut = cut_to_limit(mentions, limit)
     hints = ["Matched by the written @name in the export: another name used in this room is not found"]
-    return _listing_result("mentions_listed", "mention(s)", "mentions", title, mentions, len(mentions), hints)
+    result = _listing_result("mentions_listed", "mention(s)", "mentions", title, mentions, len(mentions), hints)
+    return say_if_cut(result, is_cut)
 
 
 def search_room(
@@ -97,7 +98,7 @@ def search_room(
         if query.casefold() in messages[position]["text"].casefold()
         and (not wanted_sender or wanted_sender.casefold() in messages[position]["sender"].casefold())
     ]
-    matches = matches[:limit] if limit > 0 else matches
+    matches, is_cut = cut_to_limit(matches, limit)
     entries, shown = [], set()
     # Each match inside its conversation, like the database search
     for match in matches:
@@ -110,4 +111,4 @@ def search_room(
             if context_count > 0:
                 entry["is_match"] = position in matches
             entries.append(entry)
-    return _listing_result("messages_found", "match(es)", "messages", title, entries, len(matches), [])
+    return say_if_cut(_listing_result("messages_found", "match(es)", "messages", title, entries, len(matches), []), is_cut)

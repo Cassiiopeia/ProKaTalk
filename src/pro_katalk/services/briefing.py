@@ -60,19 +60,30 @@ def _text_of(row: tuple) -> str:
     return text if label in ("text", "reply") else f"[{label}] {text}".strip()
 
 
+def _read_back_to_own_message(database, chat_id: int, since: int) -> list[tuple]:
+    """Newest first. A mention can lie under many later messages: read on until my own last one or the start of the window"""
+    count = MESSAGES_PER_ROOM
+    while True:
+        rows = database.connection.execute(
+            ROOM_MESSAGES_SQL, (chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID, count)
+        ).fetchall()
+        has_own = any(row[1] == database.own_user_id for row in rows)
+        if has_own or len(rows) < count or rows[-1][5] < since:
+            return rows
+        count *= 4
+
+
 class RoomScan:
     """The newest messages of one active room, read once"""
 
-    def __init__(self, database, directory: ChatDirectory, summary_row: tuple):
+    def __init__(self, database, directory: ChatDirectory, summary_row: tuple, since: int):
         self.database = database
         self.directory = directory
         summary = _to_chat_summary(summary_row, database)
         self.chat_id, self.name, self.kind = summary.chat_id, summary.name, summary.kind
         self.unread_count = summary.unread_count
         # Newest first
-        self.rows = database.connection.execute(
-            ROOM_MESSAGES_SQL, (self.chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID, MESSAGES_PER_ROOM)
-        ).fetchall()
+        self.rows = _read_back_to_own_message(database, self.chat_id, since)
         own = database.own_user_id
         self.has_own_message = any(row[1] == own for row in self.rows)
         # Theirs after my last message, newest first
@@ -122,7 +133,7 @@ def _scan_rooms(database, directory: ChatDirectory, since: int) -> list[RoomScan
         (*excluded_parameters, since, SELF_CHAT_ROOM_TYPE),
     ).fetchall()
     quiet_chat_ids = list_quiet_chat_ids(database)
-    return [RoomScan(database, directory, row) for row in rows if row[0] not in quiet_chat_ids]
+    return [RoomScan(database, directory, row, since) for row in rows if row[0] not in quiet_chat_ids]
 
 
 def _capped(items: list[dict], limit: int) -> tuple[list[dict], int]:

@@ -3,6 +3,14 @@
 import time
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.login_dialogs import (
+    LOGGED_OUT_NOTICE,
+    LOGIN_UNANSWERED,
+    OTHER_DEVICE_QUESTION,
+    WRONG_PASSWORD,
+    LoginAnswerWatch,
+    classify_login_dialog,
+)
 from pro_katalk.platform.windows import screen_elements
 
 # The server round trip after Enter
@@ -63,15 +71,34 @@ class WindowsLoginScreen:
     def is_chat_list_shown(self) -> bool:
         return any(self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME for handle in self._main_windows())
 
+    def _dialog_kinds(self) -> list[str]:
+        """Login dialogs on screen, told by text: the app draws its buttons, so they cannot be counted."""
+        return [
+            kind
+            for handle in self._desktop.list_kakaotalk_windows()
+            if (kind := classify_login_dialog(self._desktop.window_texts(handle), None))
+        ]
+
+    def close_logged_out_notice(self) -> None:
+        """Nothing is pressed here: without a button count the notice cannot be told apart for certain."""
+
+    def is_wrong_password_shown(self) -> bool:
+        return WRONG_PASSWORD in self._dialog_kinds()
+
     def raise_if_other_device_dialog_shown(self) -> None:
-        for handle in self._desktop.list_kakaotalk_windows():
-            texts = self._desktop.window_texts(handle)
-            if any(known in text for text in texts for known in screen_elements.OTHER_DEVICE_LOGIN_TEXTS):
-                raise ProKaTalkError(
-                    "other_device_login_dialog",
-                    f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
-                    ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
-                )
+        kinds = self._dialog_kinds()
+        if OTHER_DEVICE_QUESTION in kinds:
+            raise ProKaTalkError(
+                "other_device_login_dialog",
+                f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
+                ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+            )
+        if LOGGED_OUT_NOTICE in kinds:
+            raise ProKaTalkError(
+                "login_dialog_open",
+                f"KakaoTalk says another device logged this one out; {self._describe_done()}",
+                ["Ask the user to close that notice, then run pro-katalk login again"],
+            )
         self._raise_if_unread_dialog_over_login()
 
     def _describe_done(self) -> str:
@@ -118,21 +145,33 @@ class WindowsLoginScreen:
                 "login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"]
             )
 
-    def submit_login(self, email: str, password: str) -> bool:
+    def submit_login(self, email: str, password: str) -> str:
         form = self._login_form()
         if form is None:
             raise ProKaTalkError(
                 "login_form_not_found", "The login form looks different than expected", ["Log in by hand in KakaoTalk"]
             )
         window, email_field, password_field = form
+        watch = LoginAnswerWatch(self.is_wrong_password_shown())
+        answers: list[str] = []
+
+        def is_answered() -> bool:
+            is_chat_list_shown = self.is_chat_list_shown()
+            answer = watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
+            answers.extend([answer] if answer else [])
+            return bool(answer)
+
         try:
             self._fill(window, email_field, email)
             self._fill(window, password_field, password, is_secret=True)
             # Checked again right before Enter: the key goes to whatever has the keyboard
             self._focus(window, password_field)
+            # Typing may already have cleared an old message
+            watch.read(False, self.is_wrong_password_shown())
             self._desktop.press_enter()
             self._is_login_submitted = True
-            return _is_true_within(self.is_chat_list_shown, LOGIN_RESULT_WAIT_SECONDS)
+            _is_true_within(is_answered, LOGIN_RESULT_WAIT_SECONDS)
+            return answers[0] if answers else LOGIN_UNANSWERED
         finally:
             # A typed password must not stay in the form, whatever happened
             still_there = self._login_form()

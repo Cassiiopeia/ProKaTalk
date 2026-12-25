@@ -8,6 +8,7 @@ import time
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
+from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
 from pro_katalk.platform.platform_selection import select_login_screen
 from pro_katalk.services.screen_lock import hold_screen_lock
 
@@ -43,6 +44,10 @@ def save_login() -> CommandResult:
     keyring = _keychain()
     keyring.set_password(KEYCHAIN_SERVICE_NAME, EMAIL_ENTRY, email)
     keyring.set_password(KEYCHAIN_SERVICE_NAME, PASSWORD_ENTRY, password)
+    # A newly saved login may be tried again after a rejected one
+    last_attempt = _read_last_attempt()
+    if last_attempt.get("is_password_rejected"):
+        _write_last_attempt(last_attempt.get("at", 0))
     return CommandResult(is_ok=True, code="login_saved", summary="The login is saved in the OS keychain")
 
 
@@ -65,18 +70,29 @@ def _read_saved_login() -> tuple[str, str]:
     return email, password
 
 
-def _record_attempt() -> None:
-    path = resolve_work_folder("login") / ATTEMPT_FILE_NAME
+def _read_last_attempt() -> dict:
     try:
-        last_attempt = json.loads(path.read_text(encoding="utf-8"))["at"]
-    except (OSError, ValueError, KeyError, TypeError):
-        last_attempt = 0
-    if time.time() - last_attempt < SECONDS_BETWEEN_ATTEMPTS:
+        record = json.loads((resolve_work_folder("login") / ATTEMPT_FILE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return record if isinstance(record, dict) else {}
+
+
+def _write_last_attempt(at: float, is_password_rejected: bool = False) -> None:
+    path = resolve_work_folder("login") / ATTEMPT_FILE_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"at": int(at), "is_password_rejected": is_password_rejected}), encoding="utf-8")
+
+
+def _record_attempt() -> None:
+    last_attempt = _read_last_attempt()
+    if last_attempt.get("is_password_rejected"):
+        raise wrong_password_error()
+    if time.time() - last_attempt.get("at", 0) < SECONDS_BETWEEN_ATTEMPTS:
         raise ProKaTalkError(
             "login_attempted_recently", "A login was already tried within the hour", ["Log in by hand in KakaoTalk"]
         )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"at": int(time.time())}), encoding="utf-8")
+    _write_last_attempt(time.time())
 
 
 def log_in() -> CommandResult:
@@ -87,6 +103,7 @@ def log_in() -> CommandResult:
 
 def _log_in_once() -> CommandResult:
     screen = select_login_screen()
+    screen.close_logged_out_notice()
     screen.raise_if_other_device_dialog_shown()
     if not screen.is_login_screen_shown():
         if screen.is_chat_list_shown():
@@ -98,11 +115,14 @@ def _log_in_once() -> CommandResult:
         )
     email, password = _read_saved_login()
     _record_attempt()
-    if not screen.submit_login(email, password):
+    outcome = screen.submit_login(email, password)
+    if outcome == LOGIN_REJECTED:
+        _write_last_attempt(time.time(), is_password_rejected=True)
+        raise wrong_password_error()
+    if outcome != LOGIN_SUCCEEDED:
         screen.raise_if_other_device_dialog_shown()
-        raise ProKaTalkError(
-            "login_failed",
-            "KakaoTalk did not reach the chat list",
-            ["Finish any device verification in KakaoTalk, or check the saved password with pro-katalk auth set"],
-        )
+        next_steps = ["Finish any device verification in KakaoTalk, or check the saved password with pro-katalk auth set"]
+        if screen.is_wrong_password_shown():
+            next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")
+        raise ProKaTalkError("login_failed", "KakaoTalk did not reach the chat list", next_steps)
     return CommandResult(is_ok=True, code="logged_in", summary="Logged in with the saved login")

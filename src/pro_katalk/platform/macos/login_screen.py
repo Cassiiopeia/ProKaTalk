@@ -6,6 +6,13 @@ import time
 import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼움
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.login_dialogs import (
+    LOGGED_OUT_NOTICE,
+    LOGIN_UNANSWERED,
+    NOTICE_BUTTON_TITLES,
+    WRONG_PASSWORD,
+    LoginAnswerWatch,
+)
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -16,6 +23,7 @@ from pro_katalk.platform.macos.accessibility import (
     write_attribute,
 )
 from pro_katalk.platform.macos.kakaotalk_application import (
+    find_login_dialogs,
     find_main_window,
     find_shown_main_window,
     is_other_device_dialog_shown,
@@ -26,6 +34,8 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, t
 
 # The server round trip after pressing the button
 LOGIN_RESULT_WAIT_SECONDS = 30.0
+# The login form coming up after the logged-out notice is closed
+NOTICE_CLOSE_WAIT_SECONDS = 5.0
 FIELD_SEARCH_DEPTH = 4
 
 
@@ -79,11 +89,20 @@ class MacosLoginScreen:
         window = self._main_window()
         return window is not None and self._is_chat_list_in(window)
 
+    def close_logged_out_notice(self) -> None:
+        for kind, buttons in find_login_dialogs(running_kakaotalk()):
+            if kind == LOGGED_OUT_NOTICE and len(buttons) == 1 and read_attribute(buttons[0], "AXTitle") in NOTICE_BUTTON_TITLES:
+                press(buttons[0])
+                wait_until(self.is_login_screen_shown, NOTICE_CLOSE_WAIT_SECONDS)
+
+    def is_wrong_password_shown(self) -> bool:
+        return any(kind == WRONG_PASSWORD for kind, _ in find_login_dialogs(running_kakaotalk()))
+
     def raise_if_other_device_dialog_shown(self) -> None:
         if is_other_device_dialog_shown(running_kakaotalk()):
             raise other_device_login_error()
 
-    def submit_login(self, email: str, password: str) -> bool:
+    def submit_login(self, email: str, password: str) -> str:
         window = self._main_window()
         fields = _descendants(window, "AXTextField")
         secure_fields = _descendants(window, "AXSecureTextField")
@@ -109,7 +128,8 @@ class MacosLoginScreen:
         window = find_shown_main_window(running_kakaotalk())
         return window is not None and not self._is_chat_list_in(window) and self._is_login_form_in(window)
 
-    def _type_and_press(self, running, email_field, email: str, password_field, password: str, button) -> bool:
+    def _type_and_press(self, running, email_field, email: str, password_field, password: str, button) -> str:
+        watch = LoginAnswerWatch(self.is_wrong_password_shown())
         with brought_to_front(running):
             for field, text in ((email_field, email), (password_field, password)):
                 write_attribute(field, "AXValue", "")
@@ -124,10 +144,13 @@ class MacosLoginScreen:
             time.sleep(0.5)
             if not read_attribute(button, "AXEnabled"):
                 raise ProKaTalkError("login_button_disabled", "KakaoTalk did not accept the typed login", ["Log in by hand"])
+            # Typing may already have cleared an old message
+            watch.read(False, self.is_wrong_password_shown())
             press(button)
 
-        def chat_list_shown():
+        def read_answer():
             current = self._main_window()
-            return current is not None and find_child(current, "AXButton", screen_elements.CHATS_TAB) is not None
+            is_chat_list_shown = current is not None and self._is_chat_list_in(current)
+            return watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
 
-        return wait_until(chat_list_shown, LOGIN_RESULT_WAIT_SECONDS) is not None
+        return wait_until(read_answer, LOGIN_RESULT_WAIT_SECONDS) or LOGIN_UNANSWERED

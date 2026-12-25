@@ -123,18 +123,31 @@ def _capped(items: list[dict], limit: int) -> tuple[list[dict], int]:
     return items[:limit], max(len(items) - limit, 0)
 
 
+def _is_still_ahead(event: dict, now: datetime) -> bool:
+    """Going on counts; an all-day one lasts until its last day is over, whatever time is stored"""
+    start, end = event["start"], event["end"]
+    if not start["date"]:
+        return False
+    last = end if end["date"] else start
+    if event["is_all_day"]:
+        return max(start["date"], last["date"]) >= f"{now:%Y-%m-%d}"
+    return f"{last['date']} {last['time']}" >= f"{now:%Y-%m-%d %H:%M}"
+
+
 def _list_coming_up(since: int, scans: list[RoomScan], listed_chat_ids: set[int]) -> list[dict]:
     """Schedules ahead, then recent notices and polls, then group messages that name a day or a time"""
     now = datetime.now()
     coming = []
-    for event in reversed(list_events(0, f"{now:%Y-%m-%dT%H:%M}", f"{now + timedelta(days=SCHEDULE_AHEAD_DAYS):%Y-%m-%dT%H:%M}")):
+    for event in reversed(list_events(0, None, f"{now + timedelta(days=SCHEDULE_AHEAD_DAYS):%Y-%m-%dT%H:%M}")):
+        if not _is_still_ahead(event, now):
+            continue
         start = event["start"]
-        at = f"{start['date'][5:]} {start['time']}"
+        at = f"{start['date'][5:]} {'(all day)' if event['is_all_day'] else start['time']}"
         coming.append({"kind": "schedule", "chat": event["chat"], "at": at, "text": _short(event["title"])})
     notice_since = f"{now - timedelta(days=NOTICE_AGE_DAYS):%Y-%m-%d}"
     watched = {scan.chat_id for scan in scans}
     for notice in list_notices(None, 0, False):
-        if notice["date"] >= notice_since and notice["chat_id"] in watched:
+        if (notice["date"] or "") >= notice_since and notice["chat_id"] in watched:
             coming.append({
                 "kind": "notice", "chat_id": notice["chat_id"], "chat": notice["chat"], "from": notice["by"],
                 "at": f"{notice['date'][5:]} {notice['time']}", "text": _short(notice["text"]),

@@ -77,5 +77,8 @@ def build_filter(
 
 
 def describe_moment(epoch_seconds: int | None) -> dict:
-    moment = datetime.fromtimestamp(epoch_seconds or 0)
+    if not epoch_seconds:
+        # Unknown, not 1970
+        return {"date": None, "time": None}
+    moment = datetime.fromtimestamp(epoch_seconds)
     return {"date": f"{moment:%Y-%m-%d}", "time": f"{moment:%H:%M}"}

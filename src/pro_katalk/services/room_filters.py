@@ -22,10 +22,12 @@ def list_quiet_chat_ids(database: ChatDatabase) -> set[int]:
 
 
 def list_room_positions(database: ChatDatabase) -> list[tuple[int, int]]:
-    """(chat id, newest message number) of every room that is not excluded"""
-    condition, excluded_parameters = exclusion_condition("chatId")
-    rows = database.connection.execute(
-        f"SELECT chatId, lastLogId FROM NTChatRoom WHERE {condition}", excluded_parameters
+    """(chat id, newest delivered message number) of every room that is not excluded"""
+    condition, excluded_parameters = exclusion_condition("r.chatId")
+    # An unsent row's number is no position: the newest delivered one stands in until it has its own
+    return database.connection.execute(
+        "SELECT r.chatId, CASE WHEN r.lastLogId = ? THEN coalesce("
+        "(SELECT max(m.logId) FROM NTChatMessage m WHERE m.chatId = r.chatId AND m.logId != ?), 0) "
+        f"ELSE r.lastLogId END FROM NTChatRoom r WHERE {condition}",
+        (PENDING_LOG_ID, PENDING_LOG_ID, *excluded_parameters),
     ).fetchall()
-    # A pending number is no position: the room counts from its start until the real number replaces it
-    return [(chat_id, 0 if log_id == PENDING_LOG_ID else log_id) for chat_id, log_id in rows]

@@ -1,6 +1,6 @@
 {
   "name": "pro-katalk",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "description": "Read and send KakaoTalk through your AI agent on your own Mac or Windows PC: list rooms, read, search and export chats, send text, photos and files. Sends wait for your yes by default. 프로카톡: 카카오톡 · 카톡 스킬.",
   "skills": "./skills/"
 }

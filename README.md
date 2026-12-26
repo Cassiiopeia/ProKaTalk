@@ -134,7 +134,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
-| `login`: Log in again when logged out, login saved in the OS keychain | unverified | unverified |
+| `login`: Log in again: asked for, one login with what is saved in the OS keychain | ✅ | ✅ |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.

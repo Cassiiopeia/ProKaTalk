@@ -318,13 +318,13 @@
     "auto_login": {
       "group": "settings",
       "ko": {
-        "title": "자동 다시 로그인",
-        "line": "로그아웃되면 다시 로그인해요.",
+        "title": "다시 로그인",
+        "line": "로그아웃됐을 때 말하면 다시 로그인해요.",
         "say": "카톡 로그아웃됐어, 다시 로그인해 줘"
       },
       "en": {
         "title": "Log in again",
-        "line": "Logs back in when you have been logged out.",
+        "line": "Logged out? Ask, and it logs you back in.",
         "say": "KakaoTalk logged out, log me back in"
       }
     },

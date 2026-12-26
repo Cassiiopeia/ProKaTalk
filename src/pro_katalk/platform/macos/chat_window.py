@@ -30,6 +30,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     press_key,
 )
 from pro_katalk.platform.macos.message_changing import (
+    delete_message_for_everyone,
     delete_message_here,
     edit_message,
     finish_refused_edit,
@@ -219,6 +220,11 @@ class MacosOpenedChat:
         raise_window(self._window)
         self.raise_if_draft_in_input()
         delete_message_here(self._window, _history_area(self._window), history, target_index, should_still_press)
+
+    def delete_message_for_everyone(self, history, target_index: int, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        delete_message_for_everyone(_history_area(self._window), history, target_index, should_still_press)
 
     def raise_if_draft_in_input(self) -> None:
         if read_attribute(self._input_field, "AXValue"):

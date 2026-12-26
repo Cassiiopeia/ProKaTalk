@@ -79,7 +79,9 @@ def _find_cell(history_area, history: list[MessageLine], target_index: int):
     if cell is not None and scroll_into_view(history_area, cell):
         cell = find_message_cell(history_area, history, target_index)
     if cell is None:
-        raise _stopped("message_target_uncertain", "The message could not be told apart on screen")
+        raise _stopped(
+            "message_target_uncertain",
+            "The message could not be told apart on screen (just after a delete, try again in a moment)")
     return cell
 
 
@@ -96,7 +98,9 @@ def _cancel_late_menu(cell, opener: threading.Thread) -> None:
         time.sleep(CLOSE_POLL_SECONDS)
 
 
-def _choose_menu_item(history_area, history: list[MessageLine], target_index: int, title: str) -> None:
+def _choose_menu_item(
+    history_area, history: list[MessageLine], target_index: int, title: str, should_still_press=None
+) -> None:
     for _ in range(MENU_ATTEMPTS):
         # Found anew for every ask: the rows may have moved during the wait, and the cell now shows another message
         cell = _find_cell(history_area, history, target_index)
@@ -105,7 +109,7 @@ def _choose_menu_item(history_area, history: list[MessageLine], target_index: in
         # AXShowMenu may not return while the menu is open, so it runs beside the reader
         opener = threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True)
         opener.start()
-        menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+        menu = wait_until(lambda cell=cell: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
         if menu is not None:
             break
         # A menu that comes late stays up and takes the Enter of the next send
@@ -116,6 +120,12 @@ def _choose_menu_item(history_area, history: list[MessageLine], target_index: in
     if len(items) != 1 or read_attribute(items[0], "AXEnabled") is False:
         HIServices.AXUIElementPerformAction(menu, "AXCancel")
         raise _stopped("message_menu_item_missing", f'The menu of this message has no usable "{title}"')
+    # For a press that deletes at once: while the menu was coming the rows may have moved under this cell
+    if should_still_press is not None and (
+        find_message_cell(history_area, history, target_index) != cell or not should_still_press()
+    ):
+        HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        raise _stopped("delete_target_moved", "The message or its place changed while choosing; it was not deleted")
     # As with buttons: the next screen tells whether it worked
     press(items[0])
 
@@ -243,3 +253,19 @@ def delete_message_here(
             lambda: not _buttons(window, screen_elements.SELECTION_CANCEL_TITLE) or None, CLOSE_WAIT_SECONDS)
         _say_what_is_left(error, is_selection_left=is_closed is None)
         raise
+
+
+def delete_message_for_everyone(history_area, history: list[MessageLine], target_index: int, should_still_press) -> None:
+    """"모두에게서 삭제": the menu item itself deletes, with no dialog, so the last check sits right before it"""
+    try:
+        _choose_menu_item(
+            history_area, history, target_index, screen_elements.DELETE_EVERYONE_MENU_TITLE, should_still_press)
+    except ProKaTalkError as error:
+        if error.code != "message_menu_item_missing":
+            raise
+        raise ProKaTalkError(
+            "delete_for_everyone_not_offered",
+            "KakaoTalk no longer offers to delete this message for everyone (it does so only for a while after "
+            "sending); nothing was changed",
+            ["Tell the user. Deleting it on this computer only is still possible, if they want that"],
+        ) from error

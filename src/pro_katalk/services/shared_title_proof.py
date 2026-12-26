@@ -1,9 +1,10 @@
 """Which of two rooms of one title an open window is: rows only the wanted room has ever had, or nothing."""
 
 import time
+from bisect import bisect_right
 from datetime import datetime
 
-from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES, not_deleted_here_condition
+from pro_katalk.core.chat_models import DELETED_FOR_EVERYONE_TYPE_FLAG, TEXT_MESSAGE_TYPES, not_deleted_here_condition
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import (
@@ -31,7 +32,27 @@ def load_text_history(database: ChatDatabase, chat_id: int, limit: int = HISTORY
         f"AND {not_deleted_here_condition()} ORDER BY logId DESC LIMIT ?",
         (chat_id, limit),
     ).fetchall()[::-1]
-    return [(row[0], MessageLine(row[1] or "", row[2] == database.own_user_id, row[3] or 0)) for row in rows]
+    deleted_counts = _count_deleted_below(database, chat_id, [row[0] for row in rows])
+    return [
+        (row[0], MessageLine(row[1] or "", row[2] == database.own_user_id, row[3] or 0, deleted_count))
+        for row, deleted_count in zip(rows, deleted_counts, strict=True)
+    ]
+
+
+def _count_deleted_below(database: ChatDatabase, chat_id: int, log_ids: list[int]) -> list[int]:
+    """For each text message (oldest first): how many messages deleted for everyone follow it before the next one.
+    Each leaves a notice row on screen, so a screen ahead of or behind the database shows other counts"""
+    counts = [0] * len(log_ids)
+    if not log_ids:
+        return counts
+    deleted = database.connection.execute(
+        f"SELECT logId FROM NTChatMessage WHERE chatId = ? AND logId > ? AND (type & {DELETED_FOR_EVERYONE_TYPE_FLAG}) != 0 "
+        f"AND {not_deleted_here_condition()}",
+        (chat_id, log_ids[0]),
+    ).fetchall()
+    for (log_id,) in deleted:
+        counts[bisect_right(log_ids, log_id) - 1] += 1
+    return counts
 
 
 def has_enough_to_prove(history: list[MessageLine]) -> bool:

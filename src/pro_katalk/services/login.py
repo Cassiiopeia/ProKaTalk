@@ -1,8 +1,6 @@
 """Saved login in the OS keychain, and one careful attempt when the app shows the login screen."""
 
-import getpass
 import json
-import sys
 import time
 
 from pro_katalk.core.command_result import CommandResult
@@ -11,11 +9,10 @@ from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
 from pro_katalk.platform.platform_selection import select_login_screen
+from pro_katalk.services import saved_logins
+from pro_katalk.services.saved_logins import FIRST_ACCOUNT_NAME
 from pro_katalk.services.screen_lock import hold_screen_lock
 
-KEYCHAIN_SERVICE_NAME = "pro-katalk"
-EMAIL_ENTRY = "kakaotalk-email"
-PASSWORD_ENTRY = "kakaotalk-password"
 # Repeated failures can lock the account: after a try that did not succeed, the next one waits an hour
 SECONDS_BETWEEN_ATTEMPTS = 3600
 # Logins that worked, automatic or asked, within any such hour: a loop of kicks and logins must end
@@ -25,54 +22,32 @@ ATTEMPT_FILE_NAME = "last_attempt.json"
 OTHER_DEVICE_SEEN_FILE_NAME = "other_device_notice_seen"
 
 
-def _keychain():
-    # Imported on use: only the login commands need it, so every other command works without it
-    try:
-        import keyring
-    except ImportError as error:
-        raise ProKaTalkError(
-            "keyring_missing", "The keyring module is not installed", ["Reinstall pro-katalk, or: pip install keyring"]
-        ) from error
-    return keyring
+def save_login(name: str | None = None) -> CommandResult:
+    saved_as = saved_logins.save_login(name)
+    # A newly saved login may be tried again after its password was rejected
+    record = _read_last_attempt()
+    if record.pop("is_password_rejected", False) and FIRST_ACCOUNT_NAME not in record.get("rejected_names", []):
+        record["rejected_names"] = [*record.get("rejected_names", []), FIRST_ACCOUNT_NAME]
+    if saved_as in record.get("rejected_names", []):
+        record["rejected_names"].remove(saved_as)
+    _write_attempt_record(record)
+    return saved_logins.saved_result(saved_as)
 
 
-def save_login() -> CommandResult:
-    # A prompt only: a password in arguments or chat would be stored in histories and logs
-    if not sys.stdin.isatty():
-        raise ProKaTalkError(
-            "terminal_required", "The password is typed by the user in a terminal", ["Ask the user to run: pro-katalk auth set"]
-        )
-    email = input("Kakao account email: ").strip()
-    password = getpass.getpass("Kakao account password (hidden): ")
-    if not email or not password:
-        raise ProKaTalkError("login_incomplete", "Both email and password are needed", ["pro-katalk auth set"])
-    keyring = _keychain()
-    keyring.set_password(KEYCHAIN_SERVICE_NAME, EMAIL_ENTRY, email)
-    keyring.set_password(KEYCHAIN_SERVICE_NAME, PASSWORD_ENTRY, password)
-    # A newly saved login may be tried again after a rejected one
-    last_attempt = _read_last_attempt()
-    if last_attempt.get("is_password_rejected"):
-        _write_last_attempt(last_attempt.get("at", 0))
-    return CommandResult(is_ok=True, code="login_saved", summary="The login is saved in the OS keychain")
+def list_logins() -> CommandResult:
+    accounts = saved_logins.describe_accounts(_read_last_attempt().get("last_used"))
+    return CommandResult(
+        is_ok=True, code="logins_listed", summary=f"{len(accounts)} login(s) saved", data={"accounts": accounts})
+
+
+def remove_login(name: str) -> CommandResult:
+    saved_logins.remove_login(name)
+    return CommandResult(is_ok=True, code="login_removed", summary=f'The login "{name}" was removed', data={"name": name})
 
 
 def clear_login() -> CommandResult:
-    keyring = _keychain()
-    for entry in (EMAIL_ENTRY, PASSWORD_ENTRY):
-        if keyring.get_password(KEYCHAIN_SERVICE_NAME, entry) is not None:
-            keyring.delete_password(KEYCHAIN_SERVICE_NAME, entry)
+    saved_logins.remove_all_logins()
     return CommandResult(is_ok=True, code="login_cleared", summary="No login is saved now")
-
-
-def _read_saved_login() -> tuple[str, str]:
-    keyring = _keychain()
-    email = keyring.get_password(KEYCHAIN_SERVICE_NAME, EMAIL_ENTRY)
-    password = keyring.get_password(KEYCHAIN_SERVICE_NAME, PASSWORD_ENTRY)
-    if not email or not password:
-        raise ProKaTalkError(
-            "login_not_saved", "No login is saved", ["Ask the user to run in a terminal: pro-katalk auth set"]
-        )
-    return email, password
 
 
 def _read_last_attempt() -> dict:
@@ -89,10 +64,18 @@ def _write_attempt_record(record: dict) -> None:
     path.write_text(json.dumps(record), encoding="utf-8")
 
 
-def _write_last_attempt(at: float, is_password_rejected: bool = False) -> None:
+def _write_last_attempt(at: float, rejected_name: str | None = None) -> None:
     record = _read_last_attempt()
-    record.update(at=int(at), is_password_rejected=is_password_rejected)
+    record["at"] = int(at)
+    if rejected_name:
+        record["rejected_names"] = sorted({*record.get("rejected_names", []), rejected_name})
     _write_attempt_record(record)
+
+
+def _is_password_rejected(record: dict, name: str) -> bool:
+    # A record of an earlier version names no account: it was the only one
+    was_rejected_before = bool(record.get("is_password_rejected")) and name == FIRST_ACCOUNT_NAME
+    return was_rejected_before or name in record.get("rejected_names", [])
 
 
 def _recent_successes(record: dict) -> list[int]:
@@ -107,9 +90,10 @@ def _attempted_recently_error(summary: str, free_at: float) -> ProKaTalkError:
     )
 
 
-def _record_attempt() -> None:
+def _record_attempt(name: str) -> None:
+    """The limits are counted for the computer, a rejected password for its account"""
     last_attempt = _read_last_attempt()
-    if last_attempt.get("is_password_rejected"):
+    if _is_password_rejected(last_attempt, name):
         raise wrong_password_error()
     successes = _recent_successes(last_attempt)
     if len(successes) >= MAX_SUCCESSFUL_LOGINS_PER_HOUR:
@@ -121,17 +105,20 @@ def _record_attempt() -> None:
     _write_last_attempt(time.time())
 
 
-def _record_success() -> None:
+def _record_success(name: str) -> None:
     """The try that worked no longer blocks the next one; only its time is kept, for the hourly count"""
-    _write_attempt_record({"succeeded_at": [*_recent_successes(_read_last_attempt()), int(time.time())]})
+    record = _read_last_attempt()
+    record.pop("at", None)
+    record["succeeded_at"] = [*_recent_successes(record), int(time.time())]
+    record["last_used"] = name
+    _write_attempt_record(record)
 
 
 def has_saved_login() -> bool:
     try:
-        _read_saved_login()
+        return bool(saved_logins.list_names())
     except ProKaTalkError:
         return False
-    return True
 
 
 def screen_locked_error() -> ProKaTalkError:
@@ -165,11 +152,11 @@ def forget_other_device_notice() -> None:
     _other_device_seen_path().unlink(missing_ok=True)
 
 
-def log_in(is_automatic: bool = False) -> CommandResult:
+def log_in(is_automatic: bool = False, name: str | None = None) -> CommandResult:
     """Only on a certain login screen > saved login > one attempt, then stop.
     is_automatic: nobody asked for this one, so the other-device notice is never closed"""
     with hold_screen_lock():
-        return _log_in_once(is_automatic)
+        return _log_in_once(is_automatic, name)
 
 
 def _stop_automatic_at_notice(screen) -> None:
@@ -178,7 +165,7 @@ def _stop_automatic_at_notice(screen) -> None:
         raise other_device_logged_out_error()
 
 
-def _log_in_once(is_automatic: bool) -> CommandResult:
+def _log_in_once(is_automatic: bool, wanted_name: str | None) -> CommandResult:
     screen = select_login_screen()
     # Before anything is typed or counted as an attempt
     if screen.is_screen_locked():
@@ -191,20 +178,23 @@ def _log_in_once(is_automatic: bool) -> CommandResult:
     if not screen.is_login_screen_shown():
         if screen.is_chat_list_shown():
             forget_other_device_notice()
-            return CommandResult(is_ok=True, code="login_not_needed", summary="The chat list is shown, so KakaoTalk is logged in")
+            return CommandResult(
+                is_ok=True, code="login_not_needed",
+                summary="The chat list is shown, so KakaoTalk is logged in; no account was switched")
         raise ProKaTalkError(
             "login_state_unknown",
             "Neither the login screen nor the chat list is shown; nothing was done",
             ["Wait for KakaoTalk to finish starting, or look at the window, then run again"],
         )
-    email, password = _read_saved_login()
+    name = saved_logins.pick_name(wanted_name, _read_last_attempt().get("last_used"), is_automatic)
+    email, password = saved_logins.read_login(name)
     # The notice may have come up while the screen was being looked at
     if is_automatic:
         _stop_automatic_at_notice(screen)
-    _record_attempt()
+    _record_attempt(name)
     outcome = screen.submit_login(email, password)
     if outcome == LOGIN_REJECTED:
-        _write_last_attempt(time.time(), is_password_rejected=True)
+        _write_last_attempt(time.time(), rejected_name=name)
         raise wrong_password_error()
     if outcome != LOGIN_SUCCEEDED:
         screen.raise_if_other_device_dialog_shown()
@@ -213,5 +203,6 @@ def _log_in_once(is_automatic: bool) -> CommandResult:
             next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")
         raise ProKaTalkError("login_failed", "KakaoTalk did not reach the chat list", next_steps)
     forget_other_device_notice()
-    _record_success()
-    return CommandResult(is_ok=True, code="logged_in", summary="Logged in with the saved login")
+    _record_success(name)
+    return CommandResult(
+        is_ok=True, code="logged_in", summary=f'Logged in with the saved login "{name}"', data={"account": name})

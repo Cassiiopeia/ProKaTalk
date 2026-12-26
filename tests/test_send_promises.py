@@ -32,6 +32,7 @@ from pro_katalk.services import (
     confirmation_settings,
     login,
     message_sending,
+    saved_logins,
     screen_lock,
     style_settings,
     watch_running,
@@ -247,7 +248,7 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
         def get_password(self, service, entry):
             return "made-up-secret"
 
-    monkeypatch.setattr(login, "_keychain", Keychain)
+    monkeypatch.setattr(saved_logins, "keychain", Keychain)
     monkeypatch.setattr(login, "select_login_screen", Screen)
     for arguments in (["login"], ["login"]):
         main(arguments)
@@ -278,13 +279,53 @@ def test_logins_that_keep_working_stop_within_the_hour(monkeypatch, tmp_path):
             return login.LOGIN_SUCCEEDED
 
     monkeypatch.setattr(login, "select_login_screen", Screen)
-    monkeypatch.setattr(login, "_read_saved_login", lambda: ("made-up", "made-up"))
+    monkeypatch.setattr(saved_logins, "pick_name", lambda *arguments: "default")
+    monkeypatch.setattr(saved_logins, "read_login", lambda name: ("made-up", "made-up"))
     for _ in range(login.MAX_SUCCESSFUL_LOGINS_PER_HOUR):
         assert login.log_in().code == "logged_in"
     with pytest.raises(ProKaTalkError) as refused:
         login.log_in()
     assert refused.value.code == "login_attempted_recently"
     assert len(submitted) == login.MAX_SUCCESSFUL_LOGINS_PER_HOUR
+
+
+def test_a_second_login_never_writes_over_the_first(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    stored = {}
+
+    class Keychain:
+        def get_password(self, service, entry):
+            return stored.get(entry)
+
+        def set_password(self, service, entry, value):
+            stored[entry] = value
+
+        def delete_password(self, service, entry):
+            del stored[entry]
+
+    monkeypatch.setattr(saved_logins, "keychain", Keychain)
+    monkeypatch.setattr(saved_logins.sys.stdin, "isatty", lambda: True)
+
+    def save(name, address):
+        monkeypatch.setattr("builtins.input", lambda prompt: address)
+        monkeypatch.setattr(saved_logins.getpass, "getpass", lambda prompt: f"secret of {address}")
+        return saved_logins.save_login(name)
+
+    assert save(None, "first@example.com") == "default"
+    before = dict(stored)
+    for name, address in ((None, "second@example.com"), ("default", "second@example.com")):
+        with pytest.raises(ProKaTalkError):
+            save(name, address)
+    assert stored == before
+    assert save("work", "second@example.com") == "work"
+    with pytest.raises(ProKaTalkError) as asked:
+        saved_logins.pick_name(None, None, is_automatic=False)
+    assert asked.value.code == "login_account_needed" and "secret" not in str(asked.value.data)
+    assert saved_logins.pick_name(None, "work", is_automatic=True) == "work"
+    saved_logins.remove_login("work")
+    with pytest.raises(ProKaTalkError):
+        saved_logins.pick_name(None, "work", is_automatic=True)
+    assert stored.pop("kakaotalk-accounts") == "[]" and stored == before
 
 
 def test_no_file_of_another_tool_is_used():

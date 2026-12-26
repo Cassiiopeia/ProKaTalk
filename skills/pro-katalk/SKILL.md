@@ -66,7 +66,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 | Answer a question about a chat | see **Which command answers** |
 | Read one chat, both systems | `pro-katalk read "<chat>"` (`--limit N`, `0` for all; `--since`, `--until` local time) |
 | Export one chat | `pro-katalk export --chat X --output file.csv` (or `.xlsx`) |
-| Log in again | `pro-katalk login`. First ask whether KakaoTalk is in use on another computer: that one may be logged out |
+| Log in again | `pro-katalk login [name]`. First ask whether KakaoTalk is in use on another computer: that one may be logged out. Several saved (`login_account_needed`): show the names and masked addresses and ask which, never pick. A second account is saved by the user in a terminal: `pro-katalk auth set <name>`; `auth list`, `auth remove <name>` |
 | Add a reaction to a message (macOS) | `pro-katalk react <chat> <log_id> [reaction]`, see **Reactions** |
 | How messages are written, per person or room | `pro-katalk style show`, see **Speaking style** |
 
@@ -394,6 +394,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `chat_search_not_filtered` | Nothing was sent: run again with the Mac left alone |
 | `screen_locked` | Nothing can be typed on a locked screen and there is no override: only the person at the computer can unlock it. Reading from the database (`read`, `search`, `chats`) still works on macOS. Say in one line what still works and what they can do now: send it from the phone, or ask again once the Mac is unlocked |
 | `chat_list_not_found` | Run `pro-katalk login`. If it says `login_not_needed`, ask the user to unlock KakaoTalk |
+| `login_account_needed`, `login_unknown_name`, `login_name_needed`, `login_name_taken` | Show the names, ask the user which; automatic login never switches accounts |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `other_device_login_dialog` | Confirming signs the other device out: ask the user, never press it yourself |
 | `login_dialog_open` | A KakaoTalk dialog is waiting on the login screen: ask the user to read and answer it (it may log out another device), never press it yourself |

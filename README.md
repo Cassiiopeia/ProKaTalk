@@ -128,9 +128,9 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
 | `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `react`: Add a reaction to a message | ✅ | — |
-| `send --quote`: Answer one message as KakaoTalk's quoted reply (checked only in the chat with yourself) | unverified | — |
-| `edit`: Change the text of a message you sent (checked only in the chat with yourself) | unverified | — |
-| `delete`: Delete your own message on this computer only: it stays on your phone and for everyone else (checked only in the chat with yourself) | unverified | — |
+| `send --quote`: Answer one message as KakaoTalk's quoted reply | unverified | — |
+| `edit`: Change the text of a message you sent | unverified | — |
+| `delete`: Delete your own message on this computer only: it stays on your phone and for everyone else | unverified | — |
 | `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
 | `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |

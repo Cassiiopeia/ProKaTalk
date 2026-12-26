@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow
+from pro_katalk.platform.input_box import clear_own_text, say_draft_left
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     FOCUS_SETTLE_SECONDS,
@@ -230,15 +231,21 @@ class MacosOpenedChat:
             raise _nothing_sent("text_not_entered", "The text could not be entered")
         # Checked again because anything may have taken the keyboard while the text was entered
         if read_attribute(self._application, "AXFocusedUIElement") != self._input_field:
-            write_attribute(self._input_field, "AXValue", "")
-            raise _nothing_sent("chat_input_not_focused", "The message input of this chat lost the keyboard")
+            self._stop_before_enter(text, "chat_input_not_focused", "The message input of this chat lost the keyboard")
         # Without the bar Enter would send an ordinary message
         if self._is_still_quoting and not self._is_still_quoting():
-            write_attribute(self._input_field, "AXValue", "")
-            raise _nothing_sent("reply_bar_gone", "The reply bar disappeared before sending")
+            self._stop_before_enter(text, "reply_bar_gone", "The reply bar disappeared before sending")
         press_key(self._process_identifier, KEY_CODE_RETURN)
         if wait_until(lambda: not read_attribute(self._input_field, "AXValue"), WINDOW_WAIT_SECONDS) is None:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
+
+    def _stop_before_enter(self, own_text: str, code: str, summary: str) -> None:
+        error = _nothing_sent(code, summary)
+        if not clear_own_text(
+                lambda: read_attribute(self._input_field, "AXValue"),
+                lambda value: write_attribute(self._input_field, "AXValue", value), own_text):
+            say_draft_left(error)
+        raise error
 
     def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
         raise_window(self._window)

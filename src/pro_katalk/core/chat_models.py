@@ -50,7 +50,11 @@ MESSAGE_TYPE_LABELS = {
 TEXT_MESSAGE_TYPES = (1, 26)
 # NTChatMessage.status of a message deleted on this computer only ("나에게서만 삭제"): the row stays in the database
 DELETED_HERE_STATUS = 2
-NOT_DELETED_HERE_CONDITION = f"coalesce(status, 0) != {DELETED_HERE_STATUS}"
+
+
+def not_deleted_here_condition(status_column: str = "status") -> str:
+    """SQL condition; name the table in a joined query"""
+    return f"coalesce({status_column}, 0) != {DELETED_HERE_STATUS}"
 
 
 def cut_long_text(message_fields: dict, maximum_characters: int) -> dict:

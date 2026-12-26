@@ -8,6 +8,7 @@ import HIServices
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import MessageLine
+from pro_katalk.platform.input_box import clear_own_text, say_draft_left
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     children_of,
@@ -91,19 +92,17 @@ def _close_bar(window, input_field, own_text: str | None = None) -> bool:
     cleared; anything else is not ours to erase"""
     for button in _buttons(window, screen_elements.CLOSE_BAR_BUTTON_TITLE):
         press(button)
-    if wait_until(lambda: not read_attribute(input_field, "AXValue") or None, CLOSE_WAIT_SECONDS) is not None:
-        return True
-    if own_text is not None and read_attribute(input_field, "AXValue") == own_text:
-        write_attribute(input_field, "AXValue", "")
-    return not read_attribute(input_field, "AXValue")
+    wait_until(lambda: not read_attribute(input_field, "AXValue") or None, CLOSE_WAIT_SECONDS)
+    return clear_own_text(
+        lambda: read_attribute(input_field, "AXValue"),
+        lambda value: write_attribute(input_field, "AXValue", value), own_text)
 
 
 def _say_what_is_left(error: BaseException, is_draft_left: bool = False, is_selection_left: bool = False) -> None:
     if not isinstance(error, ProKaTalkError):
         return
     if is_draft_left:
-        error.data["is_draft_left"] = True
-        error.next_steps.append("Text is left in the message box of that chat: tell the user not to send it by accident")
+        say_draft_left(error)
     if is_selection_left:
         error.data["is_selection_left_open"] = True
         error.next_steps.append("KakaoTalk is still selecting messages: ask the user to press 취소")
@@ -162,7 +161,10 @@ def finish_refused_edit(window, input_field, new_text: str) -> dict:
     shown = " ".join(_texts(sheet)) if sheet is not None else ""
     is_dialog_left = sheet is not None and not _dismiss_known_dialog(sheet)
     is_draft_left = False
-    if not is_dialog_left and _is_editing(window):
+    if is_dialog_left:
+        # Nothing can be typed under the dialog: only say what stays in the box
+        is_draft_left = bool(read_attribute(input_field, "AXValue"))
+    elif _is_editing(window):
         is_draft_left = not _close_bar(window, input_field, new_text)
     return {"kakaotalk_says": shown, "is_dialog_left_open": is_dialog_left, "is_draft_left": is_draft_left}
 

@@ -90,6 +90,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | "내가 답 안 한 방 뭐 있어?" | `waiting` (macOS) |
 | "앞으로 '점심'은 그 방이야" | `alias add` |
 | "보낼 때 그만 물어봐" | `config confirmation off`, 바뀌는 내용 확인 후 |
+| "공감은 묻지 말고 해", "뭘 물어보게 돼 있어?" | `config confirm set react auto`, `config confirm show` |
 | "그거 확인했다고 표시해" | `react` (macOS), 확인 후 |
 | "민아한테는 내 말투로 써 줘" | `style set` |
 | "지금 뭐 지켜보고 있어?" / "그만 봐" | `watch --status`, `watch --stop` |

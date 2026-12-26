@@ -189,6 +189,14 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 1. Show the user the room name (with `data.room`: kind, members, last message, when present) and the content exactly as returned, and ask.
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
 
+**Do not ask twice for what they just ordered.** When the user's current request itself names who gets it and the exact content ("send Mina 'on my way'", "share those three photos with Mom"), their order is the yes: run the command, compare the answer with the order, and add `--confirm <token>` right away. All of these must hold, else show it and ask:
+
+- the words are theirs, character for character (nothing you drafted, shortened or added, no style lines), or the files or messages are exactly the ones they pointed at;
+- exactly one room matches the name they said (no candidates, no guess, no second room of that title);
+- `data.is_always_confirm` is false.
+
+A command whose action is set to `auto` answers `sent` / `forwarded` / `reacted` straight away: do not ask before it, and say what was done. What asks and what does not: `config confirm show` (show `data.table_markdown`).
+
 When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
 
 ## Forwarding to another room (macOS)
@@ -220,7 +228,9 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | The user wants | Command |
 |---|---|
 | See the settings | `config show` |
-| Sends without asking / asking again | `config confirmation off` / `on` |
+| What asks and what does not | `config confirm show` |
+| Stop or start asking for one kind of action | `config confirm set <send-text\|send-file\|forward\|react> <ask\|auto\|default>`, one room only: add `--room "<title, alias or me>"` |
+| Everything without asking / asking again | `config confirmation off` / `on` (off never covered forwarding) |
 | Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
 | Windows file sending (on by default; `off` stops it) | `config windows-files on` / `off` |
 | Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |

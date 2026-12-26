@@ -11,7 +11,6 @@ from pro_katalk.services import confirmation_settings, settings
 ACTION_VALUES = {
     "show": [],
     "confirmation": ["on|off"],
-    # show, or set <action> <ask|auto|default>
     "confirm": ["show|set", "action", "ask|auto|default"],
     "self-chat": ["title"],
     "max-file-size": ["megabytes"],

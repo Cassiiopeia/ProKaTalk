@@ -97,6 +97,8 @@ def forward_messages(request: ForwardRequest) -> CommandResult:
                 ["Run forward without --confirm, show the user the new preview and ask again"],
             )
     elif target.should_confirm:
+        plan["is_always_confirm"] = load_confirmation_policy().is_always_confirm(
+            target.room.name, target.room.kind == ROOM_KIND_SELF)
         return _ask(plan, issue_token(PURPOSE, shown))
     delivered = _share_all(database, source, target, messages, preferences)
     return CommandResult(
@@ -180,7 +182,8 @@ def _ask(plan: dict, token: str) -> CommandResult:
             "Show the user both rooms and what will be shared; wait for their yes",
             f"Then run the same forward command with --confirm {token}",
         ],
-        hints=["Never add --confirm without the user's answer to this exact preview"],
+        hints=["Add --confirm only with the user's yes to this preview, or their order in this request that already "
+               "named these rooms and messages (see the skill)"],
     )
 
 

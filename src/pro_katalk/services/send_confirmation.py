@@ -16,7 +16,8 @@ def _shown(room_name: str, text: str | None, file_paths: list[str], room_key: in
 
 
 def request_confirmation(
-    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, room: dict | None
+    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, room: dict | None,
+    is_always_confirm: bool,
 ) -> CommandResult:
     """Nothing is sent: answer with what would be, and the token that sends it."""
     token = issue_token(PURPOSE, _shown(room_name, text, file_paths, room_key))
@@ -30,6 +31,8 @@ def request_confirmation(
             "room": room,
             "text": text,
             "files": file_paths,
+            # The user wants to see every send to this room: their order alone is not the yes
+            "is_always_confirm": is_always_confirm,
             "confirm_token": token,
             "expires_in_seconds": CONFIRMATION_LIFETIME_SECONDS,
         },

@@ -94,7 +94,8 @@ def send_message(
         if confirm_token is not None:
             consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key)
         elif needs_confirmation:
-            return request_confirmation(row.name, text, resolved_paths, room_key, room)
+            return request_confirmation(
+                row.name, text, resolved_paths, room_key, room, picked.should_always_confirm)
         delivery = {}
         with screen.open_chat(row) as chat:
             # Two chats of one title: the window proves which one it is before anything goes into it

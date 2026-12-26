@@ -2,6 +2,7 @@
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.services.config_file import read_config, write_config
 from pro_katalk.services.confirmation_policy import (
     ACTION_SEND_TEXT,
@@ -55,10 +56,22 @@ def _room_key(policy: ConfirmationPolicy, room: str) -> str:
     return alias.title if alias else room
 
 
-def _asks(policy: ConfirmationPolicy, action: str, key: str | None) -> bool:
+def _asked_ways(policy: ConfirmationPolicy, action: str, key: str | None) -> list[bool]:
+    """Whether it asks, for each way the room can be named: by its title and, when it has one, by its alias"""
     if key is None:
-        return policy.default_mode(action) == MODE_ASK
-    return policy.needs_confirmation(action, key, is_self_chat=key == SELF_ROOM_KEY)
+        return [policy.default_mode(action) == MODE_ASK]
+    is_self_chat = key == SELF_ROOM_KEY
+    has_alias = any(
+        alias.is_self_chat if is_self_chat else is_same_room_name(alias.title, key)
+        for alias in policy.preferences.room_aliases.values()
+    )
+    return [policy.needs_confirmation(action, key, is_self_chat, is_by_alias)
+            for is_by_alias in ((False, True) if has_alias else (False,))]
+
+
+def _is_loosened(before: ConfirmationPolicy, after: ConfirmationPolicy, action: str, key: str | None) -> bool:
+    ways = zip(_asked_ways(before, action, key), _asked_ways(after, action, key), strict=True)
+    return any(did_ask and not does_ask for did_ask, does_ask in ways)
 
 
 def _changed_config(action: str, mode: str, key: str | None) -> dict:
@@ -88,7 +101,7 @@ def set_confirmation(action: str, mode: str, room: str | None, confirm_token: st
         config["confirm"].get("rooms", {}),
         before.preferences,
     )
-    if _asks(before, action, key) and not _asks(after, action, key):
+    if _is_loosened(before, after, action, key):
         change = {"setting": "confirm", "action": action, "room": key or "every room", "from": MODE_ASK, "to": MODE_AUTO}
         refusal = check_loosening(change, confirm_token)
         if refusal is not None:
@@ -110,7 +123,7 @@ def set_every_confirmation(is_required: bool, confirm_token: str | None) -> Comm
     before = load_confirmation_policy()
     wanted = {action: MODE_ASK for action in ACTIONS} if is_required else {
         action: MODE_AUTO for action in ACTIONS_OF_OLD_SWITCH}
-    loosened = [action for action, mode in wanted.items() if mode == MODE_AUTO and _asks(before, action, None)]
+    loosened = [action for action, mode in wanted.items() if mode == MODE_AUTO and before.default_mode(action) == MODE_ASK]
     if loosened:
         change = {"setting": "confirm", "actions": loosened, "from": MODE_ASK, "to": MODE_AUTO}
         refusal = check_loosening(change, confirm_token)

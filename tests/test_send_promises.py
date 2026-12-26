@@ -255,6 +255,38 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
     assert "made-up-secret" not in printed.out + printed.err
 
 
+def test_logins_that_keep_working_stop_within_the_hour(monkeypatch, tmp_path):
+    """A kick after every login must not become a login a minute"""
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    submitted = []
+
+    class Screen:
+        def is_screen_locked(self):
+            return False
+
+        def is_login_screen_shown(self):
+            return True
+
+        def close_logged_out_notice(self):
+            pass
+
+        def raise_if_other_device_dialog_shown(self):
+            pass
+
+        def submit_login(self, email, password):
+            submitted.append(email)
+            return login.LOGIN_SUCCEEDED
+
+    monkeypatch.setattr(login, "select_login_screen", Screen)
+    monkeypatch.setattr(login, "_read_saved_login", lambda: ("made-up", "made-up"))
+    for _ in range(login.MAX_SUCCESSFUL_LOGINS_PER_HOUR):
+        assert login.log_in().code == "logged_in"
+    with pytest.raises(ProKaTalkError) as refused:
+        login.log_in()
+    assert refused.value.code == "login_attempted_recently"
+    assert len(submitted) == login.MAX_SUCCESSFUL_LOGINS_PER_HOUR
+
+
 def test_no_file_of_another_tool_is_used():
     """macOS and Windows: home folder paths lead to ProKaTalk or KakaoTalk only"""
     source_folder = Path(message_sending.__file__).resolve().parents[1]

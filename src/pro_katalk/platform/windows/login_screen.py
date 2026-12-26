@@ -173,7 +173,8 @@ class WindowsLoginScreen:
         answers: list[str] = []
 
         def is_answered() -> bool:
-            is_chat_list_shown = self.is_chat_list_shown()
+            # The main window keeps its title and class while the form is still there
+            is_chat_list_shown = self.is_chat_list_shown() and not self.is_login_screen_shown()
             answer = watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
             answers.extend([answer] if answer else [])
             return bool(answer)

@@ -12,7 +12,7 @@ PURPOSE = "send"
 def _shown(
     room_name: str, text: str | None, file_paths: list[str], room_key: int | None, reaction: dict | None
 ) -> list:
-    """What the token stands for: a changed room, text or file needs a new yes."""
+    """What the token stands for: a changed room, text, file or reaction needs a new yes."""
     files = [[path, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] for path in file_paths]
     return [room_name, room_key, text, files, reaction]
 

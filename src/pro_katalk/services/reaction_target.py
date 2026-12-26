@@ -34,7 +34,7 @@ def _resolve_room(selector: str, database: ChatDatabase, preferences: SendPrefer
         if len(rooms) != 1:
             raise ProKaTalkError(
                 "chat_name_ambiguous" if rooms else "chat_not_found",
-                "The alias does not name exactly one chat; no reaction was changed",
+                "The alias does not name exactly one chat; nothing was changed",
                 ["pro-katalk alias list"],
             )
         if rooms[0].chat_id in load_chat_preferences().excluded_chat_ids:
@@ -67,7 +67,7 @@ def resolve_screen_room(
     if room_name is None or not _has_no_stored_title(database, chat_id):
         raise ProKaTalkError(
             "title_not_needed",
-            "--title is only for a chat the database stores no title for; no reaction was changed",
+            "--title is only for a chat the database stores no title for; nothing was changed",
             ["Run the same command without --title"],
         )
     return chat_id, screen_title
@@ -86,14 +86,14 @@ def pick_verified_room(screen, chat_id: int, room_name: str | None, screen_title
     if screen_title is not None and picked.row.name != screen_title:
         raise ProKaTalkError(
             "chat_not_verified",
-            "--title has to be the exact room title; no reaction was changed",
+            "--title has to be the exact room title; nothing was changed",
             ['Copy it from: pro-katalk rooms "<part>"'],
         )
     is_unknown_title = screen_title is not None and picked.identity is None
     if not is_unknown_title and (picked.identity is None or picked.identity.chat_id != chat_id):
         raise ProKaTalkError(
             "chat_not_verified",
-            "The chat on screen could not be matched; no reaction was changed",
+            "The chat on screen could not be matched; nothing was changed",
             ['For a team chat or unnamed group add --title "<exact title>" (pro-katalk rooms "<part>")'],
         )
     return picked

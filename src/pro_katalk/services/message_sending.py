@@ -19,6 +19,7 @@ from pro_katalk.services.confirmation_policy import (
 from pro_katalk.services.quote_reply import check_quoted, plan_quote
 from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
 from pro_katalk.services.screen_lock import hold_screen_lock
+from pro_katalk.services.screen_title_room import pick_room_by_screen_title
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 from pro_katalk.services.sent_message_check import prepare_sent_message_check
 
@@ -101,7 +102,7 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
     is_ask_only: bool = False, chat_id: int | None = None, reply_to_log_id: int | None = None,
-    quote_log_id: int | None = None,
+    quote_log_id: int | None = None, screen_title: str | None = None,
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > send files, then text > find it in the database.
     None = self chat, unless chat_id names the room."""
@@ -134,8 +135,11 @@ def send_message(
                 "Sending files on Windows was turned off in the settings; nothing was sent",
                 ["Send text only, or turn it back on: pro-katalk config windows-files on"],
             )
-        picked = (pick_room(screen, chat_name, preferences) if chat_id is None
-                  else pick_room_by_chat_id(screen, chat_id, preferences))
+        if screen_title is not None:
+            picked = pick_room_by_screen_title(screen, chat_id, screen_title, preferences)
+        else:
+            picked = (pick_room(screen, chat_name, preferences) if chat_id is None
+                      else pick_room_by_chat_id(screen, chat_id, preferences))
         row, identity = picked.row, picked.identity
         is_alias = picked.alias is not None
         policy = load_confirmation_policy()

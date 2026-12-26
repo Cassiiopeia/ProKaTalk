@@ -104,3 +104,19 @@ class SharedTitleProof:
                 ["Try again: run without --confirm (a message arriving while the window was read also causes this)",
                  "If it repeats, ask the user to open that chat, scrolled to the newest message"],
             )
+
+
+class ScreenTitleProof(SharedTitleProof):
+    """A title the database does not know: no other chat can be compared, so the rows alone prove the room"""
+
+    def __init__(self, open_database, chat_id: int):
+        super().__init__(open_database, chat_id, [])
+
+    def verify(self, chat: OpenedChat) -> None:
+        shown = chat.shown_messages()
+        if not is_window_of(shown, self._histories()[0]):
+            raise ProKaTalkError(
+                "chat_id_not_proven",
+                "The open window could not be proven to be this chat id; nothing was sent",
+                ["Check the title and the chat id, then run without --confirm again"],
+            )

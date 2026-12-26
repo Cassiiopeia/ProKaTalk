@@ -95,6 +95,14 @@ def _record_attempt() -> None:
     _write_last_attempt(time.time())
 
 
+def has_saved_login() -> bool:
+    try:
+        _read_saved_login()
+    except ProKaTalkError:
+        return False
+    return True
+
+
 def log_in() -> CommandResult:
     """Only on a certain login screen > saved login > one attempt, then stop."""
     with hold_screen_lock():

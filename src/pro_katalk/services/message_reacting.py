@@ -9,6 +9,7 @@ from pro_katalk.core.reaction_catalog import FALLBACK_REACTION, bare_name, build
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.automatic_login import log_in_if_asked
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.confirmation_policy import ACTION_REACT, load_confirmation_policy
@@ -273,6 +274,7 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         if answer:
             return answer
 
+    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         identity = picked.identity

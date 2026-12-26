@@ -248,6 +248,10 @@ A send by a registered alias goes out at once when exactly one room has its titl
 - Never add, replace or remove an alias, or clear `should_always_confirm`, on your own, for example to get past a confirmation.
 - `alias_exists`: show both titles and use `--replace` only if the user wants the change.
 
+## Logging in again by itself
+
+`config auto-login on` (asks first; needs a saved login) makes a command that is about to use the app log in once when KakaoTalk shows the login screen. It does nothing when the screen is locked (`screen_locked`), when another device logged in (`logged_out_by_other_device`), or while the computer is in use (`user_is_active`): pass the message on and do not work around it. A dry run or `--ask` never logs in. When it did log in, the answer carries `data.is_logged_in_automatically`: tell the user. One try an hour, as with `login`.
+
 ## Settings
 
 The user never edits `config.json`, and neither do you: every change goes through a command. Run one only when the user asks for that setting.
@@ -267,6 +271,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | "My own chat is called 'Memo'" / "내 채팅방 이름은 ‘메모’야" | Name of your own chat | `config self-chat <title>` | Windows |
 | "Use a heart as my reaction" / "리액션은 하트로 해" | Default reaction | `config reaction <key>` | macOS |
 | "Do not send files" / "파일 보내기는 하지 마" | File sending on Windows | `config windows-files <on\|off>` | Windows |
+| "Log in again by yourself when KakaoTalk logs out" / "카톡이 로그아웃되면 알아서 다시 로그인해" | Logging in again | `config auto-login <on\|off>` | macOS (unverified), Windows (unverified) |
 | "Reset my settings" / "설정 처음으로 돌려 줘" | Reset settings | `config reset` | macOS, Windows |
 | "Write as me from now on" / "이제 내가 쓴 것처럼 보내" | As an assistant or as you | `style set <level> mode <value>` | macOS, Windows |
 | "Call the assistant 'Sprout'" / "비서 이름은 ‘새싹’으로 해" | Assistant name | `style set <level> assistant_name <value>` | macOS, Windows |

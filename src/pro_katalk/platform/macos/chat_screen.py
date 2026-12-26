@@ -3,11 +3,9 @@
 import time
 from contextlib import contextmanager
 
-import Quartz
-
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ROOM_KIND_DIRECT, ROOM_KIND_GROUP, ChatRow, Room
-from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos import screen_elements, user_session
 from pro_katalk.platform.macos.accessibility import (
     application_element,
     children_of,
@@ -42,8 +40,7 @@ SELF_CHAT_ROW_SCAN_LIMIT = 150
 
 
 def _ensure_screen_unlocked() -> None:
-    session = Quartz.CGSessionCopyCurrentDictionary() or {}
-    if session.get("CGSSessionScreenIsLocked"):
+    if user_session.is_screen_locked():
         raise ProKaTalkError(
             "screen_locked", "The screen is locked, so nothing can be typed", ["Unlock this Mac and run the command again"]
         )

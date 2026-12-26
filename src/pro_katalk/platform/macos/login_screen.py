@@ -13,7 +13,7 @@ from pro_katalk.platform.login_dialogs import (
     WRONG_PASSWORD,
     LoginAnswerWatch,
 )
-from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos import screen_elements, user_session
 from pro_katalk.platform.macos.accessibility import (
     FOCUS_SETTLE_SECONDS,
     children_of,
@@ -83,6 +83,15 @@ class MacosLoginScreen:
         title = (read_attribute(window, "AXTitle") or "").lower()
         has_logo = any(read_attribute(c, "AXIdentifier") == screen_elements.LOGIN_LOGO for c in children_of(window))
         return has_logo or any(text in title for text in screen_elements.LOGIN_WINDOW_TITLES)
+
+    def is_screen_locked(self) -> bool:
+        return user_session.is_screen_locked()
+
+    def seconds_since_user_input(self) -> float:
+        return user_session.seconds_since_user_input()
+
+    def is_logged_out_notice_shown(self) -> bool:
+        return any(kind == LOGGED_OUT_NOTICE for kind, _ in find_login_dialogs(running_kakaotalk()))
 
     def is_login_screen_shown(self) -> bool:
         window = self._main_window()

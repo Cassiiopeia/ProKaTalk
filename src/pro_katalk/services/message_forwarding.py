@@ -10,6 +10,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF, SHARED_KIND_PHOTO
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.automatic_login import log_in_if_asked
 from pro_katalk.services.chat_preferences import SendPreferences, load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import _open_chat_database, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room_by_chat_id
@@ -195,6 +196,7 @@ def _share_all(
 ) -> list[dict]:
     """One share per message, oldest first; a failure stops and names what went, what may have and what did not"""
     delivered: list[dict] = []
+    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if not getattr(screen, "can_share_messages", False):
             raise ProKaTalkError("forward_not_supported", "Forwarding works on macOS only; nothing was shared")

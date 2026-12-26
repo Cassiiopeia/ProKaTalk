@@ -4,6 +4,7 @@ name has. The own chat, and rooms kept open for the assistant."""
 import json
 
 import objc
+import Quartz
 
 from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
@@ -113,3 +114,16 @@ def mark_kept_window_closed(chat_id: int, is_closed: bool = True) -> None:
 def find_recorded_window(record: dict, windows: list):
     """The window of the record by its id, whatever its title says now"""
     return next((window for window in windows if _window_number(window) == record.get("window_number")), None)
+
+
+def is_surely_gone(running_application, record: dict) -> bool:
+    """KakaoTalk started again, or the system lists no window of that id any more. A window missing from the app's
+    own window list proves nothing: one on another desktop can be missing there"""
+    launched = running_application.launchDate()
+    if (launched is None or record.get("process_identifier") != running_application.processIdentifier()
+            or record.get("launched_at") != launched.timeIntervalSince1970()):
+        return launched is not None
+    windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID)
+    return windows is not None and all(
+        window.get("kCGWindowNumber") != record.get("window_number") for window in windows)
+

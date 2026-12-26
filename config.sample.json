@@ -4,7 +4,17 @@
     "should_look_without_asking": false,
     "should_react_before_reply": true,
     "call_words": [
-      "비서"
+      "비서",
+      "AI비서"
+    ],
+    "call_forms": [
+      "야",
+      "아",
+      "님",
+      "년아",
+      ",",
+      "!",
+      "~"
     ],
     "call_reaction": "auto",
     "answers_per_call": 3,

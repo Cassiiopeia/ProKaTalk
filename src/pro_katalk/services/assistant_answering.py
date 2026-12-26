@@ -4,15 +4,26 @@ import time
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.services.assistant_grants import ANSWER_LOCK_NAME, Grant, find_grant, hold_lock, update_grant
+from pro_katalk.services.assistant_grants import (
+    ANSWER_LOCK_NAME,
+    Grant,
+    delete_grants,
+    find_grant,
+    hold_lock,
+    recall_screen_title,
+    update_grant,
+)
 from pro_katalk.services.assistant_judging import (
     CALL_LIMIT_WINDOW_SECONDS,
     Message,
+    Voice,
+    is_asking_to_stop,
     is_calling,
     is_from_others_in_all_mode,
+    judge_message,
     load_message,
     may_react_unasked,
-    read_openings,
+    read_voice,
 )
 from pro_katalk.services.assistant_limits import (
     MOST_QUICK_EXCHANGES,
@@ -27,11 +38,13 @@ from pro_katalk.services.assistant_limits import (
 )
 from pro_katalk.services.assistant_log import (
     EVENT_ANSWER,
+    EVENT_OFF,
     EVENT_REACTION,
     EVENT_WORKING_NOTE,
     find_answers,
     write_log,
 )
+from pro_katalk.services.assistant_notice import announce_if_unknown
 from pro_katalk.services.assistant_privacy import find_private_parts
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
@@ -87,15 +100,25 @@ def _find_limit_reached(chat_id: int, message: Message, is_working_note: bool) -
 
 def _find_reasons_to_ask(
     database, chat_id: int, message: Message, text: str, is_working_note: bool, style_lines: tuple[str, ...],
-    is_self_chat: bool,
+    is_self_chat: bool, grant: Grant | None,
 ) -> list[str]:
     limit = UNASKED_TEXT_LIMIT_FOR_USER if message.is_own else UNASKED_TEXT_LIMIT_FOR_OTHERS
     reasons = ["text_too_long"] if len(text) > limit else []
     # Only the chat with yourself has no one else reading it
     if not is_self_chat:
-        reasons += find_private_parts(database, chat_id, text, style_lines)
+        sent_log_ids = grant.sent_log_ids if grant else []
+        reasons += find_private_parts(database, chat_id, text, style_lines, sent_log_ids)
     reached = _find_limit_reached(chat_id, message, is_working_note)
     return reasons + ([reached] if reached else [])
+
+
+def _has_asked_to_stop(database, grant: Grant, voice: Voice) -> bool:
+    """The user's "stop" in the room, read here too: no wait may be running to see it"""
+    rows = database.connection.execute(
+        "SELECT logId, message, sentAt FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND sentAt >= ?",
+        (grant.chat_id, database.own_user_id, grant.started_at),
+    ).fetchall()
+    return any(is_asking_to_stop(grant, Message(row[0], row[1] or "", True, row[2] or 0), voice) for row in rows)
 
 
 def _record(chat_id: int, message: Message, result: str, is_working_note: bool, is_unasked: bool,
@@ -133,8 +156,16 @@ def answer(
         text, is_quote = WORKING_NOTE, False
     with hold_lock(ANSWER_LOCK_NAME):
         grant = find_grant(chat_id)
-        openings = read_openings(database, chat_id) if grant else ()
-        may_react = bool(grant) and may_react_unasked(grant, message, openings)
+        voice = read_voice(database, chat_id) if grant else Voice((), [])
+        if grant and _has_asked_to_stop(database, grant, voice):
+            delete_grants([chat_id])
+            write_log(EVENT_OFF, chat_id, "asked_in_room")
+            raise ProKaTalkError(
+                "assistant_ended", "The user asked in the room to stop: the assistant is off there; nothing was sent",
+                ["Tell the user in one line it is off"])
+        if grant:
+            announce_if_unknown(grant, recall_screen_title(chat_id) or room_name or "me")
+        may_react = bool(grant) and may_react_unasked(grant, message, voice)
         if text is None:
             result = react_to_message(ReactRequest(str(chat_id), log_id, confirm_token=confirm_token,
                                                    screen_title=screen_title), is_granted=may_react)
@@ -142,14 +173,16 @@ def answer(
             return result
 
         is_covered = bool(grant) and (
-            is_calling(grant, message, openings)
-            or is_from_others_in_all_mode(grant, message, openings)
+            is_calling(grant, message, voice)
+            # The user's own "maybe" is theirs to have answered; somebody else's takes the user's yes
+            or (message.is_own and bool(judge_message(grant, message, voice)))
+            or is_from_others_in_all_mode(grant, message, voice)
             or log_id in grant.follow_up_log_ids)
         # Shown to the user first, whatever the room allows: private content, a long text, a limit reached
         reasons = []
         if grant or not message.is_own:
             reasons = _find_reasons_to_ask(
-                database, chat_id, message, text, is_working_note, openings, room_name is None)
+                database, chat_id, message, text, is_working_note, voice.openings, room_name is None, grant)
         if reasons:
             is_covered = False
         granted_actions = ()

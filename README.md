@@ -163,7 +163,7 @@ Say it to your agent; no file to edit.
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
 | Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
-| Answer when I say 'assistant' | Words that call the assistant | ✅ | — |
+| Answer when I say 'assistant' | Words that call the assistant besides its name | ✅ | — |
 | Reset my settings | Reset settings | ✅ | ✅ |
 | Put a check on my call right away | Reaction the moment the assistant is called | ✅ | — |
 | Answer one call up to 5 times | Unasked answers to one call | ✅ | — |
@@ -171,6 +171,7 @@ Say it to your agent; no file to edit.
 | Tell them you are checking if it takes long | Say 'checking' when an answer takes over a minute | ✅ | — |
 | Let others call you 3 times in ten minutes | Calls of one other person heard in 10 minutes | ✅ | — |
 | Answer calls up to 30 minutes old | How old a call may be and still be answered without asking (minutes) | ✅ | — |
+| Count 'hey Mori?' as a call too | Endings that make the name a call | ✅ | — |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
 | Use 'Alex' as my name | Your name | ✅ | ✅ |
@@ -205,4 +206,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE). KakaoTalk is a trademark of Kakao Corp.; this is an independent project.
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.33.0 (2026-12-26)
+## Latest version : v0.33.1 (2026-12-26)

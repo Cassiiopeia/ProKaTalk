@@ -6,10 +6,12 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
-from pro_katalk.core.room_name_matching import is_same_room_name
+from pro_katalk.core.room_name_matching import does_room_name_contain, is_same_room_name
 from pro_katalk.core.setting_registry import KIND_BOOL, KIND_INTEGER, SETTINGS, Setting
 from pro_katalk.platform.platform_selection import current_platform_name
+from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
+from pro_katalk.services.chat_reading import list_excluded_rooms, resolve_chat_id
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
 from pro_katalk.services.confirmation_policy import (
     ACTION_SEND_FILE,
@@ -60,6 +62,7 @@ def show_settings() -> CommandResult:
     data = {"confirm": {action: load_confirmation_policy().default_mode(action) for action in ACTIONS}}
     for setting in sorted((s for s in SETTINGS if s.shown_position), key=lambda s: s.shown_position):
         data[setting.name] = parsed[setting.key] if setting.key in parsed else read_setting(setting.key)
+    data.update(_named_exclusions())
     return CommandResult(
         is_ok=True, code="settings_shown", summary="The current settings", data=data, hints=_say_ineffective_old_values())
 
@@ -126,10 +129,42 @@ def exclude_chat(chat_text: str) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return _exclude_room_title(chat_text)
     config = _read_valid_config()
-    excluded = sorted(load_chat_preferences().excluded_chat_ids | {_parse_chat_id(chat_text)})
+    chat_id = _parse_chat_id(chat_text) if is_chat_id_text(chat_text) else resolve_chat_id(chat_text, open_database())
+    excluded = sorted(load_chat_preferences().excluded_chat_ids | {chat_id})
     config["excluded_chat_ids"] = excluded
     write_config(config)
-    return _saved("The chat is now excluded from reading", {"excluded_chat_ids": excluded})
+    return _saved("The chat is now excluded from reading", {"excluded_chat_ids": excluded, **_named_exclusions()})
+
+
+def _named_exclusions() -> dict:
+    """Names of the excluded rooms where the database opens; the ids alone otherwise"""
+    if not load_chat_preferences().excluded_chat_ids:
+        return {}
+    try:
+        rooms = list_excluded_rooms(open_database())
+    except ProKaTalkError:
+        return {}
+    return {"excluded_rooms": [{"chat_id": chat_id, "name": name} for chat_id, name in rooms]}
+
+
+def _find_excluded_chat_id(chat_text: str) -> int:
+    """An id, a nickname or the name of exactly one excluded room (whole name first, then a part of it)"""
+    preferences = load_chat_preferences()
+    if is_chat_id_text(chat_text):
+        return int(chat_text)
+    if chat_text in preferences.chat_id_by_alias:
+        return preferences.chat_id_by_alias[chat_text]
+    rooms = list_excluded_rooms(open_database())
+    matches = [room for room in rooms if is_same_room_name(room[1], chat_text)]
+    matches = matches or [room for room in rooms if does_room_name_contain(room[1], chat_text)]
+    if len(matches) == 1:
+        return matches[0][0]
+    raise ProKaTalkError(
+        "chat_name_ambiguous" if matches else "setting_not_found",
+        f"{len(matches)} excluded rooms have this name; nothing was changed",
+        ["Ask the user which one, then pass its chat id"],
+        data={"candidates": [{"chat_id": chat_id, "name": name} for chat_id, name in matches or rooms]},
+    )
 
 
 def _exclude_room_title(title: str) -> CommandResult:
@@ -161,11 +196,14 @@ def include_chat(chat_text: str, confirm_token: str | None) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return _include_room_title(chat_text, confirm_token)
     config = _read_valid_config()
-    chat_id = _parse_chat_id(chat_text)
+    chat_id = _find_excluded_chat_id(chat_text)
     excluded = load_chat_preferences().excluded_chat_ids
     if chat_id not in excluded:
         raise ProKaTalkError("setting_not_found", "This chat is not excluded; nothing was changed", ["pro-katalk config show"])
+    names = {room["chat_id"]: room["name"] for room in _named_exclusions().get("excluded_rooms", [])}
     change = {"setting": "excluded_chat_ids", "readable_again": chat_id}
+    if chat_id in names:
+        change["room"] = names[chat_id]
     refusal = check_loosening(change, confirm_token)
     if refusal is not None:
         return refusal

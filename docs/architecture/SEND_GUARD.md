@@ -80,6 +80,7 @@ The user does not edit the file: `pro-katalk config` and `pro-katalk alias` writ
 |---|---|
 | Length of a grant | 7 days; 24 hours when others can make the assistant speak |
 | What can go out | a reaction, a text, a quoted reply. No file, forward, delete or edit |
+| What a call is | the assistant's name in the room or a calling word, at the start of a sentence with an ending such as 야, or "AI비서" anywhere: a call. The word anywhere else: `maybe`, no reaction, unasked only for the user's own. A name somebody in the room has is refused |
 | Which message | a call by an allowed caller, the user's follow-up, or (mode `all`) another person's message; written after the grant began and at most `answer-within-minutes` old (10, at most 60) |
 | Answers | 3 per message (at most 10), 30 an hour and 100 a day per room, per person in 10 minutes, one "checking" note per message, five quick exchanges in a row then it asks |
 | Content | longer than 2,000 characters (700 to others), common forms of phone, id and account numbers, e-mail, address, secrets, other room names, or a sentence copied from another chat ask first |
@@ -92,6 +93,8 @@ The user does not edit the file: `pro-katalk config` and `pro-katalk alias` writ
 
 - An agent can run the preview and then pass `--confirm` itself. The CLI cannot tell who typed it. The notice and the log let the user see it afterwards
 - A program with a shell on the same account can rewrite every file here, approvals and log included, or drive KakaoTalk without this tool
-- The content check knows common written forms only: spelled-out digits, short passwords, paraphrase and translation pass
+- The content check knows common written forms only (spaced, full-width, invisible-character and spelled-out numbers included): a number split over two messages, short passwords, paraphrase and translation pass
+- Writing both the grant file and the approval file makes a grant of up to 24 hours. The tool then announces it to the chat with yourself before first using it; a program that also writes the log avoids that
+- A clock set back before any command saw a grant end revives it until the old end time: nothing on disk says it ended. Setting the clock takes administrator rights
 - What an agent does elsewhere (reading files, running other commands) after reading a message is outside this tool
 

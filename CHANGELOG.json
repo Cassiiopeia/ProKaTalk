@@ -1,14 +1,38 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T03:30:57Z",
-    "currentVersion": "0.33.0",
+    "lastUpdated": "2026-12-26T04:36:08Z",
+    "currentVersion": "0.33.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 66
+    "totalReleases": 67
   },
   "releases": [
+    {
+      "version": "0.33.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 345,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n**Bug fixes**\n- The settings table now teaches the real commands for speaking style, so \"write as me\" no longer fails.\n- One room nickname works for reading and for sending. Sending by a nickname asks first as usual.\n- Rooms can be hidden and brought back by name.\n- \"Ask me for this room\" now holds when the room is named by its nickname, and a room that is not found is refused instead of saved.\n- Unread messages of a single room can be read, and the answer says how many of how many were read.\n- For a message sent by mistake, the first answer is to delete it for everyone on the phone.",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "The settings table now teaches the real commands for speaking style, so \"write as me\" no longer fails.",
+            "One room nickname works for reading and for sending. Sending by a nickname asks first as usual.",
+            "Rooms can be hidden and brought back by name.",
+            "\"Ask me for this room\" now holds when the room is named by its nickname, and a room that is not found is refused instead of saved.",
+            "Unread messages of a single room can be read, and the answer says how many of how many were read.",
+            "For a message sent by mistake, the first answer is to delete it for everyone on the phone."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.33.0",
       "project_type": "python",

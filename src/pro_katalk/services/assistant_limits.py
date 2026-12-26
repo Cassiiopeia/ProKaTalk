@@ -17,6 +17,7 @@ UNASKED_TEXT_LIMIT_FOR_USER = 2000
 UNASKED_TEXT_LIMIT_FOR_OTHERS = 700
 WORKING_NOTES_PER_MESSAGE = 1
 MOST_CALL_WORDS = 5
+MOST_CALL_FORMS = 12
 # The most each setting counts, whatever the file says
 SETTING_CAPS = {
     "assistant.answers_per_call": 10,

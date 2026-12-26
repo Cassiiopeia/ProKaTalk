@@ -1,5 +1,6 @@
 """style: show, change, preview and learn the speaking style. Nothing here reaches KakaoTalk itself."""
 
+from pro_katalk.core.assistant_calls import is_weak_name
 from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES, cut_long_text
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
@@ -120,8 +121,12 @@ def set_style(field_name: str, value: str, room: str | None, person: str | None)
         _stored_level(config, level, key)[field_name] = cleaned
     _save(config)
     data = {"level": level, "key": key, "field": field_name, "value": cleaned}
+    hints = []
+    if field_name == "assistant_name" and cleaned and is_weak_name(cleaned):
+        hints.append("This name is one letter or an ordinary word: it will often be read as maybe a call. Tell the user")
     return CommandResult(
         is_ok=True,
+        hints=hints,
         code="style_saved",
         summary="The speaking style was saved",
         data=data,

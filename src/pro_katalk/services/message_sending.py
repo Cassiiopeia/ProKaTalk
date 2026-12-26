@@ -22,6 +22,7 @@ from pro_katalk.services.confirmation_policy import (
 from pro_katalk.services.quote_reply import check_quoted, plan_quote
 from pro_katalk.services.reaction_target import recall_title_for
 from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
+from pro_katalk.services.room_identity import find_nickname_room, load_room_directory
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.screen_title_room import pick_room_by_screen_title
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
@@ -84,6 +85,10 @@ def _would_ask(
     """Known before the app is looked at, from the name alone"""
     alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
     title = alias.title if alias else (chat_name or "")
+    if chat_name is not None and alias is None and chat_id is None:
+        nickname_room = find_nickname_room(chat_name, load_room_directory())
+        if nickname_room:
+            title, chat_id = nickname_room.name, nickname_room.chat_id
     is_self_chat = (chat_name is None and chat_id is None) or bool(alias and alias.is_self_chat)
     policy = load_confirmation_policy().allowing(chat_id, is_self_chat, granted_actions)
     return any(

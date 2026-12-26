@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from pro_katalk.core.assistant_calls import is_call
+from pro_katalk.core.assistant_calls import CALL_SURE, judge_call
 from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.assistant_grants import (
@@ -21,6 +21,7 @@ from pro_katalk.services.speaking_styles import describe_room_style, load_speaki
 
 KIND_CALL = "call"
 KIND_FOLLOW_UP = "follow_up"
+KIND_MAYBE = "maybe"  # the calling word is there but it may not be a call
 KIND_MESSAGE = "message"  # mode all: something somebody else wrote, with no calling word
 SECONDS_PER_MINUTE = 60
 CALL_LIMIT_WINDOW_SECONDS = 10 * SECONDS_PER_MINUTE
@@ -39,14 +40,25 @@ class Message:
     author_id: int = 0
 
 
-def read_openings(database: ChatDatabase, chat_id: int) -> tuple[str, ...]:
-    """How an assistant message starts here: such a message is never a call, whoever's account sent it"""
+@dataclass(frozen=True)
+class Voice:
+    """How the assistant speaks and is called in one room. The name's one home is the speaking style"""
+
+    openings: tuple[str, ...]  # how an assistant message starts: such a message is never a call
+    words: list[str]  # the assistant's name here, then the other calling words
+
+
+def read_voice(database: ChatDatabase, chat_id: int) -> Voice:
     style = describe_room_style(read_room_facts(ChatDirectory(database), chat_id), load_speaking_styles())
-    return tuple(part for part in (style.get("opening"), style.get("mark")) if part)
+    openings = tuple(part for part in (style.get("opening"), style.get("mark")) if part)
+    name = (style.get("assistant_name") or "").strip()
+    words = [name] if name else []
+    words += [word for word in read_setting("assistant.call_words") if word not in words]
+    return Voice(openings, words)
 
 
-def is_from_assistant(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
-    return message.log_id in grant.sent_log_ids or message.text.startswith((NOTICE_PREFIX, *openings))
+def is_from_assistant(grant: Grant, message: Message, voice: Voice) -> bool:
+    return message.log_id in grant.sent_log_ids or message.text.startswith((NOTICE_PREFIX, *voice.openings))
 
 
 def is_allowed_caller(grant: Grant, message: Message) -> bool:
@@ -66,49 +78,52 @@ def is_over_call_limit(grant: Grant, message: Message) -> bool:
     return len(recent) >= read_capped("assistant.calls_per_person")
 
 
-def is_from_others_in_all_mode(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
+def is_from_others_in_all_mode(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         grant.mode == MODE_ALL
         and not message.is_own
         and message.sent_at >= grant.started_at
-        and not is_from_assistant(grant, message, openings)
+        and not is_from_assistant(grant, message, voice)
     )
 
 
-def is_calling(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
-    """A call: after the grant began, by someone allowed to call, not the assistant's own words"""
-    return (
-        message.sent_at >= grant.started_at
-        and is_allowed_caller(grant, message)
-        and not is_from_assistant(grant, message, openings)
-        and is_call(message.text, read_setting("assistant.call_words"))
-    )
+def judge_message(grant: Grant, message: Message, voice: Voice) -> str:
+    """call or maybe: written after the grant began, by someone allowed to call, not the assistant's own words"""
+    if message.sent_at < grant.started_at or not is_allowed_caller(grant, message):
+        return ""
+    if is_from_assistant(grant, message, voice):
+        return ""
+    return judge_call(message.text, voice.words, read_setting("assistant.call_forms"))
 
 
-def is_asking_to_stop(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
+def is_calling(grant: Grant, message: Message, voice: Voice) -> bool:
+    return judge_message(grant, message, voice) == CALL_SURE
+
+
+def is_asking_to_stop(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         message.is_own
-        and is_calling(grant, message, openings)
+        and bool(judge_message(grant, message, voice))
         and any(phrase in message.text for phrase in STOP_PHRASES)
     )
 
 
-def is_following_up(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
+def is_following_up(grant: Grant, message: Message, voice: Voice) -> bool:
     """The user going on without the calling word, a few minutes after an answer"""
     window_seconds = read_capped("assistant.follow_up_minutes") * SECONDS_PER_MINUTE
     return (
         grant.last_answer_at > 0
         and message.is_own
         and grant.started_at <= message.sent_at <= grant.last_answer_at + window_seconds
-        and not is_from_assistant(grant, message, openings)
+        and not is_from_assistant(grant, message, voice)
     )
 
 
-def may_react_unasked(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
-    if message.sent_at < grant.started_at or is_from_assistant(grant, message, openings):
+def may_react_unasked(grant: Grant, message: Message, voice: Voice) -> bool:
+    if message.sent_at < grant.started_at or is_from_assistant(grant, message, voice):
         return False
     if message.is_own:
-        return grant.react_to in (REACT_MINE, REACT_BOTH) and is_calling(grant, message, openings)
+        return grant.react_to in (REACT_MINE, REACT_BOTH) and is_calling(grant, message, voice)
     return grant.react_to in (REACT_OTHERS, REACT_BOTH)
 
 

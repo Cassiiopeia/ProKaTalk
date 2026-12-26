@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass
 
-from pro_katalk.core.assistant_calls import is_call
+from pro_katalk.core.assistant_calls import CALL_SURE, judge_call
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
+from pro_katalk.services.assistant_judging import read_voice
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences
 from pro_katalk.services.message_reacting import ReactionPlan, ReactRequest, plan_reaction, press_in_open_chat
@@ -52,7 +53,8 @@ def plan_reply_reaction(log_id: int, identity: RoomIdentity | None) -> ReplyReac
         target = load_target(database, identity.chat_id, identity.name, log_id)
         line = target.history[target.index]
         # The user's own message counts only when it calls the assistant
-        if line.is_own and not is_call(line.text, read_setting("assistant.call_words")):
+        if line.is_own and judge_call(
+                line.text, read_voice(database, identity.chat_id).words, read_setting("assistant.call_forms")) != CALL_SURE:
             return skip("own_message")
         if read_reaction_state(database, identity.chat_id, log_id).own != set():
             return skip("reaction_there_or_unknown")

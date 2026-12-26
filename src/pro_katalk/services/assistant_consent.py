@@ -14,7 +14,6 @@ from pro_katalk.services.assistant_grants import (
     REACT_OTHERS,
 )
 from pro_katalk.services.assistant_limits import UNASKED_ANSWERS_PER_ROOM_PER_HOUR, read_capped
-from pro_katalk.services.setting_values import read_setting
 
 # The name the user saved first; displayName and nickName are what people choose for themselves
 ROOM_WRITERS_SQL = """
@@ -77,30 +76,33 @@ def parse_callers(database: ChatDatabase, chat_id: int, text: str) -> tuple[str,
     return CALLERS_PEOPLE, [_shown(by_id[int(word)]) for word in words]
 
 
-def describe_grant(callers: str, people: list[dict], react_to: str, mode: str) -> tuple[str, str]:
+def describe_grant(
+    callers: str, people: list[dict], react_to: str, mode: str, call_words: list[str]
+) -> tuple[str, str]:
     """(English, Korean) sentences built from the real values, so the yes covers no more than it reads"""
     named = ", ".join(
         person["name"] + ("" if person["is_saved_friend_name"] else " (their own chosen name)") for person in people)
     named_korean = ", ".join(
         person["name"] + ("" if person["is_saved_friend_name"] else "(본인이 지은 이름)") for person in people)
     who, who_korean = {
-        CALLERS_ME: ("you", "나"),
-        CALLERS_PEOPLE: (f"you or {named}", f"나와 {named_korean}"),
+        CALLERS_ME: ("you", "내가"),
+        CALLERS_PEOPLE: (f"you or {named}", f"나나 {named_korean}님이"),
         CALLERS_ANYONE: ("anyone in the room", "이 방의 누구든"),
     }[callers]
-    words = ", ".join(read_setting("assistant.call_words"))
+    words = ", ".join(call_words)
     minutes = read_capped("assistant.follow_up_minutes")
     per_call = read_capped("assistant.answers_per_call")
     reacted, reacted_korean = REACTED_TO[react_to]
     english = [
-        f"Answers right away, without asking, when {who} writes {words}",
+        f"Answers right away, without asking, when {who} calls {words}. "
+        "A message that only mentions the word is shown to the agent to judge, without a reaction",
         f"Also what you write within {minutes} minutes after an answer, without the word",
         f"Reacts without asking to {reacted}",
         f"Up to {per_call} answers to one message and {UNASKED_ANSWERS_PER_ROOM_PER_HOUR} an hour. "
         "Text, quoted reply and reaction only: no file, forward, delete or edit",
     ]
     korean = [
-        f"{who_korean}가 '{words}'라고 부르면 묻지 않고 바로 답해요",
+        f"{who_korean} '{words}'라고 부르면 묻지 않고 바로 답해요. 낱말만 나온 글은 공감 없이 에이전트가 판단해요",
         f"답한 뒤 {minutes}분 안에 내가 쓴 글은 부르는 말이 없어도 받아요",
         f"{reacted_korean}에 묻지 않고 공감해요",
         f"한 글에 답 {per_call}번, 한 시간에 {UNASKED_ANSWERS_PER_ROOM_PER_HOUR}번까지. "

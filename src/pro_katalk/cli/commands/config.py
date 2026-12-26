@@ -28,6 +28,7 @@ ACTION_VALUES = {
     "remove-chat-alias": ["name"],
     "reaction": ["reaction"],
     "call-words": ["word,word"],
+    "call-forms": ["form form"],
     "call-reaction": ["reaction|auto|off"],
     "reset": [],
 }
@@ -59,6 +60,8 @@ def _run(arguments) -> CommandResult:
         return settings.set_default_reaction(values[0])
     if action == "call-words":
         return assistant_room.set_call_words(values[0], arguments.confirm)
+    if action == "call-forms":
+        return assistant_room.set_call_forms(values[0], arguments.confirm)
     if action == "call-reaction":
         return assistant_room.set_call_reaction(values[0])
     if action == "confirmation":

@@ -127,7 +127,7 @@ def _parse_grant(entry) -> Grant | None:
     return grant if is_valid else None
 
 
-def _fingerprint(grant: Grant) -> str:
+def fingerprint(grant: Grant) -> str:
     """The parts the user approved; wait and answer change the others"""
     approved = [grant.chat_id, grant.started_at, grant.until, grant.callers, sorted(grant.caller_ids), grant.react_to,
                 grant.mode]
@@ -154,7 +154,7 @@ def load_grants(now: float | None = None) -> dict[int, Grant]:
     grants = {}
     for entry in _read(GRANTS_FILE_NAME).values():
         grant = _parse_grant(entry)
-        if grant is None or by_chat_id.get(str(grant.chat_id)) != _fingerprint(grant):
+        if grant is None or by_chat_id.get(str(grant.chat_id)) != fingerprint(grant):
             continue
         if grant.is_active(moment) and _is_within_caps(grant, moment):
             grants[grant.chat_id] = grant
@@ -180,7 +180,7 @@ def save_grant(grant: Grant) -> None:
         approvals = _read(APPROVALS_FILE_NAME).get("by_chat_id")
         approvals = approvals if isinstance(approvals, dict) else {}
         _write(APPROVALS_FILE_NAME, {
-            "seen_at": int(time.time()), "by_chat_id": {**approvals, str(grant.chat_id): _fingerprint(grant)},
+            "seen_at": int(time.time()), "by_chat_id": {**approvals, str(grant.chat_id): fingerprint(grant)},
         })
         _write_grants({**load_grants(), grant.chat_id: grant})
 

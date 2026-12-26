@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
+from pro_katalk.services.chat_preferences import load_chat_preferences
 from pro_katalk.services.chat_reading import (
     CHAT_SUMMARY_SQL,
     SELF_CHAT_ROOM_TYPE,
@@ -81,3 +83,19 @@ def load_room_directory() -> RoomDirectory | None:
         return RoomDirectory(_read_rooms(_open_chat_database()))
     except Exception:  # noqa: BLE001 — Windows, no Full Disk Access, unknown schema: all mean "cannot tell"
         return None
+
+
+def find_nickname_room(word: str, directory: RoomDirectory | None) -> RoomIdentity | None:
+    """The room of a reading nickname (config chat-alias); None when the word is no nickname or that room's own title"""
+    chat_id = load_chat_preferences().chat_id_by_alias.get(word)
+    room = directory.find_by_id(chat_id) if directory and chat_id is not None else None
+    if room is None or is_same_room_name(room.name, word):
+        return None
+    if directory.find_named(word):
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            "This word is a nickname of one room and the title of another; nothing was done",
+            ["Ask the user which one. To drop the nickname: pro-katalk config remove-chat-alias <name>"],
+            data={"candidates": [room.name, word]},
+        )
+    return room

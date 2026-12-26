@@ -83,7 +83,8 @@ def resolve_screen_room(
 def pick_verified_room(screen, chat_id: int, room_name: str | None, screen_title: str | None, preferences: SendPreferences):
     """The row to open. With --title the database may not know the title; it must never belong to another chat"""
     try:
-        picked = pick_room(screen, room_name, preferences)
+        # A title read from the database, or the send alias the user said
+        picked = pick_room(screen, room_name, preferences, is_title_only=True)
     except ProKaTalkError as error:
         if error.code in ("chat_not_found", "chat_name_ambiguous") and screen_title is None:
             error.next_steps.append(

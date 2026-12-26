@@ -3,13 +3,12 @@
 import time
 from datetime import datetime
 
+from pro_katalk.core.assistant_calls import is_weak_name
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.assistant_consent import describe_grant, parse_callers
 from pro_katalk.services.assistant_grants import (
-    CALLERS_ANYONE,
     CALLERS_ME,
-    CALLERS_PEOPLE,
     MODE_ALL,
     Grant,
     delete_grants,
@@ -18,18 +17,18 @@ from pro_katalk.services.assistant_grants import (
     remember_screen_title,
     save_grant,
 )
-from pro_katalk.services.assistant_judging import NOTICE_PREFIX
+from pro_katalk.services.assistant_judging import read_voice
 from pro_katalk.services.assistant_limits import (
     LONGEST_GRANT_SECONDS,
     LONGEST_WIDENED_GRANT_SECONDS,
+    MOST_CALL_FORMS,
     MOST_CALL_WORDS,
 )
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_ON, read_log, write_log
+from pro_katalk.services.assistant_notice import tell_the_user
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
-from pro_katalk.services.confirmation_policy import ACTION_SEND_TEXT
-from pro_katalk.services.message_sending import send_message
 from pro_katalk.services.reaction_preferences import check_reaction_setting
 from pro_katalk.services.reaction_target import has_no_stored_title, resolve_screen_room
 from pro_katalk.services.safety_loosening import check_loosening
@@ -38,6 +37,12 @@ from pro_katalk.services.setting_values import read_setting
 LOG_ENTRIES_SHOWN = 50
 NEWEST_LOG_ID_SQL = "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?"
 OFF_WORDS = ("off", "auto")
+NO_CALL_WORDS = "none"
+MEMBER_NAMES_SQL = """
+SELECT DISTINCT u.friendNickName, u.displayName, u.nickName FROM NTChatMessage m
+JOIN NTUser u ON u.userId = m.authorId
+WHERE m.chatId = ? AND m.authorId != ?
+"""
 def format_moment(epoch_seconds: int) -> str:
     return datetime.fromtimestamp(epoch_seconds).astimezone().isoformat(timespec="seconds")
 
@@ -62,6 +67,12 @@ def turn_on(
             ['Add --title "<exact title on screen>" (pro-katalk rooms "<part>")'],
         )
     room = title or room_name or ChatDirectory(database).room_name(chat_id)
+    voice = read_voice(database, chat_id)
+    if not voice.words:
+        raise ProKaTalkError(
+            "assistant_no_name", "The assistant has no name and no calling word here; nothing was changed",
+            ['pro-katalk style set assistant_name "<name>" --room <chat>'])
+    _refuse_name_of_a_member(database, chat_id, voice.words)
     callers_kind, people = parse_callers(database, chat_id, callers)
     is_widened = callers_kind != CALLERS_ME or mode == MODE_ALL
     if until - now > (LONGEST_WIDENED_GRANT_SECONDS if is_widened else LONGEST_GRANT_SECONDS):
@@ -69,7 +80,7 @@ def turn_on(
             "assistant_until_too_far",
             "A grant lasts 7 days at most, 24 hours when others can make the assistant speak; nothing was changed", [])
     caller_ids = [person["id"] for person in people]
-    allows, allows_korean = describe_grant(callers_kind, people, react_to, mode)
+    allows, allows_korean = describe_grant(callers_kind, people, react_to, mode, voice.words)
     change = {
         "setting": "assistant",
         "room": room,
@@ -97,38 +108,25 @@ def turn_on(
     newest = database.connection.execute(NEWEST_LOG_ID_SQL, (chat_id, 2**63 - 1)).fetchone()[0]
     if screen_title:
         remember_screen_title(chat_id, screen_title)
-    save_grant(Grant(
+    grant = Grant(
         chat_id, started_at=now, until=until, callers=callers_kind, react_to=react_to, caller_ids=caller_ids,
         mode=mode, seen_log_id=newest,
-    ))
+    )
+    save_grant(grant)
     write_log(EVENT_ON, chat_id, "on", until=until, callers=callers_kind, caller_ids=caller_ids, react_to=react_to,
               mode=mode, was_already_on=before is not None)
-    notice = _tell_the_user(chat_id, room, until, callers_kind, mode)
+    notice = tell_the_user(grant, room)
     hints = ["A room that always asks, or is set to ask, keeps asking"]
+    if any(is_weak_name(word) and word != "비서" for word in voice.words):
+        hints.append("The name is short or an ordinary word: without an ending such as 야 it only counts as maybe")
     if preferences.should_always_confirm_room(room):
         hints.append("This room is always confirmed, so every answer here still asks")
     return CommandResult(
         is_ok=True, code="assistant_on", summary=f"The assistant may answer in this room until {format_moment(until)}",
-        data={**change, "call_words": read_setting("assistant.call_words"), "notice_to_user": notice},
+        data={**change, "call_words": voice.words, "notice_to_user": notice},
         next_steps=["Tell the user it is on, until when and who can call, then: pro-katalk assistant wait"],
         hints=hints,
     )
-
-
-def _tell_the_user(chat_id: int, room: str, until: int, callers: str, mode: str) -> str:
-    """One line to the chat with yourself, so a grant the user did not mean to give is seen on their phone"""
-    who = {CALLERS_ME: "나만", CALLERS_PEOPLE: "지정한 사람", CALLERS_ANYONE: "누구나"}[callers]
-    ending = datetime.fromtimestamp(until).strftime("%m-%d %H:%M")
-    text = f"{NOTICE_PREFIX} 비서를 켰어요: {room} · {ending}까지 · 부를 수 있는 사람: {who}"
-    text += " · 부르지 않아도 답함" if mode == MODE_ALL else ""
-    try:
-        result = send_message(None, text, [], False, granted_actions=(ACTION_SEND_TEXT,))
-    except Exception as error:  # noqa: BLE001 — the grant stands; the answer says the notice did not go
-        code = error.code if isinstance(error, ProKaTalkError) else type(error).__name__
-    else:
-        code = result.code
-    write_log(EVENT_ON, chat_id, f"notice_{code}")
-    return "sent" if code == "sent" else f"not_sent ({code}): tell the user yourself that it is on"
 
 
 def turn_off(selector: str | None) -> CommandResult:
@@ -188,9 +186,9 @@ def _save_assistant_value(name: str, value) -> CommandResult:
 
 
 def set_call_words(text: str, confirm_token: str | None) -> CommandResult:
-    """A new word makes more messages a call, so it takes the user's yes"""
-    words = [word.strip() for word in text.split(",") if word.strip()]
-    if not words or len(words) > MOST_CALL_WORDS or any(len(word) < 2 for word in words):
+    """A new word makes more messages a call, so it takes the user's yes. "none" leaves the name alone"""
+    words = [] if text == NO_CALL_WORDS else [word.strip() for word in text.split(",") if word.strip()]
+    if text != NO_CALL_WORDS and (not words or len(words) > MOST_CALL_WORDS or any(len(word) < 2 for word in words)):
         raise ProKaTalkError(
             "setting_invalid", f"Give 1 to {MOST_CALL_WORDS} calling words of 2 letters or more, split by commas",
             ["pro-katalk config show"])
@@ -200,6 +198,35 @@ def set_call_words(text: str, confirm_token: str | None) -> CommandResult:
         if refusal is not None:
             return refusal
     return _save_assistant_value("call_words", words)
+
+
+def set_call_forms(text: str, confirm_token: str | None) -> CommandResult:
+    """A comma is a form too, so forms are split by spaces"""
+    forms = text.split()
+    if not forms or len(forms) > MOST_CALL_FORMS:
+        raise ProKaTalkError(
+            "setting_invalid", f"Give 1 to {MOST_CALL_FORMS} endings, split by spaces", ["pro-katalk config show"])
+    before = read_setting("assistant.call_forms")
+    if any(form not in before for form in forms):
+        refusal = check_loosening({"setting": "assistant.call_forms", "from": before, "to": forms}, confirm_token)
+        if refusal is not None:
+            return refusal
+    return _save_assistant_value("call_forms", forms)
+
+
+def _refuse_name_of_a_member(database, chat_id: int, names: list[str]) -> None:
+    """A name somebody in the room also has would be a call for either"""
+    taken = {"".join(name.split()).casefold() for name in names}
+    members = database.connection.execute(MEMBER_NAMES_SQL, (chat_id, database.own_user_id)).fetchall()
+    for row in members:
+        for name in row:
+            if name and "".join(name.split()).casefold() in taken:
+                raise ProKaTalkError(
+                    "assistant_name_taken",
+                    "Somebody in this room has the assistant's name, so a call cannot be told apart; nothing was changed",
+                    ['Give the assistant another name here: pro-katalk style set assistant_name "<name>" --room <chat>'],
+                    data={"name": name},
+                )
 
 
 def set_call_reaction(text: str) -> CommandResult:

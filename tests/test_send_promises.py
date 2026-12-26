@@ -14,8 +14,8 @@ import pytest
 from pro_katalk.cli.commands import config as config_command
 from pro_katalk.cli.main import main
 from pro_katalk.core.action_registry import Action
-from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.default_config import DEFAULT_CONFIG
+from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.setting_documents import GENERATED_PATHS, render_document, setting_sayings
 from pro_katalk.core.setting_registry import KIND_BOOL, KIND_CHOICE, SETTINGS_BY_KEY, Setting
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
@@ -307,11 +307,12 @@ def test_every_command_of_the_settings_table_runs_as_written(monkeypatch, capsys
         for placeholder, value in TABLE_VALUES.items():
             command = command.replace(placeholder, value)
         for module in (config_command, settings_service, style_settings):
-            monkeypatch.setattr(module, "current_platform_name", lambda: saying.platforms[0])
+            monkeypatch.setattr(module, "current_platform_name", lambda system=saying.platforms[0]: system)
         # a room by id on macOS needs the chat database: "me" is the own chat everywhere
         command = command.replace("--room 1", "--room me")
         if command.startswith(("config include", "config remove-chat-alias")):
-            main(["config", "exclude" if "include" in command else "chat-alias", *(["1"] if "include" in command else ["lunch", "1"])])
+            setup = ["exclude", "1"] if "include" in command else ["chat-alias", "lunch", "1"]
+            main(["config", *setup])
             capsys.readouterr()
         result = run_with_yes(capsys, *shlex.split(command))
         if not result["ok"]:

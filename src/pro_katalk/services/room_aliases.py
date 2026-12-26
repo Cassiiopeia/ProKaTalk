@@ -6,6 +6,7 @@ from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_alia
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
 from pro_katalk.services.confirmation_policy import ACTION_SEND_TEXT, MODE_ASK, load_confirmation_policy
+from pro_katalk.services.confirmation_settings import actions_left_on_auto
 from pro_katalk.services.safety_loosening import check_loosening
 
 
@@ -46,6 +47,11 @@ def _check_alias_loosening(
         "setting": "send.room_aliases", "stops_always_asking": stops_asking, "new_alias": alias,
         "room_title": "(your own chat)" if is_self_chat else title, "sends_without_asking": starts_unasked,
     }
+    if stops_asking:
+        change["settings_that_then_stop_asking"] = sorted({
+            action for name in stops_asking
+            for action in actions_left_on_auto(entries[name].get("title", ""), bool(entries[name].get("is_self_chat")))
+        })
     return check_loosening(change, confirm_token)
 
 
@@ -98,6 +104,8 @@ def remove_room_alias(alias: str, confirm_token: str | None = None) -> CommandRe
         change = {
             "setting": "send.room_aliases", "stops_always_asking": [stored_name],
             "room_title": entries[stored_name].get("title", "(your own chat)"),
+            "settings_that_then_stop_asking": actions_left_on_auto(
+                entries[stored_name].get("title", ""), bool(entries[stored_name].get("is_self_chat"))),
         }
         refusal = check_loosening(change, confirm_token)
         if refusal is not None:

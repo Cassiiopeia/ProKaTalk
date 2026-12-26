@@ -20,8 +20,9 @@ MODE_AUTO = "auto"
 MODES = (MODE_ASK, MODE_AUTO)
 # What "confirmation off" covered before it was split by action; forwarding never followed it
 ACTIONS_OF_OLD_SWITCH = (ACTION_SEND_TEXT, ACTION_SEND_FILE, ACTION_REACT)
-# config.json key of the chat with yourself, which has no title of its own
+# Keys of confirm.rooms: the chat with yourself, a room by its chat id, or else its exact title
 SELF_ROOM_KEY = "(me)"
+ROOM_ID_KEY_PREFIX = "id:"
 
 
 @dataclass(frozen=True)
@@ -37,12 +38,27 @@ class ConfirmationPolicy:
         is_switched_off = not self.preferences.requires_confirmation and action in ACTIONS_OF_OLD_SWITCH
         return MODE_AUTO if is_switched_off else MODE_ASK
 
-    def room_modes(self, room_title: str, is_self_chat: bool) -> list[dict[str, str]]:
-        """Settings saved for this room (more than one when titles differ only in spacing)"""
-        return [
-            modes for title, modes in self.modes_by_room.items()
-            if (title == SELF_ROOM_KEY if is_self_chat else is_same_room_name(title, room_title))
-        ]
+    def room_modes(
+        self, action: str, room_title: str, is_self_chat: bool, chat_id: int | None, is_title_shared: bool
+    ) -> list[str]:
+        """Modes saved for this room. "ask" is matched loosely (look-alike titles too); "auto" only by the chat id,
+        or by the exact title of a room that shares it with no other: other people can name their rooms"""
+        found = []
+        for key, modes in self.modes_by_room.items():
+            mode = modes.get(action)
+            if mode is None:
+                continue
+            if is_self_chat or key == SELF_ROOM_KEY:
+                is_this_room = is_self_chat and key == SELF_ROOM_KEY
+            elif key.startswith(ROOM_ID_KEY_PREFIX):
+                is_this_room = chat_id is not None and key == f"{ROOM_ID_KEY_PREFIX}{chat_id}"
+            elif mode == MODE_ASK:
+                is_this_room = is_same_room_name(key, room_title)
+            else:
+                is_this_room = key == room_title and not is_title_shared
+            if is_this_room:
+                found.append(mode)
+        return found
 
     def is_always_confirm(self, room_title: str, is_self_chat: bool) -> bool:
         return self.preferences.should_always_confirm_room(room_title) or (
@@ -50,16 +66,15 @@ class ConfirmationPolicy:
 
     def needs_confirmation(
         self, action: str, room_title: str, is_self_chat: bool = False, is_by_alias: bool = False,
-        is_title_shared: bool = False,
+        is_title_shared: bool = False, chat_id: int | None = None,
     ) -> bool:
         """is_by_alias: the room was named by its alias. is_title_shared: two chats have this title"""
         if self.is_always_confirm(room_title, is_self_chat):
             return True
-        modes = [modes[action] for modes in self.room_modes(room_title, is_self_chat) if action in modes]
+        modes = self.room_modes(action, room_title, is_self_chat, chat_id, is_title_shared)
         if MODE_ASK in modes:
             return True
-        # A setting saved under a title must not reach the other chat of that title
-        if MODE_AUTO in modes and not is_title_shared:
+        if MODE_AUTO in modes:
             return False
         if action == ACTION_SEND_TEXT and is_by_alias:
             return False

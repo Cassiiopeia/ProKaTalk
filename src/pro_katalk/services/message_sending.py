@@ -78,7 +78,8 @@ def send_message(
         # --ask: the draft of a proposed reply gets its token and is never sent without the user's yes
         needs_confirmation = is_ask_only or picked.should_always_confirm or any(
             policy.needs_confirmation(
-                action, row.name, is_self_chat, is_alias, picked.shared_title_proof is not None)
+                action, row.name, is_self_chat, is_alias, picked.shared_title_proof is not None,
+                identity.chat_id if identity else None)
             for action, is_included in ((ACTION_SEND_TEXT, bool(text)), (ACTION_SEND_FILE, bool(resolved_paths)))
             if is_included
         )

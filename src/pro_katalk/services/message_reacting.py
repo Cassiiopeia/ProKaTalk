@@ -221,7 +221,7 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         identity = picked.identity
         needs_confirmation = picked.should_always_confirm or load_confirmation_policy().needs_confirmation(
             ACTION_REACT, picked.row.name, picked.row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF),
-            is_title_shared=picked.shared_title_proof is not None,
+            is_title_shared=picked.shared_title_proof is not None, chat_id=chat_id,
         )
         if needs_confirmation or request.confirm_token is not None:
             preview = _ask_first(request, key, set_descriptions, picked.row.name, target)

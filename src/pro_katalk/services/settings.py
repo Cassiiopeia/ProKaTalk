@@ -196,7 +196,8 @@ def reset_settings(confirm_token: str | None) -> CommandResult:
     """Works on a broken file too, without parsing the settings it replaces."""
     change = {
         "setting": "all",
-        "to": "defaults: excluded chats become readable, aliases, speaking styles and the own chat title are forgotten",
+        "to": "defaults: excluded chats become readable, aliases, speaking styles and the own chat title are forgotten, "
+              "and reactions no longer ask",
     }
     refusal = check_loosening(change, confirm_token)
     if refusal is not None:

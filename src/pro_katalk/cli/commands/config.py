@@ -29,7 +29,8 @@ def _add_arguments(parser) -> None:
     parser.add_argument("action", choices=list(ACTION_VALUES))
     parser.add_argument("values", nargs="*", help="what the action changes")
     parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to a change that loosens safety")
-    parser.add_argument("--room", help="confirm set: only for this room (title, alias or me)")
+    parser.add_argument("--room", help="confirm set: only for this room (title, alias, chat id or me)")
+    parser.add_argument("--with-rooms", action="store_true", help="when asking again: rooms set to auto ask too")
 
 
 def _run(arguments) -> CommandResult:
@@ -49,7 +50,8 @@ def _run(arguments) -> CommandResult:
     if action == "reaction":
         return settings.set_default_reaction(values[0])
     if action == "confirmation":
-        return confirmation_settings.set_every_confirmation(values[0] == "on", arguments.confirm)
+        return confirmation_settings.set_every_confirmation(
+            values[0] == "on", arguments.confirm, arguments.with_rooms)
     if action == "briefing":
         return settings.set_briefing_without_asking(values[0] == "on")
     if action == "self-chat":
@@ -74,7 +76,8 @@ def _run_confirm(arguments) -> CommandResult:
     if values == ["show"] and arguments.room is None:
         return confirmation_settings.show_confirmations()
     if len(values) == 3 and values[0] == "set":
-        return confirmation_settings.set_confirmation(values[1], values[2], arguments.room, arguments.confirm)
+        return confirmation_settings.set_confirmation(
+            values[1], values[2], arguments.room, arguments.confirm, arguments.with_rooms)
     raise ProKaTalkError(
         "setting_invalid", "Wrong values for this setting",
         ["pro-katalk config confirm show", "pro-katalk config confirm set <action> <ask|auto|default> [--room <room>]"],

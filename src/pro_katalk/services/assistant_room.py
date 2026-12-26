@@ -27,6 +27,7 @@ from pro_katalk.services.assistant_limits import (
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_ON, read_log, write_log
 from pro_katalk.services.assistant_members import refuse_name_of_a_member
 from pro_katalk.services.assistant_notice import tell_the_user
+from pro_katalk.services.assistant_windows import close_ended_windows, open_kept_window
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
@@ -39,15 +40,21 @@ LOG_ENTRIES_SHOWN = 50
 NEWEST_LOG_ID_SQL = "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?"
 OFF_WORDS = ("off", "auto")
 NO_CALL_WORDS = "none"
+KEEP_WINDOW_OFFER_KOREAN = "이 방을 열어 두면 공감이 더 빨라요. 대신 새 글이 바로 읽음으로 바뀌어요"
+KEEP_WINDOW_ON_KOREAN = (
+    "이 방의 창을 열어 두어요. 새 글이 바로 읽음으로 바뀌어요. 대화 세션이 끊기면 다음 비서 명령까지 창이 남을 수 있어요"
+)
+KEEP_WINDOW_FAILED_KOREAN = "창을 열어 두지 못해 지금 방식으로 공감해요"
 def format_moment(epoch_seconds: int) -> str:
     return datetime.fromtimestamp(epoch_seconds).astimezone().isoformat(timespec="seconds")
 
 
 def turn_on(
     selector: str, until: int, callers: str, react_to: str, screen_title: str | None, confirm_token: str | None,
-    mode: str,
+    mode: str, keep_window: bool = False,
 ) -> CommandResult:
     """Find the room > the user's one yes > remember until when"""
+    close_ended_windows()
     now = int(time.time())
     database = open_database()
     preferences = load_send_preferences()
@@ -89,6 +96,8 @@ def turn_on(
         "mode": mode,
         "allows_unasked": allows,
         "allows_unasked_korean": allows_korean,
+        "keep_window": keep_window,
+        "keep_window_korean": KEEP_WINDOW_ON_KOREAN if keep_window else KEEP_WINDOW_OFFER_KOREAN,
     }
     before = load_grants().get(chat_id)
     if before is not None:
@@ -106,7 +115,7 @@ def turn_on(
         remember_screen_title(chat_id, screen_title)
     grant = Grant(
         chat_id, started_at=now, until=until, callers=callers_kind, react_to=react_to, caller_ids=caller_ids,
-        mode=mode, seen_log_id=newest,
+        mode=mode, seen_log_id=newest, keep_window=keep_window,
     )
     if before is not None:
         # A wait cut off before it printed has not handed its call over: turning on again must not drop it
@@ -119,6 +128,11 @@ def turn_on(
     write_log(EVENT_ON, chat_id, "on", until=until, callers=callers_kind, caller_ids=caller_ids, react_to=react_to,
               mode=mode, was_already_on=before is not None)
     notice = tell_the_user(grant, room)
+    # Turned on again without it: the window of the earlier grant goes
+    close_ended_windows()
+    is_window_kept = keep_window and open_kept_window(chat_id, room_name, title)
+    if keep_window and not is_window_kept:
+        change["keep_window_korean"] = KEEP_WINDOW_FAILED_KOREAN
     hints = ["A room that always asks, or is set to ask, keeps asking"]
     if any(is_weak_name(word) and word != "비서" for word in voice.words):
         hints.append("The name is short or an ordinary word: without an ending such as 야 it only counts as maybe")
@@ -126,7 +140,7 @@ def turn_on(
         hints.append("This room is always confirmed, so every answer here still asks")
     return CommandResult(
         is_ok=True, code="assistant_on", summary=f"The assistant may answer in this room until {format_moment(until)}",
-        data={**change, "call_words": voice.words, "notice_to_user": notice},
+        data={**change, "is_window_kept": is_window_kept, "call_words": voice.words, "notice_to_user": notice},
         next_steps=["Tell the user it is on, until when and who can call, then: pro-katalk assistant wait"],
         hints=hints,
     )
@@ -140,6 +154,7 @@ def turn_off(selector: str | None) -> CommandResult:
     removed = delete_grants(chat_ids)
     for removed_id in removed:
         write_log(EVENT_OFF, removed_id, "off")
+    close_ended_windows()
     return CommandResult(
         is_ok=True, code="assistant_off" if removed else "nothing_to_stop",
         summary=f"The assistant was turned off in {len(removed)} room(s)", data={"chat_ids": removed},
@@ -147,6 +162,7 @@ def turn_off(selector: str | None) -> CommandResult:
 
 
 def show_status() -> CommandResult:
+    close_ended_windows()
     grants = load_grants()
     directory = None
     if grants:

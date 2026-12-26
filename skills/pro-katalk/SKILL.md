@@ -165,6 +165,7 @@ The user turns it on for one room until a time; inside that, the answer to a cal
 | "이 방 봐주다가 내가 부르면 답해" / "오늘까지 이 방은 네가 답해" | `assistant on <chat> --until 24:00`, show the preview, their yes, `--confirm`; then `assistant wait` |
 | "지훈이도 부를 수 있게 해" / "아무나 부르게 해" | `assistant on … --callers 지훈` lists candidates: show them, ask which, then `--callers <id>`. Or `--callers anyone` |
 | "부르지 않아도 알아서 답해" | `assistant on … --mode all` |
+| "공감 더 빨리 달아" (turning it on) | The preview carries `data.change.keep_window_korean`: say it and let the user choose `assistant on … --keep-window`. Off unless they choose it: the room's window stays open and new messages show as read |
 | "공감 눌러" / "읽었다고 표시해" | `answer <chat> <log_id>` (no text) |
 | "네가 확인해서 말해" | reaction first if `wait` did not put one, do the check, then `answer <chat> <log_id> "<answer>"` |
 | "그만 봐" (in chat, or in the room with the calling word) | `assistant off [<chat>]`, then one line |

@@ -29,6 +29,7 @@ from pro_katalk.services.assistant_judging import (
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_REACTION, write_log
 from pro_katalk.services.assistant_reading import SCAN_LIMIT, classify, mark_read, take_rows, to_message
 from pro_katalk.services.assistant_report import build_report, pick_first
+from pro_katalk.services.assistant_windows import close_ended_windows
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import find_self_chat_id
@@ -89,7 +90,7 @@ def _react_to_call(database: ChatDatabase, grant: Grant, message: Message) -> di
         result = react_to_message(ReactRequest(
             str(grant.chat_id), message.log_id, None if wanted == "auto" else wanted,
             screen_title=recall_screen_title(grant.chat_id),
-        ), is_granted=True)
+        ), is_granted=True, is_window_kept=grant.keep_window)
     except ProKaTalkError as error:
         return {"skipped": error.code}
     except Exception as error:  # noqa: BLE001 — the call must reach the agent whatever the screen did
@@ -206,9 +207,14 @@ def _release_after_output(result: CommandResult, locks: _RoomLocks) -> CommandRe
 
 def wait_for_call(selector: str | None, wait_seconds: int) -> CommandResult:
     """Watch the granted rooms > react to a call > gather what follows > hand it over"""
+    # Before anything can refuse: the time may have run out since the last wait
+    close_ended_windows()
     locks = _RoomLocks()
     try:
-        return _release_after_output(_wait(selector, wait_seconds, locks), locks)
+        result = _wait(selector, wait_seconds, locks)
+        if result.code == "assistant_ended":
+            close_ended_windows()
+        return _release_after_output(result, locks)
     except BaseException:
         locks.release()
         raise

@@ -31,6 +31,8 @@ def _add_arguments(parser) -> None:
     parser.add_argument("--mode", choices=MODES, default=MODE_CALLED,
                         help="on: called (default), or all: what others write is handed over too")
     parser.add_argument("--react", choices=REACT_TARGETS, default=REACT_MINE, help="on: whose messages get a reaction")
+    parser.add_argument("--keep-window", action="store_true",
+                        help="on: keep the room's window open for a quicker reaction (new messages show as read)")
     parser.add_argument("--title", help="exact title on screen, for a team chat or unnamed group (asked once)")
     parser.add_argument("--timeout", type=parse_duration, default=DEFAULT_WAIT_SECONDS, help="wait: 90s, 9m (default)")
     parser.add_argument("--confirm", metavar="TOKEN", help="token from a preview, after the user said yes")
@@ -50,7 +52,7 @@ def _run(arguments) -> CommandResult:
             raise _usage_error('pro-katalk assistant on <chat> --until 24:00 [--title "<title>"]')
         return turn_on(
             arguments.chat, arguments.until, arguments.callers, arguments.react, arguments.title, arguments.confirm,
-            arguments.mode)
+            arguments.mode, arguments.keep_window)
     if action == "off":
         return turn_off(arguments.chat)
     if action == "status":

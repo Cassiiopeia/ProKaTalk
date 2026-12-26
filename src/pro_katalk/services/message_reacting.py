@@ -17,7 +17,7 @@ from pro_katalk.services.confirmation_policy import ACTION_REACT, load_confirmat
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
-from pro_katalk.services.reaction_listing import list_reactions, require_cached_catalog
+from pro_katalk.services.reaction_listing import require_cached_catalog
 from pro_katalk.services.reaction_preferences import (
     load_cached_catalog,
     load_learned_id,
@@ -299,12 +299,11 @@ def react_to_message(request: ReactRequest, is_granted: bool = False) -> Command
         request = replace(request, screen_title=title)
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
-    # A fresh setup has no saved list: read it here when the room may be opened anyway (the assistant's own yes)
-    if is_granted and not load_cached_catalog():
-        list_reactions(request.chat_selector, request.log_id, request.screen_title)
-    plan = plan_reaction(database, chat_id, room_name, request)
+    # A fresh setup has no saved list. Under the assistant's yes it is read below, once nothing is left to ask
+    is_list_to_be_read = is_granted and not load_cached_catalog()
+    plan = None if is_list_to_be_read else plan_reaction(database, chat_id, room_name, request)
     state = read_reaction_state(database, chat_id, request.log_id)
-    if state.own:
+    if plan and state.own:
         answer = _answer_without_pressing(state, plan.wanted_id, request, plan.wanted_name)
         if answer:
             return answer
@@ -312,8 +311,12 @@ def react_to_message(request: ReactRequest, is_granted: bool = False) -> Command
     # A reaction that will ask first does not log in (judged by the database name, before the app is looked at)
     granted = (ACTION_REACT,) if is_granted else ()
     policy = load_confirmation_policy().allowing(chat_id, room_name is None, granted)
-    log_in_if_asked(is_only_asking=request.confirm_token is None and policy.needs_confirmation(
-        ACTION_REACT, room_name or "", room_name is None, chat_id=chat_id))
+    is_asking_first = request.confirm_token is None and policy.needs_confirmation(
+        ACTION_REACT, room_name or "", room_name is None, chat_id=chat_id)
+    # A room that asks is not opened for the list: without it there is nothing to ask about
+    if is_list_to_be_read and (is_asking_first or request.confirm_token is not None):
+        require_cached_catalog()
+    log_in_if_asked(is_only_asking=is_asking_first)
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         identity = picked.identity
@@ -323,10 +326,18 @@ def react_to_message(request: ReactRequest, is_granted: bool = False) -> Command
             is_title_shared=picked.shared_title_proof is not None, chat_id=chat_id,
         )
         if needs_confirmation or request.confirm_token is not None:
+            if plan is None:
+                require_cached_catalog()
             preview = _ask_first(request, plan.key, plan.set_descriptions, picked.row.name, target)
             if preview:
                 return preview
         with screen.open_chat(picked.row) as chat:
+            if plan is None:
+                with chat.open_reaction_picker(
+                    target.history, target.index, request.screen_title is not None
+                ) as picker:
+                    save_catalog(picker.list_reactions())
+                plan = plan_reaction(database, chat_id, room_name, request)
             result = press_in_open_chat(database, chat, plan)
     # Only a press proved the rows: an answer without one says nothing about the title
     if request.screen_title is not None and result.code == "reacted":

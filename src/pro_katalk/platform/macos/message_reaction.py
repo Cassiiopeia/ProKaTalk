@@ -162,15 +162,20 @@ def _choose_reaction_item(cell) -> None:
 
 
 def _find_popover(element, depth: int):
+    """Message rows are left out: walking a long list takes seconds, and the picker of a message sits in its cell"""
     if read_attribute(element, "AXRole") == "AXPopover":
         return element
-    if depth == 0:
+    if depth == 0 or read_attribute(element, "AXRole") == "AXTable":
         return None
     for child in children_of(element):
         found = _find_popover(child, depth - 1)
         if found is not None:
             return found
     return None
+
+
+def _find_picker(window, cell):
+    return find_child(cell, "AXPopover") or _find_popover(window, PICKER_SEARCH_DEPTH)
 
 
 def _buttons_under(element, depth: int = 4) -> list:
@@ -250,7 +255,11 @@ class MacosReactionPicker:
             value = min(1.0, position / hidden_height)
             self._scroll_to(value, PICKER_SET_SETTLE_SECONDS)
             span = self._set_span(set_name)
-            for place, button in self._visible_buttons().items():
+            try:
+                buttons = self._visible_buttons()
+            except ProKaTalkError:
+                return []  # not drawn yet after the short settle: the whole list is read instead
+            for place, button in buttons.items():
                 if place[0] == set_name:
                     seen[place] = (str(read_attribute(button, "AXDescription") or ""), value)
             is_read_to_its_end = span is not None and position + view[3] >= span[0] + span[1]
@@ -289,24 +298,42 @@ class MacosReactionPicker:
     def press_reaction(self, index: int, should_still_press) -> None:
         set_name, top, left, description, scroll_value = self._positions[index]
         self._scroll_to(scroll_value, PICKER_SET_SETTLE_SECONDS)
-        button = wait_until(lambda: self._visible_buttons().get((set_name, top, left)), PICKER_WAIT_SECONDS)
-        if button is None or read_attribute(button, "AXDescription") != description:
-            raise self._changed()
+        def shows_wanted(button) -> bool:
+            return read_attribute(button, "AXDescription") == description
+
+        def find_wanted():
+            try:
+                button = self._visible_buttons().get((set_name, top, left))
+            except ProKaTalkError:
+                return None  # still drawing
+            return button if button is not None and shows_wanted(button) else None
+
+        button = wait_until(find_wanted, PICKER_WAIT_SECONDS)
+        if button is None:
+            raise self._moved_in_list()
         if read_attribute(button, "AXEnabled") is False:
             raise _refused("reaction_locked", "This reaction is locked on this account", "Ask the user for another reaction")
         # Last look: the row may have moved while the picker was open
         cell = find_message_cell(self._history_area, self._history, self._target_index, self._minimum_rows)
         if cell != self._cell or not should_still_press():
             raise _refused("reaction_target_moved", "The message, its reactions or the settings changed while choosing")
+        # A late redraw can put another reaction on the same button
+        if not shows_wanted(button):
+            raise self._moved_in_list()
         if not press(button):
             raise _refused("reaction_not_pressed", "The reaction could not be pressed")
+
+    @staticmethod
+    def _moved_in_list() -> ProKaTalkError:
+        """A code that is tried again: nothing was pressed"""
+        return _refused("reaction_target_moved", "The reaction list moved while choosing")
 
 
 def _close_menu_and_picker(window, cell, opener: threading.Thread, quiet_seconds: float) -> bool:
     """Cancel whatever shows up until nothing has for a while; False when something stays open"""
     started_at = quiet_since = time.monotonic()
     while True:
-        leftovers = [e for e in (find_child(cell, "AXMenu"), _find_popover(window, PICKER_SEARCH_DEPTH)) if e is not None]
+        leftovers = [e for e in (find_child(cell, "AXMenu"), _find_picker(window, cell)) if e is not None]
         for element in leftovers:
             HIServices.AXUIElementPerformAction(element, "AXCancel")
         now = time.monotonic()
@@ -340,14 +367,14 @@ def open_reaction_picker(window, history_area, history: list[MessageLine], targe
             "The message could not be told apart on screen (not loaded, or the rows do not match the database)",
             "Run read again and check the log_id; an old message cannot be given a reaction",
         )
-    if find_child(cell, "AXMenu") is not None or _find_popover(window, PICKER_SEARCH_DEPTH) is not None:
+    if find_child(cell, "AXMenu") is not None or _find_picker(window, cell) is not None:
         raise _refused("reaction_popover_already_open", "A menu or popover is already open here", "Close it, then run again")
     # AXShowMenu may not return while the menu is open, so it runs beside the reader
     opener = threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True)
     try:
         opener.start()
         _choose_reaction_item(cell)
-        popover = wait_until(lambda: _find_popover(window, PICKER_SEARCH_DEPTH), PICKER_WAIT_SECONDS)
+        popover = wait_until(lambda: _find_picker(window, cell), PICKER_WAIT_SECONDS)
         if popover is None:
             raise _refused("reaction_picker_not_opened", "The reaction picker did not appear")
         yield MacosReactionPicker(popover, history_area, history, target_index, cell, minimum_rows)

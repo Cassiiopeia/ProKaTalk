@@ -21,6 +21,7 @@ from pro_katalk.core.setting_registry import KIND_BOOL, KIND_CHOICE, SETTINGS_BY
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
 from pro_katalk.services import chat_selection, confirmation_settings, login, message_sending, screen_lock, style_settings
 from pro_katalk.services import settings as settings_service
+from pro_katalk.services.config_file import read_config
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
 
 
@@ -318,3 +319,19 @@ def test_every_command_of_the_settings_table_runs_as_written(monkeypatch, capsys
         if not result["ok"]:
             refused.append((saying.command, command, result["code"]))
     assert refused == []
+
+
+def test_a_setting_for_a_room_is_saved_only_when_the_room_is_found(monkeypatch, capsys, tmp_path):
+    """"Ask me for this room" by a nickname has to hold for that room; a word no room has is refused"""
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    directory = RoomDirectory([RoomIdentity(11, "team lunch", ROOM_KIND_GROUP, 3, 0)])
+    monkeypatch.setattr(confirmation_settings, "load_room_directory", lambda: directory)
+    main(["config", "chat-alias", "lunch", "11"])
+    capsys.readouterr()
+    main(["config", "confirm", "set", "send-text", "ask", "--room", "lunch"])
+    assert json.loads(capsys.readouterr().out)["ok"]
+    saved = read_config()["confirm"]["rooms"]
+    assert saved == {"team lunch": {"send-text": "ask"}}
+    main(["config", "confirm", "set", "send-text", "ask", "--room", "nowhere"])
+    assert json.loads(capsys.readouterr().out)["code"] == "chat_not_found"
+    assert read_config()["confirm"]["rooms"] == saved

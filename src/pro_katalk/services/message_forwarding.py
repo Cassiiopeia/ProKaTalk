@@ -26,7 +26,7 @@ from pro_katalk.services.forward_selection import (
     pick_last_bundle,
     to_preview_items,
 )
-from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, load_room_directory
+from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, find_nickname_room, load_room_directory
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.share_target import choose_share_target
 
@@ -144,7 +144,8 @@ def _find_target(request: ForwardRequest, directory: RoomDirectory, preferences:
     elif request.to_chat_id is not None:
         matches = [directory.find_by_id(request.to_chat_id)]
     else:
-        matches = directory.find_named(alias.title if alias else request.to_name)
+        nickname_room = None if alias else find_nickname_room(request.to_name, directory)
+        matches = [nickname_room] if nickname_room else directory.find_named(alias.title if alias else request.to_name)
     matches = [room for room in matches if room is not None]
     if not matches:
         raise ProKaTalkError(

@@ -9,7 +9,7 @@ from pro_katalk.platform.chat_screen import ROOM_KIND_DIRECT, ROOM_KIND_SELF, Ch
 from pro_katalk.services.chat_preferences import RoomAlias, SendPreferences, load_chat_preferences
 from pro_katalk.services.chat_reading import _open_chat_database
 from pro_katalk.services.room_cache import load_cached_room_names
-from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, load_room_directory
+from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, find_nickname_room, load_room_directory
 from pro_katalk.services.shared_title_proof import SharedTitleProof
 
 CANDIDATE_LIMIT = 5
@@ -145,22 +145,13 @@ def _pick_self_chat(screen: ChatScreen, preferences: SendPreferences) -> ChatRow
 
 
 def _find_nickname_room_id(chat_name: str, directory: RoomDirectory | None) -> int | None:
-    """The room of a reading nickname (config chat-alias); None when the word is that room's own title"""
-    read_preferences = load_chat_preferences()
-    chat_id = read_preferences.chat_id_by_alias.get(chat_name)
-    room = directory.find_by_id(chat_id) if directory and chat_id is not None else None
-    if room is None or is_same_room_name(room.name, chat_name):
+    """Sending by a nickname: an excluded room is refused like by its id"""
+    room = find_nickname_room(chat_name, directory)
+    if room is None:
         return None
-    if chat_id in read_preferences.excluded_chat_ids:
+    if room.chat_id in load_chat_preferences().excluded_chat_ids:
         raise ProKaTalkError("chat_excluded", "This chat is on the exclude list; nothing was sent", ["pro-katalk config show"])
-    if directory.find_named(chat_name):
-        raise ProKaTalkError(
-            "chat_name_ambiguous",
-            "This word is a nickname of one room and the title of another; nothing was sent",
-            ["Ask the user which one. To drop the nickname: pro-katalk config remove-chat-alias <name>"],
-            data={"candidates": [room.name, chat_name]},
-        )
-    return chat_id
+    return room.chat_id
 
 
 def pick_room(

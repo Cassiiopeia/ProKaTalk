@@ -11,6 +11,7 @@ from pro_katalk.core.chat_models import (
     PENDING_LOG_ID,
     SYSTEM_EVENT_TYPE,
     label_message_type,
+    sent_condition,
 )
 from pro_katalk.services.board_reading import POST_TYPE_CODES, list_notices
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
@@ -40,7 +41,7 @@ NOTICE_AGE_DAYS = 3
 ROOM_MESSAGES_SQL = (
     "SELECT logId, authorId, type, message, attachment, sentAt FROM NTChatMessage "
     # Delivered messages only: an unsent or deleted one answers nobody and promises nothing
-    "WHERE chatId = ? AND type != ? AND type < ? AND logId != ? ORDER BY logId DESC LIMIT ?"
+    f"WHERE chatId = ? AND type != ? AND {sent_condition()} AND logId != ? ORDER BY logId DESC LIMIT ?"
 )
 
 

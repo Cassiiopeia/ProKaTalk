@@ -38,6 +38,7 @@ from pro_katalk.services import (
 )
 from pro_katalk.services import settings as settings_service
 from pro_katalk.services.config_file import read_config
+from pro_katalk.services.deleted_here import hide_deleted_here
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
 
 
@@ -285,6 +286,19 @@ def test_logins_that_keep_working_stop_within_the_hour(monkeypatch, tmp_path):
         login.log_in()
     assert refused.value.code == "login_attempted_recently"
     assert len(submitted) == login.MAX_SUCCESSFUL_LOGINS_PER_HOUR
+
+
+def test_a_message_deleted_here_keeps_no_content_in_any_query():
+    """Every command reads the same table name, so the hiding holds for queries written later too"""
+    connection = sqlite3.connect(":memory:")
+    connection.execute(
+        'CREATE TABLE NTChatMessage(logId INT, type INT, status INT, message TEXT, attachment TEXT, "order" INT)')
+    connection.executemany("INSERT INTO NTChatMessage VALUES (?, 1, ?, ?, ?, 0)",
+                           [(1, 2, "gone", '{"a": 1}'), (2, 1, "kept", None), (3, None, "kept too", None)])
+    hide_deleted_here(connection)
+    rows = connection.execute("SELECT m.logId, m.type, m.status, m.message, m.attachment FROM NTChatMessage m").fetchall()
+    assert rows == [(1, 16385, 2, None, None), (2, 1, 1, "kept", None), (3, 1, None, "kept too", None)]
+    assert connection.execute("SELECT count(*) FROM NTChatMessage WHERE message LIKE '%gone%'").fetchone() == (0,)
 
 
 def test_no_file_of_another_tool_is_used():

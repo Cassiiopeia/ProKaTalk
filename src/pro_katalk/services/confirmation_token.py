@@ -8,12 +8,12 @@ import secrets
 import time
 from pathlib import Path
 
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 
 CONFIRMATION_LIFETIME_SECONDS = 600
 TOKEN_BYTES = 8
 TOKEN_PATTERN = re.compile(r"[0-9a-f]{16}")
-OWNER_ONLY_FILE_MODE = 0o600
 
 
 def _token_path(purpose: str, token: str) -> Path:

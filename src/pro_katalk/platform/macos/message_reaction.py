@@ -44,6 +44,7 @@ LAG_LIMIT = 3
 CLOSE_QUIET_SECONDS = 1.0
 LATE_QUIET_SECONDS = 3.0
 CLOSE_LIMIT_SECONDS = 10.0
+CLOSE_POLL_SECONDS = 0.2
 # A date divider holds the date and nothing else: "2026년 12월 25일 금요일", "2026. 12. 25. (금)", "Friday, December 25, 2026"
 NUMERIC_DIVIDER_PATTERN = re.compile(
     r"(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*[일.]?(\s*\(?[월화수목금토일](요일)?\)?)?"
@@ -278,7 +279,7 @@ def _close_menu_and_picker(window, cell, opener: threading.Thread, quiet_seconds
             return True
         if now - started_at >= CLOSE_LIMIT_SECONDS:
             return False
-        time.sleep(0.2)
+        time.sleep(CLOSE_POLL_SECONDS)
 
 
 @contextmanager

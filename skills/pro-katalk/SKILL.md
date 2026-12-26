@@ -233,21 +233,27 @@ A send by a registered alias goes out at once when exactly one room has its titl
 
 The user never edits `config.json`, and neither do you: every change goes through a command. Run one only when the user asks for that setting.
 
-| The user wants | Command |
-|---|---|
-| See the settings | `config show` |
-| What asks and what does not | `config confirm show` |
-| Stop or start asking for one kind of action | `config confirm set <send-text\|send-file\|forward\|react> <ask\|auto\|default>`, one room only: add `--room "<title, alias or me>"` |
-| Everything without asking / asking again | `config confirmation off` / `on` (off never covered forwarding) |
-| Which chat is their own (`send --me`, Windows) | `config self-chat "<title>"` |
-| Windows file sending (on by default; `off` stops it) | `config windows-files on` / `off` |
-| Largest file one send may carry (default 300 MB, KakaoTalk's limit for PC) | `config max-file-size <megabytes>` |
-| A chat never read / readable again | `config exclude <chat_id>` / `include <chat_id>` (Windows: the room title) |
-| Another default reaction | `config reaction <key>` |
-| Name, opening, mark, closing, tone, mode | `style set`, see **Speaking style** |
-| A short name for a chat id (reading) | `config chat-alias <name> <chat_id>` / `remove-chat-alias <name>` |
-| Start over, or a broken file (`config_invalid`) | `config reset` (keeps a copy) |
-| Room names for sending | `alias add`, `alias list`, `alias remove` |
+<!-- settings:start -->
+| The user says | What it changes | Command | System |
+|---|---|---|---|
+| "Just look from now on" / "앞으로는 묻지 말고 봐 줘" | Show the briefing without asking first | `config briefing <on\|off>` | macOS, Windows |
+| "Call that room 'dev'" / "그 방을 '개발'이라고 부를게" | Short names for chat ids, for reading | `config chat-alias <name> <chat_id>` | macOS, Windows |
+| "Never read that room" / "그 방은 읽지 마" | Chats that are never read | `config exclude <chat_id>` | macOS |
+| "Never read that room" / "그 방은 읽지 마" | Rooms that are never read (by title) | `config exclude <room>` | Windows |
+| "Don't ask before reactions" / "공감은 묻지 말고 해" | Ask before a reaction | `config confirm set react <ask\|auto\|default> [--room <room>]` | macOS |
+| "Stop asking before you send text" / "글은 묻지 말고 보내" | Ask before sending text | `config confirm set send-text <ask\|auto\|default> [--room <room>]` | macOS |
+| "Always ask before sending files" / "파일은 꼭 물어보고 보내" | Ask before sending files | `config confirm set send-file <ask\|auto\|default> [--room <room>]` | macOS |
+| "Always ask before forwarding" / "전달은 꼭 물어봐" | Ask before forwarding | `config confirm set forward <ask\|auto\|default> [--room <room>]` | macOS |
+| "Use the pencil reaction from now on" / "앞으로 공감은 연필로" | Reaction used when none is named | `config reaction <key>` | macOS |
+| "Write to Mina the way I would" / "민아한테는 내 말투로 써 줘" | How messages are written, per person or room | `style set` | macOS, Windows |
+| "My own chat is called 'memo'" / "내 채팅방 이름은 '메모'야" | Title of your own chat window | `config self-chat <title>` | Windows |
+| "Allow files up to 100 MB only" / "파일은 100MB까지만 보내" | Largest file one send may carry (MB) | `config max-file-size <megabytes>` | macOS, Windows |
+| "Don't send files on Windows" / "윈도우에서는 파일 보내지 마" | Send files on Windows | `config windows-files <on\|off>` | Windows |
+| "From now on 'lunch' means that room" / "앞으로 '점심'은 그 방이야" | Room names that send text without asking | `alias add <name> <title>` | macOS, Windows |
+|  | The old on/off switch | `config confirmation <on\|off>` | macOS, Windows |
+<!-- settings:end -->
+
+Also: `config show` (all settings), `config confirm show` (what asks), `config reset` (start over, or a broken file answering `config_invalid`; keeps a copy), `config include <chat>` (read an excluded chat again), `config remove-chat-alias <name>`, `alias list` / `alias remove`. `config confirmation off` never covered forwarding; `config confirm set ... --room "<title, alias or me>"` changes one room.
 
 A change that loosens safety answers `change_confirmation_required` and changes nothing: turning confirmation off, `include`, `reset`, on Windows a new `self-chat` title while sends to it can go out unasked, and any `alias` change that drops an always-confirm flag or makes a room send without asking. Show the user `data.change`, and after their yes run the same command with `--confirm <token>`.
 

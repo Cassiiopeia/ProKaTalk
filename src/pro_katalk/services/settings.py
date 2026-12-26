@@ -7,6 +7,7 @@ from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.core.room_name_matching import is_same_room_name
+from pro_katalk.core.setting_registry import KIND_BOOL, KIND_INTEGER, SETTINGS, Setting
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
@@ -16,8 +17,9 @@ from pro_katalk.services.confirmation_policy import (
     ACTIONS,
     load_confirmation_policy,
 )
-from pro_katalk.services.reaction_preferences import check_reaction_setting, load_reaction_preferences
+from pro_katalk.services.reaction_preferences import check_reaction_setting
 from pro_katalk.services.safety_loosening import check_loosening
+from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import load_speaking_styles
 
 
@@ -39,41 +41,41 @@ def _parse_chat_id(text: str) -> int:
     return int(text)
 
 
+# Shown settings whose stored form is parsed before it is shown
+def _shown_values() -> dict:
+    chat_preferences = load_chat_preferences()
+    return {
+        "send.room_aliases": read_setting("send.room_aliases"),
+        "chat_aliases": chat_preferences.chat_id_by_alias,
+        "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
+        "excluded_room_titles": list(chat_preferences.excluded_room_titles),
+        "speaking_styles": read_config().get("speaking_styles", {}),
+    }
+
+
 def show_settings() -> CommandResult:
-    send_preferences, chat_preferences = load_send_preferences(), load_chat_preferences()
-    reaction_preferences = load_reaction_preferences()
-    return CommandResult(
-        is_ok=True,
-        code="settings_shown",
-        summary="The current settings",
-        data={
-            "confirm": {action: load_confirmation_policy().default_mode(action) for action in ACTIONS},
-            "self_chat_name": send_preferences.self_chat_name,
-            "should_look_without_asking": should_look_without_asking(),
-            "maximum_file_megabytes": send_preferences.maximum_file_megabytes,
-            "should_try_windows_file_sending": send_preferences.should_try_windows_file_sending,
-            "room_aliases": read_config().get("send", {}).get("room_aliases", {}),
-            "chat_aliases": chat_preferences.chat_id_by_alias,
-            "excluded_chat_ids": sorted(chat_preferences.excluded_chat_ids),
-            "excluded_room_titles": list(chat_preferences.excluded_room_titles),
-            "default_reaction": reaction_preferences.default_reaction,
-            "speaking_styles": read_config().get("speaking_styles", {}),
-        },
-    )
+    load_send_preferences()
+    parsed = _shown_values()
+    data = {"confirm": {action: load_confirmation_policy().default_mode(action) for action in ACTIONS}}
+    for setting in sorted((s for s in SETTINGS if s.shown_position), key=lambda s: s.shown_position):
+        data[setting.name] = parsed[setting.key] if setting.key in parsed else read_setting(setting.key)
+    return CommandResult(is_ok=True, code="settings_shown", summary="The current settings", data=data)
 
 
-def should_look_without_asking() -> bool:
-    """Only an exact true: the user's choice to be briefed without being asked first"""
-    assistant = read_config().get("assistant", {})
-    return isinstance(assistant, dict) and assistant.get("should_look_without_asking") is True
-
-
-def set_briefing_without_asking(is_on: bool) -> CommandResult:
+def set_simple_setting(setting: Setting, text: str) -> CommandResult:
+    """An on/off or whole-number setting: checked by its kind, written under its key"""
+    if setting.kind == KIND_INTEGER and (not text.isdecimal() or int(text) < 1):
+        raise ProKaTalkError("setting_invalid", "The limit is a whole number of megabytes, 1 or more", ["pro-katalk config show"])
+    value = text == "on" if setting.kind == KIND_BOOL else int(text)
     config = _read_valid_config()
-    config.setdefault("assistant", {})["should_look_without_asking"] = is_on
+    *parents, name = setting.key.split(".")
+    block = config
+    for parent in parents:
+        block = block.setdefault(parent, {})
+    block[name] = value
     write_config(config)
-    state_text = "without asking first" if is_on else "only after asking"
-    return _saved(f"The briefing is now shown {state_text}", {"should_look_without_asking": is_on})
+    summary = setting.saved_texts[0 if value is not False else 1]
+    return _saved(summary, {setting.name: value})
 
 
 def set_self_chat_name(title: str, confirm_token: str | None) -> CommandResult:
@@ -94,23 +96,6 @@ def set_self_chat_name(title: str, confirm_token: str | None) -> CommandResult:
     config.setdefault("send", {})["self_chat_name"] = title
     write_config(config)
     return _saved("The title of the user's own chat was saved", {"self_chat_name": title})
-
-
-def set_maximum_file_megabytes(megabytes_text: str) -> CommandResult:
-    if not megabytes_text.isdecimal() or int(megabytes_text) < 1:
-        raise ProKaTalkError("setting_invalid", "The limit is a whole number of megabytes, 1 or more", ["pro-katalk config show"])
-    config = _read_valid_config()
-    config.setdefault("send", {})["maximum_file_megabytes"] = int(megabytes_text)
-    write_config(config)
-    return _saved("The largest file one send may carry was saved", {"maximum_file_megabytes": int(megabytes_text)})
-
-
-def set_windows_file_sending(is_on: bool) -> CommandResult:
-    config = _read_valid_config()
-    config.setdefault("send", {})["should_try_windows_file_sending"] = is_on
-    write_config(config)
-    state_text = "on" if is_on else "off"
-    return _saved(f"File sending on Windows was turned {state_text}", {"should_try_windows_file_sending": is_on})
 
 
 def exclude_chat(chat_text: str) -> CommandResult:

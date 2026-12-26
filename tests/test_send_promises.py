@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from pro_katalk.cli.main import main
+from pro_katalk.core.setting_documents import SAMPLE_CONFIG_PATH, TABLE_BY_PATH, render_document
+from pro_katalk.core.setting_registry import SETTINGS_BY_KEY
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
 from pro_katalk.services import chat_selection, login, message_sending, screen_lock
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
@@ -236,3 +238,18 @@ def test_no_file_of_another_tool_is_used():
         or any(not allowed_start.match(rest) for rest in re.findall(r"Path\.home\(\) / (.*)", line))
     ]
     assert foreign == []
+
+
+def test_every_setting_the_code_reads_is_registered_and_the_documents_follow():
+    """Adding a setting is one registry entry: nothing reads around it and no document keeps its own copy"""
+    repository = Path(__file__).resolve().parents[1]
+    sources = {path: path.read_text(encoding="utf-8") for path in (repository / "src").rglob("*.py")}
+    read_keys = {key for source in sources.values() for key in re.findall(r'read_setting\("([^"]+)"\)', source)}
+    assert read_keys - set(SETTINGS_BY_KEY) == set()
+    top_level_keys = {key.split(".")[0] for key in SETTINGS_BY_KEY}
+    direct_keys = {key for source in sources.values() for key in re.findall(r'read_config\(\)\.get\("([^"]+)"', source)}
+    assert direct_keys - top_level_keys == set()
+    for relative_path in (SAMPLE_CONFIG_PATH, *TABLE_BY_PATH):
+        text = (repository / relative_path).read_text(encoding="utf-8")
+        assert render_document(relative_path, text) == text, f"run site/render_settings.py: {relative_path}"
+

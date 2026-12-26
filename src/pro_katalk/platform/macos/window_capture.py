@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.permission_request import build_permission_request
 from pro_katalk.platform.macos.accessibility import read_attribute, write_attribute
 from pro_katalk.platform.macos.kakaotalk_locations import find_host_application_name
@@ -12,7 +13,6 @@ from pro_katalk.platform.macos.kakaotalk_locations import find_host_application_
 SCREEN_RECORDING_SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
 # Time for older messages to load after a page up
 SCROLL_SETTLE_SECONDS = 1.0
-OWNER_ONLY_FILE_MODE = 0o600
 
 
 def _ensure_screen_recording_permission() -> None:

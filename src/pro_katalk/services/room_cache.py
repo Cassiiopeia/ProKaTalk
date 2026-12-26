@@ -6,6 +6,7 @@ from collections import Counter
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.core.room_name_matching import does_room_name_contain
@@ -14,7 +15,6 @@ from pro_katalk.services.screen_lock import hold_screen_lock
 
 CACHE_FEATURE_NAME = "cache"
 CACHE_FILE_NAME = "room_names.json"
-OWNER_ONLY_FILE_MODE = 0o600
 # 검색어 없이 부르면 최근 순 50개만 (방 1천 개면 70KB가 그대로 AI에 들어감)
 DEFAULT_ROOM_LIMIT = 50
 

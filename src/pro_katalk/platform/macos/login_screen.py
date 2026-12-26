@@ -15,6 +15,7 @@ from pro_katalk.platform.login_dialogs import (
 )
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
+    FOCUS_SETTLE_SECONDS,
     children_of,
     find_child,
     press,
@@ -36,6 +37,8 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, t
 LOGIN_RESULT_WAIT_SECONDS = 30.0
 # The login form coming up after the logged-out notice is closed
 NOTICE_CLOSE_WAIT_SECONDS = 5.0
+# Time a typed login field needs before the next one
+TYPED_FIELD_SETTLE_SECONDS = 0.5
 FIELD_SEARCH_DEPTH = 4
 
 
@@ -134,14 +137,14 @@ class MacosLoginScreen:
             for field, text in ((email_field, email), (password_field, password)):
                 write_attribute(field, "AXValue", "")
                 write_attribute(field, "AXFocused", True)
-                time.sleep(0.3)
+                time.sleep(FOCUS_SETTLE_SECONDS)
                 # Without the focus the password would be typed into the visible email field
                 if not read_attribute(field, "AXFocused"):
                     for typed_field in (email_field, password_field):
                         write_attribute(typed_field, "AXValue", "")
                     raise ProKaTalkError("login_field_not_focused", "The login field did not take the focus", ["Log in by hand"])
                 type_text(running.processIdentifier(), text)
-            time.sleep(0.5)
+            time.sleep(TYPED_FIELD_SETTLE_SECONDS)
             if not read_attribute(button, "AXEnabled"):
                 raise ProKaTalkError("login_button_disabled", "KakaoTalk did not accept the typed login", ["Log in by hand"])
             # Typing may already have cleared an old message

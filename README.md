@@ -104,6 +104,28 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 
 [How sending is checked](docs/architecture/SEND_GUARD.md) · [How chats are read](docs/architecture/DATA_ACCESS.md)
 
+## Settings you can change by asking
+
+<!-- settings:start -->
+| What it changes | You say | Command | System |
+|---|---|---|---|
+| Show the briefing without asking first | "Just look from now on" | `config briefing <on\|off>` | macOS, Windows |
+| Short names for chat ids, for reading | "Call that room 'dev'" | `config chat-alias <name> <chat_id>` | macOS, Windows |
+| Chats that are never read | "Never read that room" | `config exclude <chat_id>` | macOS |
+| Rooms that are never read (by title) | "Never read that room" | `config exclude <room>` | Windows |
+| Ask before a reaction | "Don't ask before reactions" | `config confirm set react <ask\|auto\|default> [--room <room>]` | macOS |
+| Ask before sending text | "Stop asking before you send text" | `config confirm set send-text <ask\|auto\|default> [--room <room>]` | macOS |
+| Ask before sending files | "Always ask before sending files" | `config confirm set send-file <ask\|auto\|default> [--room <room>]` | macOS |
+| Ask before forwarding | "Always ask before forwarding" | `config confirm set forward <ask\|auto\|default> [--room <room>]` | macOS |
+| Reaction used when none is named | "Use the pencil reaction from now on" | `config reaction <key>` | macOS |
+| How messages are written, per person or room | "Write to Mina the way I would" | `style set` | macOS, Windows |
+| Title of your own chat window | "My own chat is called 'memo'" | `config self-chat <title>` | Windows |
+| Largest file one send may carry (MB) | "Allow files up to 100 MB only" | `config max-file-size <megabytes>` | macOS, Windows |
+| Send files on Windows | "Don't send files on Windows" | `config windows-files <on\|off>` | Windows |
+| Room names that send text without asking | "From now on 'lunch' means that room" | `alias add <name> <title>` | macOS, Windows |
+| The old on/off switch |  | `config confirmation <on\|off>` | macOS, Windows |
+<!-- settings:end -->
+
 ## What works
 
 <!-- features:start -->

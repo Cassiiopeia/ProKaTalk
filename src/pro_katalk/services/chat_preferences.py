@@ -3,7 +3,9 @@
 from dataclasses import dataclass, field
 
 from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_alias_key
+from pro_katalk.core.setting_registry import DEFAULT_MAXIMUM_FILE_MEGABYTES
 from pro_katalk.services.config_file import invalid_config, read_config
+from pro_katalk.services.setting_values import read_setting
 
 
 @dataclass(frozen=True)
@@ -17,8 +19,6 @@ class ChatPreferences:
         return any(is_same_room_name(excluded, title) for excluded in self.excluded_room_titles)
 
 
-# KakaoTalk help for PC: "개당 최대 300MB" per file (https://cs.kakao.com/helps_html/1073209399?locale=ko)
-DEFAULT_MAXIMUM_FILE_MEGABYTES = 300
 ROOM_ALIAS_KEYS = {"title", "is_self_chat", "should_always_confirm"}
 
 
@@ -79,27 +79,12 @@ def _parse_chat_id(value) -> int:
 
 def load_send_preferences() -> SendPreferences:
     """Confirmation is off only when config.json says exactly false."""
-    send_settings = read_config().get("send", {})
-    if not isinstance(send_settings, dict):
-        raise invalid_config()
-    requires_confirmation = send_settings.get("requires_confirmation", True)
-    self_chat_name = send_settings.get("self_chat_name", "")
-    maximum_file_megabytes = send_settings.get("maximum_file_megabytes", DEFAULT_MAXIMUM_FILE_MEGABYTES)
-    is_megabytes_valid = isinstance(maximum_file_megabytes, int) and not isinstance(maximum_file_megabytes, bool)
-    should_try_windows_file_sending = send_settings.get("should_try_windows_file_sending", True)
-    if (
-        not isinstance(requires_confirmation, bool)
-        or not isinstance(self_chat_name, str)
-        or not is_megabytes_valid
-        or not isinstance(should_try_windows_file_sending, bool)
-    ):
-        raise invalid_config()
     return SendPreferences(
-        requires_confirmation,
-        self_chat_name,
-        maximum_file_megabytes,
-        should_try_windows_file_sending,
-        _parse_room_aliases(send_settings.get("room_aliases", {})),
+        read_setting("send.requires_confirmation"),
+        read_setting("send.self_chat_name"),
+        read_setting("send.maximum_file_megabytes"),
+        read_setting("send.should_try_windows_file_sending"),
+        _parse_room_aliases(read_setting("send.room_aliases")),
     )
 
 

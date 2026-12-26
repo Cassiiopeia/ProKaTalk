@@ -5,6 +5,10 @@ from contextlib import contextmanager
 
 import AppKit
 
+# Gaps KakaoTalk needs between synthetic key events, typed characters, and after it is brought to the front
+KEY_EVENT_GAP_SECONDS = 0.02
+TYPED_CHARACTER_GAP_SECONDS = 0.01
+FRONT_SWITCH_SETTLE_SECONDS = 0.5
 KEY_CODE_RETURN = 36
 KEY_CODE_V = 9
 
@@ -17,7 +21,7 @@ def press_key(process_identifier: int, key_code: int, is_command_held: bool = Fa
         event = Quartz.CGEventCreateKeyboardEvent(None, key_code, is_key_down)
         Quartz.CGEventSetFlags(event, Quartz.kCGEventFlagMaskCommand if is_command_held else 0)
         Quartz.CGEventPostToPid(process_identifier, event)
-        time.sleep(0.02)
+        time.sleep(KEY_EVENT_GAP_SECONDS)
 
 
 def type_text(process_identifier: int, text: str) -> None:
@@ -30,7 +34,7 @@ def type_text(process_identifier: int, text: str) -> None:
             Quartz.CGEventSetFlags(event, 0)
             Quartz.CGEventKeyboardSetUnicodeString(event, len(character.encode("utf-16-le")) // 2, character)
             Quartz.CGEventPostToPid(process_identifier, event)
-            time.sleep(0.01)
+            time.sleep(TYPED_CHARACTER_GAP_SECONDS)
 
 
 @contextmanager
@@ -38,7 +42,7 @@ def brought_to_front(running_application):
     """Menu shortcuts such as paste are disabled in a background app: take the front, then give it back."""
     previous_application = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
     running_application.activateWithOptions_(AppKit.NSApplicationActivateIgnoringOtherApps)
-    time.sleep(0.5)
+    time.sleep(FRONT_SWITCH_SETTLE_SECONDS)
     try:
         yield
     finally:

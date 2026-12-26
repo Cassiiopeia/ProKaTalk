@@ -4,18 +4,24 @@ from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
+from pro_katalk.core.setting_registry import KIND_BOOL, SETTINGS
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services import confirmation_settings, settings
+
+# On/off and number settings come from the registry
+SIMPLE_SETTINGS = {
+    setting.simple_command_name: setting
+    for setting in sorted(SETTINGS, key=lambda setting: setting.simple_command_position) if setting.simple_command_name
+}
+ON_OFF_VALUES = "on|off"
 
 # action -> the values it takes
 ACTION_VALUES = {
     "show": [],
-    "confirmation": ["on|off"],
+    "confirmation": [ON_OFF_VALUES],
     "confirm": ["show|set", "action", "ask|auto|default"],
     "self-chat": ["title"],
-    "max-file-size": ["megabytes"],
-    "windows-files": ["on|off"],
-    "briefing": ["on|off"],
+    **{name: [ON_OFF_VALUES if setting.kind == KIND_BOOL else "megabytes"] for name, setting in SIMPLE_SETTINGS.items()},
     "exclude": ["chat"],
     "include": ["chat"],
     "chat-alias": ["name", "chat_id"],
@@ -36,7 +42,7 @@ def _add_arguments(parser) -> None:
 def _run(arguments) -> CommandResult:
     action, values = arguments.action, arguments.values
     usage = " ".join(["pro-katalk config", action, *(f"<{name}>" for name in ACTION_VALUES[action])])
-    is_on_off_action = action in ("confirmation", "windows-files", "briefing")
+    is_on_off_action = ACTION_VALUES[action] == [ON_OFF_VALUES]
     if action == "confirm":
         return _run_confirm(arguments)
     if arguments.room is not None:
@@ -52,14 +58,10 @@ def _run(arguments) -> CommandResult:
     if action == "confirmation":
         return confirmation_settings.set_every_confirmation(
             values[0] == "on", arguments.confirm, arguments.with_rooms)
-    if action == "briefing":
-        return settings.set_briefing_without_asking(values[0] == "on")
     if action == "self-chat":
         return settings.set_self_chat_name(values[0], arguments.confirm)
-    if action == "windows-files":
-        return settings.set_windows_file_sending(values[0] == "on")
-    if action == "max-file-size":
-        return settings.set_maximum_file_megabytes(values[0])
+    if action in SIMPLE_SETTINGS:
+        return settings.set_simple_setting(SIMPLE_SETTINGS[action], values[0])
     if action == "exclude":
         return settings.exclude_chat(values[0])
     if action == "include":

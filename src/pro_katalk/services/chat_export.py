@@ -9,6 +9,7 @@ from pathlib import Path
 from pro_katalk.core.chat_models import ChatMessage
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.history_export_parsing import count_photos
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
@@ -18,7 +19,6 @@ from pro_katalk.services.room_reading import read_history
 COLUMN_NAMES = ["sent_at", "sender", "type", "text"]
 # A cell starting with one of these runs as a formula in spreadsheet programs
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-OWNER_ONLY_FILE_MODE = 0o600
 
 
 # Most text an Excel cell can hold

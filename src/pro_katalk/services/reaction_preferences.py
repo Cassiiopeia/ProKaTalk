@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.core.reaction_catalog import DEFAULT_REACTION, ReactionEntry, build_keys, find_matches
-from pro_katalk.services.config_file import invalid_config, read_config
+from pro_katalk.services.setting_values import read_setting
 
 WORK_FEATURE = "react"
 CATALOG_FILE_NAME = "catalog.json"
@@ -19,13 +19,7 @@ class ReactionPreferences:
 
 
 def load_reaction_preferences() -> ReactionPreferences:
-    settings = read_config().get("react", {})
-    if not isinstance(settings, dict):
-        raise invalid_config()
-    default_reaction = settings.get("default_reaction", DEFAULT_REACTION)
-    if not isinstance(default_reaction, str) or not default_reaction.strip():
-        raise invalid_config()
-    return ReactionPreferences(default_reaction)
+    return ReactionPreferences(read_setting("react.default_reaction"))
 
 
 def _read_work_file(name: str, empty):

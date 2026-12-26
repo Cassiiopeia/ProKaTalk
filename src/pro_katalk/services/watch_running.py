@@ -8,7 +8,12 @@ from datetime import datetime
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
-from pro_katalk.services.data_freshness import describe_freshness, next_step_for
+from pro_katalk.services.data_freshness import (
+    PROBLEM_NOT_CONNECTED,
+    PROBLEM_NOT_RESPONDING,
+    describe_freshness,
+    next_step_for,
+)
 from pro_katalk.services.message_watching import MessageWatch, WatchOutcome, WatchRequest
 from pro_katalk.services.quiet_spell import find_quiet_spell
 from pro_katalk.services.quiet_told import take_news_of
@@ -40,6 +45,11 @@ BURST_LONGEST_SECONDS = 6.0
 SIGN_IN_CHECK_SECONDS = 60.0
 # One odd reading of the app must not end a long wait: the warning has to come back this much later
 SIGN_IN_RECHECK_SECONDS = 10.0
+# Problems that pass by themselves (a busy or starting app, a network change) have to last longer than that
+LONGER_HOLD_SETTINGS = {
+    PROBLEM_NOT_CONNECTED: "receiving.no_connection_seconds",
+    PROBLEM_NOT_RESPONDING: "receiving.no_response_seconds",
+}
 # Looking back over the last days costs a scan of the messages
 QUIET_CHECK_SECONDS = 5 * 60.0
 ENDED_QUIET = "quiet_longer_than_usual"
@@ -206,6 +216,7 @@ class ReceivingGuard:
         self.next_check_at = time.monotonic()
         self.next_quiet_check_at = self.next_check_at
         self.warned_since = None
+        self.problem = None
 
     def take_quiet_news(self) -> dict | None:
         """A quiet spell this wait has not been told of yet; only while nothing else is wrong"""
@@ -223,12 +234,13 @@ class ReceivingGuard:
             return False
         freshness = find_stale_freshness(self.database)
         if freshness is None:
-            self.warned_since, self.next_check_at = None, now + SIGN_IN_CHECK_SECONDS
+            self.warned_since, self.problem, self.next_check_at = None, None, now + SIGN_IN_CHECK_SECONDS
             return True
-        self.warned_since = self.warned_since or now
-        # A network change or a wake from sleep drops the connection for a while
-        must_hold_seconds = (read_setting("receiving.no_connection_seconds")
-                             if freshness["is_connected"] is False else SIGN_IN_RECHECK_SECONDS)
+        # Another problem is counted from its own start
+        if freshness["problem"] != self.problem:
+            self.warned_since, self.problem = now, freshness["problem"]
+        setting = LONGER_HOLD_SETTINGS.get(self.problem)
+        must_hold_seconds = read_setting(setting) if setting else SIGN_IN_RECHECK_SECONDS
         if now - self.warned_since >= must_hold_seconds:
             raise ProKaTalkError(
                 "not_receiving", freshness["warning"], [next_step_for(freshness)], data={"freshness": freshness})

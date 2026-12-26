@@ -21,6 +21,17 @@ STALE_AFTER_SECONDS = 24 * 60 * 60
 SIGN_IN_NEXT_STEP = (
     "Before trusting 'latest': ask the user to open and sign in to KakaoTalk (or run: pro-katalk login), then read again"
 )
+PROBLEM_CLOSED = "app_closed"
+PROBLEM_NOT_RESPONDING = "app_not_responding"
+PROBLEM_SIGNED_OUT = "signed_out"
+PROBLEM_NOT_CONNECTED = "no_connection"
+PROBLEM_UNKNOWN_AND_OLD = "sign_in_unknown_and_old"
+PROBLEM_TEXTS = {
+    PROBLEM_CLOSED: "KakaoTalk is not running, so this computer receives nothing",
+    PROBLEM_NOT_RESPONDING: "KakaoTalk is open but does not answer, so this computer may receive nothing",
+    PROBLEM_SIGNED_OUT: "KakaoTalk is signed out, so this computer receives nothing",
+    PROBLEM_NOT_CONNECTED: "KakaoTalk is open but has no network connection, so this computer receives nothing",
+}
 # Text typed and not sent may be lost, so the app is never restarted unasked
 RESTART_NEXT_STEP = (
     "Ask the user whether to quit and reopen KakaoTalk, by force if it does not answer (text typed but not sent may "
@@ -59,37 +70,36 @@ def read_response_state() -> bool | None:
         return None
 
 
-def _describe_warning(
+def _find_problem(
     is_app_closed: bool, is_responding: bool | None, is_signed_in: bool | None, is_connected: bool | None,
     age_seconds: float,
 ) -> str | None:
-    age_hours = int(age_seconds // 3600)
+    """Why nothing may be arriving, or None"""
     if is_app_closed:
-        return (
-            f"KakaoTalk is not running, so this computer receives nothing: the newest message is {age_hours} hour(s) old "
-            "and newer ones may be missing"
-        )
+        return PROBLEM_CLOSED
     if is_responding is False:
-        return (
-            "KakaoTalk is open but does not answer, so this computer may receive nothing: "
-            f"the newest message is {age_hours} hour(s) old and newer ones may be missing"
-        )
+        return PROBLEM_NOT_RESPONDING
     if is_signed_in is False:
-        return (
-            f"KakaoTalk is signed out, so this computer receives nothing: the newest message is {age_hours} hour(s) old "
-            "and newer ones may be missing"
-        )
+        return PROBLEM_SIGNED_OUT
     if is_connected is False:
-        return (
-            "KakaoTalk is open but has no network connection, so this computer receives nothing: "
-            f"the newest message is {age_hours} hour(s) old and newer ones may be missing"
-        )
+        return PROBLEM_NOT_CONNECTED
     if is_signed_in is None and age_seconds > STALE_AFTER_SECONDS:
+        return PROBLEM_UNKNOWN_AND_OLD
+    return None
+
+
+def _describe_warning(problem: str | None, age_seconds: float) -> str | None:
+    if problem is None:
+        return None
+    age_hours = int(age_seconds // 3600)
+    if problem == PROBLEM_UNKNOWN_AND_OLD:
         return (
             f"The newest message on this computer is {age_hours} hour(s) old and the sign-in state is unknown: "
             "newer messages may be missing"
         )
-    return None
+    return (
+        f"{PROBLEM_TEXTS[problem]}: the newest message is {age_hours} hour(s) old and newer ones may be missing"
+    )
 
 
 def describe_freshness(database: ChatDatabase, is_quiet_included: bool = True) -> dict | None:
@@ -102,15 +112,16 @@ def describe_freshness(database: ChatDatabase, is_quiet_included: bool = True) -
     # An app that does not answer would hold every screen read until it times out
     is_signed_in = None if is_app_closed or is_responding is False else read_sign_in_state()
     is_connected = None if is_app_closed else read_connection_state()
-    warning = _describe_warning(
-        is_app_closed, is_responding, is_signed_in, is_connected, time.time() - newest_time
-    )
+    age_seconds = time.time() - newest_time
+    problem = _find_problem(is_app_closed, is_responding, is_signed_in, is_connected, age_seconds)
+    warning = _describe_warning(problem, age_seconds)
     quiet = find_quiet_spell(database) if is_quiet_included and not warning else None
     return {
         "newest_message_at": datetime.fromtimestamp(newest_time).isoformat(timespec="seconds"),
         "is_responding": is_responding,
         "is_signed_in": is_signed_in,
         "is_connected": is_connected,
+        "problem": problem,
         "warning": warning,
         # Said, never a reason to stop: a connected app may simply have nothing to receive
         "quiet_notice": quiet["notice"] if quiet else None,

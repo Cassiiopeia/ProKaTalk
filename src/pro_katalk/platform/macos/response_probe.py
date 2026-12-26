@@ -8,7 +8,7 @@ ATTEMPTS = 2
 
 
 def is_app_answering(process_id: int, timeout_seconds: float) -> bool | None:
-    """False only when every attempt ran out of time; None when accessibility cannot tell"""
+    """False when no attempt could be completed (timed out, or the app takes no read yet); None when it cannot tell"""
     if not HIServices.AXIsProcessTrusted():
         return None
     element = HIServices.AXUIElementCreateApplication(process_id)

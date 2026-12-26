@@ -138,6 +138,8 @@ def _hidden_number(key: str, default: int, label: str, label_korean: str) -> Set
 SETTINGS: tuple[Setting, ...] = (
     _hidden_number("receiving.no_connection_seconds", 120,
                    "Seconds without a connection before a wait ends", "연결이 없으면 기다리기를 끝내는 시간(초)"),
+    _hidden_number("receiving.no_response_seconds", 60,
+                   "Seconds without an answer before a wait ends", "응답이 없으면 기다리기를 끝내는 시간(초)"),
     _hidden_number("receiving.usual_quiet_days", 14,
                    "Days of messages that show how long quiet usually lasts", "평소 조용한 시간을 보는 기간(일)"),
     _hidden_number("receiving.response_seconds", 5,

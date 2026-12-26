@@ -1,17 +1,11 @@
-"""Feature listing: the catalog as a command result for agents and as the markdown tables in the READMEs."""
+"""Feature listing: the catalog as a command result for agents (the README and site tables: site/feature_sections.py)."""
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS
-from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
 
 ENGLISH = "en"
 KOREAN = "ko"
-
-# README 표 칸: 실제 기기에서 확인한 것만 표시, 나머지 상태는 `features` 명령이 알려 줌
-WORKS_MARK = "✅"
-NOT_COVERED_MARK = "—"
-TABLE_HEADERS = {ENGLISH: "| Feature | macOS | Windows |", KOREAN: "| 기능 | macOS | Windows |"}
 
 
 def list_features() -> CommandResult:
@@ -36,17 +30,3 @@ def list_features() -> CommandResult:
             "A feature with an empty command is not available yet; do not promise it to the user",
         ],
     )
-
-
-def render_features_markdown(language: str) -> str:
-    """README 기능 표: 한 OS 에서라도 동작하는 기능만, 칸은 동작 여부"""
-    rows = [TABLE_HEADERS[language], "|---|---|---|"]
-    for feature in FEATURES:
-        statuses = [feature.status_by_platform[name] for name in (PLATFORM_MACOS, PLATFORM_WINDOWS)]
-        if STATUS_WORKS not in statuses:
-            continue
-        summary = feature.summary_korean if language == KOREAN else feature.summary
-        title = f"`{feature.command}`: {summary}" if feature.command else summary
-        marks = " | ".join(WORKS_MARK if status == STATUS_WORKS else NOT_COVERED_MARK for status in statuses)
-        rows.append(f"| {title} | {marks} |")
-    return "\n".join(rows)

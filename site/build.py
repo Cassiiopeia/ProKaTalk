@@ -1,6 +1,7 @@
 """Build the project site: template.html with the texts of each language, and the systems of each example from the catalog.
 
 Usage: PYTHONPATH=src python site/build.py <output folder>
+       PYTHONPATH=src python site/build.py --check | --write-readme
 """
 
 import json
@@ -8,6 +9,8 @@ import re
 import shutil
 import sys
 from pathlib import Path
+
+from feature_sections import check_guide, features_html, load_guide, readme_drift, settings_html
 
 from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
@@ -44,7 +47,7 @@ AGENT_INSTALLS = (
     ("Qwen Code", "qwen extensions install https://github.com/Cassiiopeia/ProKaTalk:pro-katalk"),
 )
 ANY_AGENT_INSTALL = "npx skills add Cassiiopeia/ProKaTalk"
-PLACEHOLDER = re.compile(r"\{\{(?:(js|chips):)?([\w+]+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{(?:(js|chips|block):)?([\w+]+)\}\}")
 
 
 def platform_chips(feature_keys: str) -> str:
@@ -87,11 +90,14 @@ def render(language: str) -> str:
     texts["agent_installs"] = agent_installs(texts)
     texts["lang"] = language
     texts["page_url"] = PAGE_URLS[language]
+    blocks = {"features": features_html(language), "settings": settings_html(language)}
 
     def fill(match: re.Match) -> str:
         kind, key = match.groups()
         if kind == "chips":
             return platform_chips(key)
+        if kind == "block":
+            return blocks[key]
         used.add(key)
         return json.dumps(texts[key], ensure_ascii=False) if kind == "js" else texts[key]
 
@@ -115,9 +121,27 @@ def sitemap() -> str:
     )
 
 
+def check(is_writing_readme: bool) -> None:
+    """Stop on words that do not match the code, and on README tables that differ from the generated ones."""
+    problems = check_guide(load_guide())
+    drifted = readme_drift(is_writing_readme)
+    if drifted and not is_writing_readme:
+        problems.append(f"out of date, run `PYTHONPATH=src python site/build.py --write-readme`: {', '.join(drifted)}")
+    if problems:
+        raise SystemExit("\n".join(problems))
+    for language in PAGE_NAMES:
+        render(language)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
+    if sys.argv[1] in ("--check", "--write-readme"):
+        check(sys.argv[1] == "--write-readme")
+        return
+    problems = check_guide(load_guide())
+    if problems:
+        raise SystemExit("\n".join(problems))
     output = Path(sys.argv[1])
     (output / "assets").mkdir(parents=True, exist_ok=True)
     for language, page_name in PAGE_NAMES.items():

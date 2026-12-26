@@ -351,3 +351,30 @@ footer .fine { font-size: 13.5px; color: rgb(255 255 255 / .55); }
   .bubble { max-width: 12.5em; }
   .shot { width: 116px; }
 }
+
+/* all features and settings: groups under an ink rule, one row per request */
+.all { padding-block: 104px; }
+.jumps { display: none; }
+.group { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; border-top: 2px solid var(--ink); padding: 28px 0; }
+.group h3 { font-size: 24px; }
+.group ul, .settings { list-style: none; padding: 0; margin: 0; }
+.group li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 190px; gap: 20px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.group li:first-child { border-top: 0; padding-top: 0; }
+.group b, .settings b { display: block; }
+.group li span:not(.state) { color: var(--quiet); font-size: 14.5px; }
+.group li .chips { justify-content: flex-end; }
+.say { display: inline-block; justify-self: start; background: var(--yellow); border-radius: 14px 14px 4px 14px; padding: 7px 12px; font-size: 14.5px; font-weight: 600; line-height: 1.45; quotes: none; }
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.settings li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; align-content: start; padding: 16px 0; border-top: 1px solid var(--line); }
+.settings .say { grid-column: 1 / -1; }
+.settings .chips { justify-content: flex-end; }
+@media (max-width: 760px) {
+  .all { padding-block: 58px; }
+  /* every group stays open; this row jumps to one and stays in reach while reading */
+  .jumps { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0; }
+  .jumps a { padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
+  .group { grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 110px; }
+  .group li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .group li .chips { justify-content: flex-start; }
+  .settings { grid-template-columns: minmax(0, 1fr); }
+}

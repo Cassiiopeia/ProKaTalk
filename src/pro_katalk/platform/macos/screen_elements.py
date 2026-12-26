@@ -19,6 +19,19 @@ FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 �
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
 # Message menu item that opens the reaction picker: the exact title only (neighbors delete and hide messages)
 REACTION_MENU_TITLE = "리액션"
+# Menu and bars of one message (Korean KakaoTalk)
+REPLY_MENU_TITLE = "답장"
+REPLY_BAR_SUFFIX = "답장"
+EDIT_MENU_TITLE = "수정"
+EDIT_BAR_LABEL = "메시지 수정"
+EDIT_BUTTON_TITLE = "수정"
+CLOSE_BAR_BUTTON_TITLE = "닫기"
+DELETE_HERE_MENU_TITLE = "나에게서만 삭제"
+SELECTION_CONFIRM_TITLE = "확인"
+SELECTION_CANCEL_TITLE = "취소"
+DIALOG_ACKNOWLEDGE_TITLES = ("확인", "OK")
+DELETE_SHEET_TITLE = "나에게서만 삭제"
+DELETE_BUTTON_TITLE = "삭제"
 # Message menu item that opens the share picker: the exact title only ("공유…" is the macOS share menu)
 SHARE_MENU_TITLE = "공유"
 # Share picker: a popover with this title, tabs, a search field, one row per chat

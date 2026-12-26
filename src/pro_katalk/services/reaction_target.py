@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES
+from pro_katalk.core.chat_models import DELETED_HERE_STATUS, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import MessageLine
@@ -99,27 +99,34 @@ def pick_verified_room(screen, chat_id: int, room_name: str | None, screen_title
     return picked
 
 
-def load_target(database: ChatDatabase, chat_id: int, room_name: str | None, log_id: int) -> ReactionTarget:
+def load_target(
+    database: ChatDatabase, chat_id: int, room_name: str | None, log_id: int, purpose: str = "reaction",
+    next_step: str = "Ask the user to add this reaction in KakaoTalk",
+) -> ReactionTarget:
+    """purpose starts the error codes of the command that asks: reaction, edit, delete, reply"""
     found = database.connection.execute(
-        "SELECT type FROM NTChatMessage WHERE chatId = ? AND logId = ?", (chat_id, log_id)
+        "SELECT type, status FROM NTChatMessage WHERE chatId = ? AND logId = ?", (chat_id, log_id)
     ).fetchone()
     if found is None:
         raise ProKaTalkError(
             "message_not_found", "This chat has no message with that log_id", ['pro-katalk read "<chat>"']
         )
+    if found[1] == DELETED_HERE_STATUS:
+        raise ProKaTalkError(
+            f"{purpose}_target_deleted", "That message is already deleted on this computer", [next_step])
     if found[0] not in TEXT_MESSAGE_TYPES:
         raise ProKaTalkError(
-            "reaction_target_unsupported",
+            f"{purpose}_target_unsupported",
             "Only text messages and replies can be found on screen for certain",
-            ["Ask the user to add this reaction in KakaoTalk"],
+            [next_step],
         )
     rows = load_text_history(database, chat_id)
     log_ids = [row[0] for row in rows]
     if log_id not in log_ids:
         raise ProKaTalkError(
-            "reaction_target_too_old",
+            f"{purpose}_target_too_old",
             f"The message is older than the newest {HISTORY_LIMIT} text messages of this chat",
-            ["Ask the user to add this reaction in KakaoTalk"],
+            [next_step],
         )
     history = [line for _, line in rows]
     return ReactionTarget(chat_id, room_name, history, log_ids.index(log_id))

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from pro_katalk.core.action_registry import ACTIONS_BY_KEY
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name
@@ -183,6 +184,11 @@ def set_confirmation(
         raise ProKaTalkError(
             "setting_invalid", "Wrong values for this setting",
             [f"pro-katalk config confirm set <{'|'.join(ACTIONS)}> <ask|auto|default> [--room <room>]"],
+        )
+    if room is None and mode == MODE_AUTO and ACTIONS_BY_KEY[action].is_auto_only_by_room:
+        raise ProKaTalkError(
+            "setting_invalid", f"{action} can only be set to auto for one room, never for every room",
+            [f"pro-katalk config confirm set {action} auto --room <room>"],
         )
     before = load_confirmation_policy()
     choice = None if room is None else _find_room(before, room, mode)

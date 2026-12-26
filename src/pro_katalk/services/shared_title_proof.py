@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES
+from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES, not_deleted_here_condition
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import (
@@ -21,10 +21,10 @@ MINIMUM_OWN_ROWS = 3
 
 
 def load_text_history(database: ChatDatabase, chat_id: int, limit: int = HISTORY_LIMIT) -> list[tuple[int, MessageLine]]:
-    """(log id, line) of the newest text messages, oldest first; limit -1 reads them all"""
+    """(log id, line) of the newest text messages still on this computer, oldest first; limit -1 reads them all"""
     rows = database.connection.execute(
         f"SELECT logId, message, authorId, sentAt FROM NTChatMessage WHERE chatId = ? AND type IN {TEXT_MESSAGE_TYPES} "
-        "ORDER BY logId DESC LIMIT ?",
+        f"AND {not_deleted_here_condition()} ORDER BY logId DESC LIMIT ?",
         (chat_id, limit),
     ).fetchall()[::-1]
     return [(row[0], MessageLine(row[1] or "", row[2] == database.own_user_id, row[3] or 0)) for row in rows]

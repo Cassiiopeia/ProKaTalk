@@ -116,6 +116,26 @@ class OpenedChat(Protocol):
 
     def send_text(self, text: str) -> None: ...
 
+    def quoting(self, history: list[MessageLine], target_index: int) -> AbstractContextManager[None]:
+        """A send inside the block quotes history[target_index]; macOS only"""
+        ...
+
+    def edit_message(
+        self, history: list[MessageLine], target_index: int, new_text: str, should_still_press: Callable[[], bool]
+    ) -> None:
+        """macOS only"""
+        ...
+
+    def finish_refused_edit(self, new_text: str) -> dict:
+        """After an edit the database never showed: kakaotalk_says, is_dialog_left_open, is_draft_left"""
+        ...
+
+    def delete_message_here(
+        self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
+    ) -> None:
+        """Deletes on this computer only; macOS only"""
+        ...
+
     def send_files(self, file_paths: list[str]) -> None: ...
 
     def shown_messages(self) -> list[ShownMessage]:

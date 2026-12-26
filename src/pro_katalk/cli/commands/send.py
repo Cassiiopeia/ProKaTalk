@@ -3,6 +3,8 @@
 from pro_katalk.cli.command_spec import CommandSpec
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_WINDOWS
+from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.message_sending import send_message
 
 
@@ -14,12 +16,17 @@ def _add_arguments(parser) -> None:
     parser.add_argument("--chat-id", type=int, help="send to the room with this id from `chats` (macOS), no room name")
     parser.add_argument("--reply-to", type=int, metavar="LOG_ID",
                         help="log_id of the message this answers: as the assistant, a reaction goes on it first")
+    parser.add_argument("--quote", type=int, metavar="LOG_ID",
+                        help="send as KakaoTalk's quoted reply to this message (macOS, text only)")
     parser.add_argument("--dry-run", action="store_true", help="find the chat and stop before sending")
     parser.add_argument("--ask", action="store_true", help="never send without --confirm: get the token for a proposed reply")
     parser.add_argument("--confirm", metavar="TOKEN", help="token from confirmation_required, after the user said yes")
 
 
 def _run(arguments) -> CommandResult:
+    if arguments.quote is not None and current_platform_name() == PLATFORM_WINDOWS:
+        raise ProKaTalkError("not_implemented_on_windows", "Quoted replies are not built for Windows yet; nothing was sent",
+                             ["Send without --quote"])
     chat_name, text = arguments.chat, arguments.text
     # With --me or --chat-id the first word is the text, not a room name
     if arguments.me or arguments.chat_id is not None:
@@ -32,7 +39,7 @@ def _run(arguments) -> CommandResult:
         raise ProKaTalkError("chat_missing", "Give the room name, --me or --chat-id", ["pro-katalk send --help"])
     return send_message(
         chat_name, text, arguments.file, arguments.dry_run, arguments.confirm, arguments.ask, arguments.chat_id,
-        arguments.reply_to,
+        arguments.reply_to, arguments.quote,
     )
 
 

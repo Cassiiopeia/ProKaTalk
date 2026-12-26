@@ -3,6 +3,7 @@
 import time
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.input_box import clear_own_text, say_draft_left
 from pro_katalk.platform.windows import screen_elements
 
 FOCUS_WAIT_SECONDS = 3.0
@@ -105,8 +106,12 @@ class WindowsOpenedChat:
             raise _nothing_sent("text_not_entered", "The text could not be entered")
         # Checked again because anything may have taken the keyboard while the text was entered
         if not self._is_safe_to_type():
-            self._desktop.set_control_text(self._input_handle, "")
-            raise _nothing_sent("chat_input_not_focused", "The message box of this chat lost the keyboard")
+            error = _nothing_sent("chat_input_not_focused", "The message box of this chat lost the keyboard")
+            if not clear_own_text(
+                    lambda: "" if self._is_input_empty() else self._desktop.control_text(self._input_handle),
+                    lambda value: self._desktop.set_control_text(self._input_handle, value), line_text):
+                say_draft_left(error)
+            raise error
         self._desktop.press_enter()
         if not _is_true_within(self._is_input_empty, SEND_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])

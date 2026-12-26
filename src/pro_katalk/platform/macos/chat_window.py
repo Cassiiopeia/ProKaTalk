@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow
+from pro_katalk.platform.input_box import clear_own_text, say_draft_left
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
     FOCUS_SETTLE_SECONDS,
@@ -27,6 +28,12 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     brought_to_front,
     clipboard_holding_files,
     press_key,
+)
+from pro_katalk.platform.macos.message_changing import (
+    delete_message_here,
+    edit_message,
+    finish_refused_edit,
+    quoting,
 )
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.message_sharing import open_share_picker
@@ -175,6 +182,7 @@ class MacosOpenedChat:
         self._application = application
         self._window = window
         self._input_field = input_field
+        self._is_still_quoting = None  # set while a reply bar is up
 
     def _focus_input(self) -> None:
         """Keystrokes go to KakaoTalk's focused field: check it is this chat right before typing."""
@@ -184,6 +192,33 @@ class MacosOpenedChat:
         focused_element = read_attribute(self._application, "AXFocusedUIElement")
         if focused_element != self._input_field:
             raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")
+
+    @contextmanager
+    def quoting(self, history, target_index: int):
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        with quoting(self._window, _history_area(self._window), self._input_field, history, target_index) as check:
+            self._is_still_quoting = check
+            try:
+                yield
+            finally:
+                self._is_still_quoting = None
+
+    def edit_message(self, history, target_index: int, new_text: str, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        edit_message(
+            self._window, _history_area(self._window), self._input_field, history, target_index, new_text,
+            should_still_press,
+        )
+
+    def finish_refused_edit(self, new_text: str) -> dict:
+        return finish_refused_edit(self._window, self._input_field, new_text)
+
+    def delete_message_here(self, history, target_index: int, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        delete_message_here(self._window, _history_area(self._window), history, target_index, should_still_press)
 
     def raise_if_draft_in_input(self) -> None:
         if read_attribute(self._input_field, "AXValue"):
@@ -196,11 +231,21 @@ class MacosOpenedChat:
             raise _nothing_sent("text_not_entered", "The text could not be entered")
         # Checked again because anything may have taken the keyboard while the text was entered
         if read_attribute(self._application, "AXFocusedUIElement") != self._input_field:
-            write_attribute(self._input_field, "AXValue", "")
-            raise _nothing_sent("chat_input_not_focused", "The message input of this chat lost the keyboard")
+            self._stop_before_enter(text, "chat_input_not_focused", "The message input of this chat lost the keyboard")
+        # Without the bar Enter would send an ordinary message
+        if self._is_still_quoting and not self._is_still_quoting():
+            self._stop_before_enter(text, "reply_bar_gone", "The reply bar disappeared before sending")
         press_key(self._process_identifier, KEY_CODE_RETURN)
         if wait_until(lambda: not read_attribute(self._input_field, "AXValue"), WINDOW_WAIT_SECONDS) is None:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
+
+    def _stop_before_enter(self, own_text: str, code: str, summary: str) -> None:
+        error = _nothing_sent(code, summary)
+        if not clear_own_text(
+                lambda: read_attribute(self._input_field, "AXValue"),
+                lambda value: write_attribute(self._input_field, "AXValue", value), own_text):
+            say_draft_left(error)
+        raise error
 
     def capture_pictures(self, pages: int, folder: Path) -> list[Path]:
         raise_window(self._window)

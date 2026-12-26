@@ -42,6 +42,7 @@ SHARE_CANCEL_TITLES = ("취소",)
 SHARE_SELF_BADGE = "badge me"
 # Check mark of a picker row while it is not chosen; a chosen one carries another image name
 SHARE_CHECK_PREFIX = "common btn "
+# The name begins so while unchosen; dark mode adds " dark"
 SHARE_UNCHECKED_IMAGE = "common btn checkoff"
 # How message rows describe their attachment (Korean KakaoTalk UI, checked on 26.10.0)
 PHOTO_DESCRIPTION_PATTERN = r"사진( \d+/(\d+))?"

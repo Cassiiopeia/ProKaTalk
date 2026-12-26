@@ -2,6 +2,7 @@
 step that looks different closes what was opened. No coordinate clicks."""
 
 import threading
+import time
 from contextlib import contextmanager
 
 import HIServices
@@ -18,10 +19,19 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.message_reaction import MENU_WAIT_SECONDS, find_message_cell
+from pro_katalk.platform.macos.message_reaction import (
+    CLOSE_LIMIT_SECONDS,
+    CLOSE_POLL_SECONDS,
+    LATE_QUIET_SECONDS,
+    MENU_WAIT_SECONDS,
+    find_message_cell,
+    scroll_into_view,
+)
 
 # How long a closed bar or selection gets to disappear
 CLOSE_WAIT_SECONDS = 2.0
+# A menu just after the list moved can fail to show: asked once more
+MENU_ATTEMPTS = 2
 
 
 def _stopped(code: str, summary: str) -> ProKaTalkError:
@@ -66,17 +76,38 @@ def _texts(element) -> list[str]:
 
 def _find_cell(history_area, history: list[MessageLine], target_index: int):
     cell = wait_until(lambda: find_message_cell(history_area, history, target_index), MENU_WAIT_SECONDS)
+    if cell is not None and scroll_into_view(history_area, cell):
+        cell = find_message_cell(history_area, history, target_index)
     if cell is None:
         raise _stopped("message_target_uncertain", "The message could not be told apart on screen")
     return cell
 
 
+def _cancel_late_menu(cell, opener: threading.Thread) -> None:
+    started_at = quiet_since = time.monotonic()
+    while time.monotonic() - started_at < CLOSE_LIMIT_SECONDS:
+        menu = find_child(cell, "AXMenu")
+        if menu is not None:
+            HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        if menu is not None or opener.is_alive():
+            quiet_since = time.monotonic()
+        if time.monotonic() - quiet_since >= LATE_QUIET_SECONDS:
+            return
+        time.sleep(CLOSE_POLL_SECONDS)
+
+
 def _choose_menu_item(cell, title: str) -> None:
     if find_child(cell, "AXMenu") is not None:
         raise _stopped("message_menu_already_open", "A menu is already open here")
-    # AXShowMenu may not return while the menu is open, so it runs beside the reader
-    threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True).start()
-    menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+    for _ in range(MENU_ATTEMPTS):
+        # AXShowMenu may not return while the menu is open, so it runs beside the reader
+        opener = threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True)
+        opener.start()
+        menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+        if menu is not None:
+            break
+        # A menu that comes late stays up and takes the Enter of the next send
+        _cancel_late_menu(cell, opener)
     if menu is None:
         raise _stopped("message_menu_not_opened", "The menu of this message did not open")
     items = [item for item in children_of(menu, "AXMenuItem") if read_attribute(item, "AXTitle") == title]

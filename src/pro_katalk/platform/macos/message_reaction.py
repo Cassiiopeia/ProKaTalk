@@ -39,6 +39,8 @@ PICKER_SCROLL_SETTLE_SECONDS = 0.7
 PICKER_SCROLL_STEP_LIMIT = 60
 # Pixels kept between two scroll steps, so no row falls in between
 PICKER_SCROLL_OVERLAP = 60
+# How long a scrolled message list takes to draw
+ROW_SCROLL_SETTLE_SECONDS = 0.5
 # Older rows that must also match
 CONTEXT_ROWS = 3
 # A screen lagging by up to this many messages must be told apart from a current one
@@ -134,6 +136,22 @@ def find_message_cell(history_area, history: list[MessageLine], target_index: in
     if has_shifted_reading(rows, history, compared_count, _is_same_message, LAG_LIMIT):
         return None
     return rows[-1 - newer_count][0]
+
+
+def scroll_into_view(history_area, cell) -> bool:
+    """A message menu does not open on a row scrolled out of the window. True when the list was moved"""
+    frame, view = frame_of(cell), frame_of(history_area)
+    if frame is None or view is None or (view[1] <= frame[1] and frame[1] + frame[3] <= view[1] + view[3]):
+        return False
+    table = find_child(history_area, "AXTable")
+    table_frame = frame_of(table) if table else None
+    bar = read_attribute(history_area, "AXVerticalScrollBar")
+    if table_frame is None or bar is None or table_frame[3] <= view[3]:
+        return False
+    value = (frame[1] + frame[3] / 2 - table_frame[1] - view[3] / 2) / (table_frame[3] - view[3])
+    write_attribute(bar, "AXValue", max(0.0, min(1.0, value)))
+    time.sleep(ROW_SCROLL_SETTLE_SECONDS)
+    return True
 
 
 def _choose_reaction_item(cell) -> None:
@@ -286,6 +304,8 @@ def open_reaction_picker(window, history_area, history: list[MessageLine], targe
     if not is_room_unproven or len(checked_texts) >= MINIMUM_PROOF_TEXTS:
         wait_seconds = UNPROVEN_ROWS_WAIT_SECONDS if is_room_unproven else MENU_WAIT_SECONDS
         cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), wait_seconds)
+    if cell is not None and scroll_into_view(history_area, cell):
+        cell = find_message_cell(history_area, history, target_index, minimum_rows)
     if cell is None and is_room_unproven:
         raise _refused(
             "title_proof_too_weak",

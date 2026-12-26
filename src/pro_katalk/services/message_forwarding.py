@@ -13,6 +13,7 @@ from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import SendPreferences, load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import _open_chat_database, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room_by_chat_id
+from pro_katalk.services.confirmation_policy import ACTION_FORWARD, load_confirmation_policy
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.forward_record import find_already_shared, forget_shared, record_shared
 from pro_katalk.services.forward_selection import (
@@ -97,6 +98,8 @@ def forward_messages(request: ForwardRequest) -> CommandResult:
                 ["Run forward without --confirm, show the user the new preview and ask again"],
             )
     elif target.should_confirm:
+        plan["is_always_confirm"] = load_confirmation_policy().is_always_confirm(
+            target.room.name, target.room.kind == ROOM_KIND_SELF)
         return _ask(plan, issue_token(PURPOSE, shown))
     delivered = _share_all(database, source, target, messages, preferences)
     return CommandResult(
@@ -157,9 +160,9 @@ def _find_target(request: ForwardRequest, directory: RoomDirectory, preferences:
         raise ProKaTalkError("chat_excluded", "The target chat is on the exclude list; nothing was shared")
     is_self = room.kind == ROOM_KIND_SELF
     rivals = [] if is_self else [other for other in directory.find_named(room.name) if other.chat_id != room.chat_id]
-    is_always_confirm = preferences.should_always_confirm_room(room.name) or (
-        is_self and preferences.should_always_confirm_self())
-    should_confirm = request.is_ask_only or is_always_confirm or (preferences.requires_confirmation and alias is None)
+    should_confirm = request.is_ask_only or load_confirmation_policy().needs_confirmation(
+        ACTION_FORWARD, room.name, is_self, is_title_shared=bool(rivals), chat_id=room.chat_id,
+        member_count=room.member_count or None, room_kind=room.kind)
     return Target(room, rivals, should_confirm)
 
 
@@ -181,7 +184,8 @@ def _ask(plan: dict, token: str) -> CommandResult:
             "Show the user both rooms and what will be shared; wait for their yes",
             f"Then run the same forward command with --confirm {token}",
         ],
-        hints=["Never add --confirm without the user's answer to this exact preview"],
+        hints=["Add --confirm only with the user's yes to this preview, or their order in this request that already "
+               "named these rooms and messages (see the skill)"],
     )
 
 

@@ -7,9 +7,11 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.reaction_catalog import FALLBACK_REACTION, bare_name, build_keys, find_matches
 from pro_katalk.platform.chat_database_provider import ChatDatabase
+from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
+from pro_katalk.services.confirmation_policy import ACTION_REACT, load_confirmation_policy
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
@@ -161,7 +163,8 @@ def _ask_first(
             "Show the user the room, the message and the reaction; wait for their yes",
             f"Then run the same react command with --confirm {token}",
         ],
-        hints=["Never add --confirm without the user's answer to this exact reaction"],
+        hints=["Add --confirm only with the user's yes to this preview, or their order in this request that already "
+               "named this message and this reaction (see the skill)"],
     )
 
 
@@ -216,8 +219,11 @@ def react_to_message(request: ReactRequest) -> CommandResult:
 
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
-        # The same exemptions as a send: a room named by alias, or confirmation turned off
-        needs_confirmation = picked.should_always_confirm or (send_preferences.requires_confirmation and picked.alias is None)
+        identity = picked.identity
+        needs_confirmation = picked.should_always_confirm or load_confirmation_policy().needs_confirmation(
+            ACTION_REACT, picked.row.name, picked.row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF),
+            is_title_shared=picked.shared_title_proof is not None, chat_id=chat_id,
+        )
         if needs_confirmation or request.confirm_token is not None:
             preview = _ask_first(request, key, set_descriptions, picked.row.name, target)
             if preview:

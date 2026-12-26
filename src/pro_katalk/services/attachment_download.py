@@ -154,9 +154,10 @@ def download_attachment(
     maximum_bytes = load_send_preferences().maximum_file_megabytes * BYTES_PER_MEGABYTE
     # The higher-quality video may be over the limit while the standard one still fits: that one is saved, and said
     is_high_quality = type_code == VIDEO_TYPE_CODE and link == attachment.get("urlh")
-    if is_high_quality and expected_bytes > maximum_bytes:
+    is_lowered_for_limit = is_high_quality and expected_bytes > maximum_bytes
+    if is_lowered_for_limit:
         is_high_quality = False
-        link, expected_bytes = attachment.get("url") or "", attachment.get("s")
+        link, expected_bytes = pick_single_link(type_code, {**attachment, "urlh": None})
     expire_milliseconds = link_expiry_milliseconds(attachment, link)
     if expire_milliseconds is not None and expire_milliseconds < time.time() * 1000:
         raise ProKaTalkError(
@@ -209,7 +210,7 @@ def download_attachment(
     data, hints = {"path": str(target_path), "size_bytes": written}, []
     if type_code == VIDEO_TYPE_CODE:
         data["video_quality"] = "high" if is_high_quality else "standard"
-        if not is_high_quality and attachment.get("urlh"):
+        if is_lowered_for_limit:
             hints.append("A higher-quality copy is over the size limit: raise it with config max-file-size to get that one")
     return CommandResult(is_ok=True, code="attachment_saved", summary="The attachment was saved", data=data, hints=hints)
 

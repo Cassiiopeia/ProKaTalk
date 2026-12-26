@@ -622,3 +622,11 @@ def test_no_reaction_is_put_on_a_call_in_the_chat_with_yourself(assistant, monke
     monkeypatch.setattr(assistant_waiting, "find_self_chat_id", lambda database: 10)
     assistant.say("Mori, note this")
     assert assistant.wait()["data"]["reaction"] == {"skipped": "chat_with_yourself"}
+
+
+@pytest.mark.parametrize("is_left_open, said", [(True, "창은 열려 있어"), (False, "창을 열어 두지 못해")])
+def test_a_kept_window_that_cannot_be_used_is_not_called_closed(assistant, monkeypatch, capsys, is_left_open, said):
+    monkeypatch.setattr(assistant_room, "open_kept_window", lambda *arguments: False)
+    monkeypatch.setattr(assistant_room, "is_kept_window_left_open", lambda chat_id: is_left_open)
+    data = run_with_yes(capsys, "assistant", "on", "work", "--until", "24:00", "--keep-window")["data"]
+    assert data["keep_window_korean"].startswith(said) and data["is_window_kept"] is False

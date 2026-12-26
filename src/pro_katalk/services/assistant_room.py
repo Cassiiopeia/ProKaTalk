@@ -27,7 +27,7 @@ from pro_katalk.services.assistant_limits import (
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_ON, read_log, write_log
 from pro_katalk.services.assistant_members import refuse_name_of_a_member
 from pro_katalk.services.assistant_notice import tell_the_user
-from pro_katalk.services.assistant_windows import close_ended_windows, open_kept_window
+from pro_katalk.services.assistant_windows import close_ended_windows, is_kept_window_left_open, open_kept_window
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
@@ -45,6 +45,7 @@ KEEP_WINDOW_ON_KOREAN = (
     "이 방의 창을 열어 두어요. 새 글이 바로 읽음으로 바뀌어요. 대화 세션이 끊기면 다음 비서 명령까지 창이 남을 수 있어요"
 )
 KEEP_WINDOW_FAILED_KOREAN = "창을 열어 두지 못해 지금 방식으로 공감해요"
+KEEP_WINDOW_UNUSABLE_KOREAN = "창은 열려 있어 새 글이 읽음으로 바뀌지만, 지금은 그 창을 쓸 수 없어 지금 방식으로 공감해요"
 def format_moment(epoch_seconds: int) -> str:
     return datetime.fromtimestamp(epoch_seconds).astimezone().isoformat(timespec="seconds")
 
@@ -132,7 +133,8 @@ def turn_on(
     close_ended_windows()
     is_window_kept = keep_window and open_kept_window(chat_id, room_name, title)
     if keep_window and not is_window_kept:
-        change["keep_window_korean"] = KEEP_WINDOW_FAILED_KOREAN
+        change["keep_window_korean"] = (
+            KEEP_WINDOW_UNUSABLE_KOREAN if is_kept_window_left_open(chat_id) else KEEP_WINDOW_FAILED_KOREAN)
     hints = ["A room that always asks, or is set to ask, keeps asking"]
     if any(is_weak_name(word) and word != "비서" for word in voice.words):
         hints.append("The name is short or an ordinary word: without an ending such as 야 it only counts as maybe")

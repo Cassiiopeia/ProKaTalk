@@ -247,6 +247,11 @@ class MacosChatScreenProvider:
         running = running_kakaotalk()
         return is_usable_kept_window(running, application_element(running.processIdentifier()), record)
 
+    def is_kept_chat_still_open(self, chat_id: int) -> bool:
+        """Recorded and not surely gone: open even when the app does not list it"""
+        record = read_kept_window(chat_id)
+        return bool(record) and not is_surely_gone(running_kakaotalk(), record)
+
     def forget_closed_kept_chat(self, chat_id: int) -> None:
         """A new grant: an earlier "the user closed it" no longer holds. A window of ours that still exists stays
         recorded"""

@@ -48,3 +48,11 @@ def open_kept_window(chat_id: int, room_name: str | None, screen_title: str | No
             return provider.has_kept_chat(chat_id)
     except Exception:  # noqa: BLE001 — the assistant is on already; only the quicker way is missing
         return False
+
+
+def is_kept_window_left_open(chat_id: int) -> bool:
+    """A window of ours that cannot be used now (on another desktop) is still open and still marks messages read"""
+    try:
+        return select_chat_screen_provider().is_kept_chat_still_open(chat_id)
+    except Exception:  # noqa: BLE001 — only the wording depends on it
+        return False

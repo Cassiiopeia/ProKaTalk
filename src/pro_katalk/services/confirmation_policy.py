@@ -15,6 +15,9 @@ ACTION_FORWARD = "forward"
 ACTION_REACT = "react"
 ACTIONS = (ACTION_SEND_TEXT, ACTION_SEND_FILE, ACTION_FORWARD, ACTION_REACT)
 
+# A forward into a room of this many people or more asks, unless that very room was set to auto
+WIDE_AUDIENCE_MEMBER_COUNT = 3
+
 MODE_ASK = "ask"
 MODE_AUTO = "auto"
 MODES = (MODE_ASK, MODE_AUTO)
@@ -39,10 +42,10 @@ class ConfirmationPolicy:
         return MODE_AUTO if is_switched_off else MODE_ASK
 
     def room_modes(
-        self, action: str, room_title: str, is_self_chat: bool, chat_id: int | None, is_title_shared: bool
+        self, action: str, room_title: str, is_self_chat: bool, chat_id: int | None
     ) -> list[str]:
         """Modes saved for this room. "ask" is matched loosely (look-alike titles too); "auto" only by the chat id,
-        or by the exact title of a room that shares it with no other: other people can name their rooms"""
+        or by the exact title where no id can be known (Windows): other people can name their rooms"""
         found = []
         for key, modes in self.modes_by_room.items():
             mode = modes.get(action)
@@ -55,7 +58,7 @@ class ConfirmationPolicy:
             elif mode == MODE_ASK:
                 is_this_room = is_same_room_name(key, room_title)
             else:
-                is_this_room = key == room_title and not is_title_shared
+                is_this_room = chat_id is None and key == room_title
             if is_this_room:
                 found.append(mode)
         return found
@@ -64,15 +67,23 @@ class ConfirmationPolicy:
         return self.preferences.should_always_confirm_room(room_title) or (
             is_self_chat and self.preferences.should_always_confirm_self())
 
+    def is_set_to_auto_by_id(self, action: str, chat_id: int | None) -> bool:
+        """The user's yes to this very room, not to a title or to every room"""
+        return self.modes_by_room.get(f"{ROOM_ID_KEY_PREFIX}{chat_id}", {}).get(action) == MODE_AUTO
+
     def needs_confirmation(
         self, action: str, room_title: str, is_self_chat: bool = False, is_by_alias: bool = False,
-        is_title_shared: bool = False, chat_id: int | None = None,
+        is_title_shared: bool = False, chat_id: int | None = None, member_count: int = 0,
     ) -> bool:
         """is_by_alias: the room was named by its alias. is_title_shared: two chats have this title"""
         if self.is_always_confirm(room_title, is_self_chat):
             return True
-        modes = self.room_modes(action, room_title, is_self_chat, chat_id, is_title_shared)
+        modes = self.room_modes(action, room_title, is_self_chat, chat_id)
         if MODE_ASK in modes:
+            return True
+        # Easy to aim wrong, or seen by many: only a setting for this chat id stops the question
+        is_wide_forward = action == ACTION_FORWARD and member_count >= WIDE_AUDIENCE_MEMBER_COUNT
+        if (is_title_shared or is_wide_forward) and not self.is_set_to_auto_by_id(action, chat_id):
             return True
         if MODE_AUTO in modes:
             return False
@@ -94,5 +105,8 @@ def load_confirmation_policy() -> ConfirmationPolicy:
     if not isinstance(stored, dict) or not isinstance(stored.get("rooms", {}), dict):
         raise invalid_config()
     mode_by_action = _parse_modes({key: value for key, value in stored.items() if key != "rooms"})
-    modes_by_room = {title: _parse_modes(entry) for title, entry in stored.get("rooms", {}).items()}
+    modes_by_room = {key: _parse_modes(entry) for key, entry in stored.get("rooms", {}).items()}
+    if not all(key[len(ROOM_ID_KEY_PREFIX):].isdecimal()
+               for key in modes_by_room if key.startswith(ROOM_ID_KEY_PREFIX)):
+        raise invalid_config()
     return ConfirmationPolicy(mode_by_action, modes_by_room, preferences)

@@ -23,7 +23,7 @@ Windows 카카오톡은 채팅 목록과 메시지 목록을 항목 구분이 �
 
 `send`는 처음에는 보내지 않고 `confirmation_required`와 함께 방 이름, 내용, 토큰을 돌려줍니다. 같은 명령에 `--confirm <토큰>`을 붙여야 보냅니다. 토큰은 한 번만 쓸 수 있고 10분간 유효하며, 방, 내용, 파일(경로, 크기, 시각)에 묶입니다. 저장하는 것은 해시뿐입니다. 묻지 않아도 되는 전송이라도 토큰을 주면 항상 검사합니다.
 
-끄기: 사용자가 요청하면 `pro-katalk config confirmation off`를 실행합니다. 처음에는 바뀌는 내용과 토큰을 담은 `change_confirmation_required`만 돌려주고, 같은 명령에 `--confirm <토큰>`을 붙여야 저장합니다. `config confirmation on`은 바로 적용됩니다. 파일 값이 정확히 `false`일 때만 꺼집니다.
+무엇을 물을지는 동작별(`send-text`, `send-file`, `forward`, `react`)로 한 곳(`services/confirmation_policy.py`)에서 정합니다. 순서: 항상 확인 방 > 그 방의 설정 > 다른 방과 제목이 같거나 3명 이상 방으로의 전달(그 채팅 id 를 `auto` 로 하지 않았으면 묻기) > 별칭으로 보내는 글 > 동작의 설정 > 묻기. `pro-katalk config confirm show` 로 묻는 것과 안 묻는 것을 보고, `config confirm set <동작> <ask|auto|default> [--room <방>]` 으로 바꿉니다. `config confirmation on|off` 는 한꺼번에 바꿉니다. 덜 묻게 하는 변경은 `change_confirmation_required` 를 돌려주며 같은 명령에 `--confirm <토큰>` 을 붙여야 저장합니다. 방 설정의 토큰은 찾은 방에 묶이고, 방의 `auto` 는 채팅 id 로 저장합니다. 별칭으로 보내는 파일은 따로 정하지 않으면 묻습니다.
 
 CLI는 `--confirm`을 누가 입력했는지 알 수 없습니다. 사용자에게 묻는 것은 에이전트의 역할이고 `skills/pro-katalk/SKILL.md`에 적혀 있습니다. CLI는 미리보기를 거쳤는지, 보내는 내용이 미리보기와 같은지를 보장합니다.
 

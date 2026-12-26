@@ -59,8 +59,15 @@ class RoomChoice:
     """The room a --room word means"""
 
     title: str  # "" for the chat with yourself
-    chat_id: int | None  # None when the database does not have exactly this title
+    chat_id: int | None  # None when no id can be known (no database) or no room has the title
     is_self_chat: bool
+    kind: str = ""
+    member_count: int = 0
+
+    def to_shown_dict(self) -> dict:
+        """The room the user says yes to; the token is tied to it, not to the word they typed"""
+        return {"title": "the chat with yourself" if self.is_self_chat else self.title, "chat_id": self.chat_id,
+                "kind": self.kind, "member_count": self.member_count}
 
     def key(self, mode: str) -> str:
         """"auto" is kept by id so it cannot reach another room; "ask" by title, so look-alikes ask too"""
@@ -72,11 +79,13 @@ class RoomChoice:
         return {self.key(MODE_ASK), self.key(MODE_AUTO)}
 
 
-def _find_room(policy: ConfirmationPolicy, room: str) -> RoomChoice:
-    """me, an alias, a chat id or an exact title; the own name is the own chat"""
+def _find_room(policy: ConfirmationPolicy, room: str, mode: str) -> RoomChoice:
+    """me, an alias, a chat id or an exact title; the own name is the own chat. "auto" needs a room that exists"""
     alias = policy.preferences.find_room_alias(room)
     if room == SELF_ROOM_WORD or (alias and alias.is_self_chat):
-        return RoomChoice("", None, True)
+        own = load_room_directory()
+        found = own.find_self() if own else None
+        return RoomChoice("", found.chat_id if found else None, True)
     directory = load_room_directory()
     title = alias.title if alias else room
     if directory is None:
@@ -90,10 +99,18 @@ def _find_room(policy: ConfirmationPolicy, room: str) -> RoomChoice:
             data={"candidates": [{"chat_id": found.chat_id, **found.to_shown_dict()} for found in matches]},
         )
     if not matches:
+        # Saved under a title nobody has yet, "auto" would be taken by whoever names a room like it
+        if mode == MODE_AUTO:
+            raise ProKaTalkError(
+                "chat_not_found", "No chat has exactly this title; nothing was changed",
+                ["Take the title or the chat id from: pro-katalk chats"],
+                data={"candidates": [{"chat_id": found.chat_id, "title": found.name}
+                                     for found in directory.find_named(title)]},
+            )
         return RoomChoice(title, None, False)
-    if matches[0].kind == ROOM_KIND_SELF:
-        return RoomChoice("", None, True)
-    return RoomChoice(matches[0].name, matches[0].chat_id, False)
+    found = matches[0]
+    is_self_chat = found.kind == ROOM_KIND_SELF
+    return RoomChoice("" if is_self_chat else found.name, found.chat_id, is_self_chat, found.kind, found.member_count)
 
 
 def _room_label(key: str, directory: RoomDirectory | None) -> str:
@@ -114,11 +131,23 @@ def _keys_of_title(title: str, is_self_chat: bool, directory: RoomDirectory | No
 
 
 def actions_left_on_auto(title: str, is_self_chat: bool) -> list[str]:
-    """What stops asking for this room once its always-confirm name is gone"""
-    modes_by_room = load_confirmation_policy().modes_by_room
+    """What stops asking for this room once its always-confirm name is gone: its own settings and the general ones"""
+    policy = load_confirmation_policy()
     keys = _keys_of_title(title, is_self_chat, load_room_directory())
     return [action for action in ACTIONS
-            if any(modes_by_room.get(key, {}).get(action) == MODE_AUTO for key in keys)]
+            if policy.default_mode(action) == MODE_AUTO
+            or any(policy.modes_by_room.get(key, {}).get(action) == MODE_AUTO for key in keys)]
+
+
+def _names_sending_unasked(policy: ConfirmationPolicy) -> list[str]:
+    return sorted(name for name, alias in policy.preferences.room_aliases.items() if not alias.should_always_confirm)
+
+
+def _say_names_still_unasked(policy: ConfirmationPolicy) -> list[str]:
+    names = _names_sending_unasked(policy)
+    if not names:
+        return []
+    return [f"A text sent by these room names still goes out unasked: {', '.join(names)}; set a room to ask to change it"]
 
 
 def _rooms_on_auto(modes_by_room: dict, actions: list[str]) -> list[str]:
@@ -156,7 +185,7 @@ def set_confirmation(
             [f"pro-katalk config confirm set <{'|'.join(ACTIONS)}> <ask|auto|default> [--room <room>]"],
         )
     before = load_confirmation_policy()
-    choice = None if room is None else _find_room(before, room)
+    choice = None if room is None else _find_room(before, room, mode)
     config = read_config()
     confirm = config.setdefault("confirm", {})
     if choice is None:
@@ -176,7 +205,8 @@ def set_confirmation(
         for key in [key for key, modes in rooms.items() if not modes]:
             del rooms[key]
     after = _policy_of(config, before)
-    change = {"setting": "confirm", "action": action, "room": room or "every room", "to": mode}
+    change = {"setting": "confirm", "action": action,
+              "room": "every room" if choice is None else choice.to_shown_dict(), "to": mode}
     # A room's "auto" outlives the other settings, so writing one is always the user's decision
     if (choice is not None and mode == MODE_AUTO) or _is_loosened(before, after, action, choice):
         refusal = check_loosening(change, confirm_token)
@@ -184,12 +214,13 @@ def set_confirmation(
             return refusal
     write_config(config)
     remaining, hints = [], []
-    if choice is None and mode == MODE_ASK:
+    # "default" can end in asking again too
+    if choice is None and after.default_mode(action) == MODE_ASK:
         remaining, hints = _say_rooms_remaining(confirm, [action], f"pro-katalk config confirm set {action} ask")
     if choice is not None and mode == MODE_AUTO and before.is_always_confirm(choice.title, choice.is_self_chat):
         hints.append("This room is always-confirm, which wins: it still asks")
-    if action == ACTION_SEND_TEXT and mode == MODE_ASK and before.preferences.room_aliases and choice is None:
-        hints.append("A text sent by a room's name still goes out unasked; set that room to ask to change it")
+    if action == ACTION_SEND_TEXT and choice is None and after.default_mode(action) == MODE_ASK:
+        hints += _say_names_still_unasked(before)
     return CommandResult(
         is_ok=True, code="setting_saved", summary=f"{action}: {mode} ({room or 'every room'})",
         data={"action": action, "mode": mode, "room": room, "rooms_still_auto": remaining}, hints=hints,
@@ -214,7 +245,8 @@ def _asked_ways(policy: ConfirmationPolicy, action: str, choice: RoomChoice | No
         for alias in policy.preferences.room_aliases.values()
     )
     return [policy.needs_confirmation(
-                action, choice.title, choice.is_self_chat, is_by_alias, chat_id=choice.chat_id)
+                action, choice.title, choice.is_self_chat, is_by_alias, chat_id=choice.chat_id,
+                member_count=choice.member_count)
             for is_by_alias in ((False, True) if has_alias else (False,))]
 
 
@@ -247,6 +279,7 @@ def set_every_confirmation(
         if is_with_rooms:
             _take_auto_from_rooms(confirm, list(ACTIONS))
         remaining, hints = _say_rooms_remaining(confirm, list(ACTIONS), "pro-katalk config confirmation on")
+        hints += _say_names_still_unasked(before)
     # The old key is folded into the settings by action, so there is one place to read
     config.setdefault("send", {}).pop("requires_confirmation", None)
     write_config(config)

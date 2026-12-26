@@ -40,7 +40,7 @@ Add `--brief` to every read: one line per message or room, a fraction of the siz
 | "What did I agree to do with X?" (약속) | `chats "X" --brief`, then `search "<word>" --chat <chat_id> --context 3 --brief`. Try the words people use (약속, 보자, 만나, 몇 시, 장소, a weekday or date); if nothing hits, `read <chat_id> --since <date> --brief` |
 | "Summarize the meeting talk of last week" | `chats "<room>" --brief`, `read <chat_id> --since <date> --until <date> --limit 0 --brief` |
 | "The photo X sent on <day>" | `attachments <chat_id> --brief`, pick by `date` and `sender`, `attachments <chat_id> --save <log_id> --to <folder>` |
-| "Share this with Mom", "pass those photos on to that room" | `forward <chat_id> --last --sender "<name>" --to "<room>"`, show the preview, after their yes add `--confirm <token>` |
+| "Share this with Mom", "pass those photos on to that room" | `forward <chat_id> --last --sender "<name>" --to "<room>"`, show the preview, then `--confirm <token>` as **Every send needs the user's yes** says |
 | "Who sent the link / file about Y?" | `search "Y" --context 2 --brief`, `links --since <date> --brief` |
 | "What is unread?" | `unread --per-room 10 --brief` |
 | "Tell me when X answers" | `watch --reply-to <chat_id> --brief`, in the background |
@@ -57,7 +57,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 | Send to the user's own chat | `pro-katalk send --me "<text>"` |
 | Send to a room by its id from `chats` (macOS) | `pro-katalk send --chat-id <id> "<text>"`; same checks and the same yes as by name |
 | Check the room without sending | add `--dry-run` |
-| Send after the user said yes | the same command plus `--confirm <token>` |
+| Send after the user said yes (their order itself can be the yes, see below) | the same command plus `--confirm <token>` |
 | Send to a room the user has named (no confirmation) | `pro-katalk send "<alias>" "<text>"` |
 | Named rooms | `pro-katalk alias list`, `alias add "<alias>" "<exact title>" [--always-confirm]`, `alias add "<alias>" --me` (the user's own chat), `alias remove "<alias>"` |
 | Find a room, with its kind | `pro-katalk rooms "<part>"` (no part: newest 50, `--all` for every name); first time or after changes: `rooms --refresh` (about a minute) |
@@ -169,7 +169,7 @@ pro-katalk config reaction "미니 문방구/연필"       # change the default
 
 - "이번만", "이걸로 해줘": pass the key to `react`. "앞으로", "기본을 바꿔": `config reaction <key>`. Change the default only when the user says so.
 - "뭐가 있어?": `react --list` and name the sets with a few examples, not all of them. `reaction_list_not_read` (also the first `react` on a computer): the list is read from a message's picker, `react <chat> <log_id> --list` (opens that room, which marks it read, so ask first; nothing is pressed).
-- `confirmation_required`: like a send. Show the room, the message and the reaction, and add `--confirm <token>` only after the yes.
+- `confirmation_required`: like a send, with the same rule for when the user's own order is already the yes; otherwise show the room, the message and the reaction and add `--confirm <token>` after it.
 - A team chat or unnamed group (`chat_not_verified`, `chat_not_found`, `chat_name_ambiguous` for its `chat_id`): its title on screen is not in the database. Find it with `rooms "<part>"`, ask if unsure, and add `--title "<exact title>"`.
 - `already_reacted` is success. `own_reaction_exists`: the user already reacted; KakaoTalk keeps several, and a second one is added only when you name it and the names tell them apart.
 - `own_reaction_unknown`: others reacted and this computer cannot tell whether the user did: say so, do not work around it.
@@ -187,7 +187,7 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 `send` does not send at first: it answers `confirmation_required` with `data.chat`, `data.text`, `data.files` and `data.confirm_token`.
 
 1. Show the user the room name (with `data.room`: kind, members, last message, when present) and the content exactly as returned, and ask.
-2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
+2. With their yes to that message (or their own order, as below), run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
 
 **Do not ask twice for what they just ordered.** Add `--confirm <token>` without asking again only when the user themselves, in this conversation, gave both who gets it and the exact words or files ("send Mina 'on my way'"), or said "send" to the draft you showed them. Then run the command, compare the answer with what they said, and confirm. Show it and ask once instead when:
 
@@ -200,6 +200,8 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 
 `forward`: always show the preview first (room kind and member count, how many photos, videos, files and texts). When the user had already said both the room and the bundle clearly, report that preview and go on; when the target has 3 or more people, ask once more.
 
+The tool itself asks (`confirmation_required`) for a room sharing its title with another and for a forward into 3 or more people, even when the action is `auto` everywhere; only `config confirm set ... auto --room <that room>` stops it.
+
 A command whose action is set to `auto` answers `sent` / `forwarded` / `reacted` straight away: do not ask before it, and say what was done. What asks and what does not: `config confirm show` (show `data.table_markdown`). After setting an action back to `ask`, when `data.rooms_still_auto` is not empty, ask the user once whether those rooms ask again too (`--with-rooms`).
 
 When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
@@ -210,7 +212,7 @@ When a sent text comes back with `data.is_delivered` (macOS), the message is in 
 
 - Choose the messages: `forward <chat_id> <log_id>...`, or `--last` (the newest attachments one person posted together: same sender, within 2 minutes of each other, nobody else in between; `--sender "<name>"` or `--sender me`), or `--since`/`--until` with `--sender`. `--from-me` takes the chat with yourself as the source.
 - Target: `--to "<room or person>"`, `--me`, or `--to-chat-id <id>` after `chat_name_ambiguous` (ask which by kind, member count and last message).
-- It answers `confirmation_required` like `send`: show both rooms and `data.messages`, and only after their yes add `--confirm <token>`. `--dry-run` only shows the preview.
+- It answers `confirmation_required` like `send`: show both rooms and `data.messages`, then add `--confirm <token>` as above (3 or more people: after their yes). `--dry-run` only shows the preview.
 - `share_target_not_proven` or `share_message_uncertain`: nothing was shared, say so and do not retry in a loop.
 - `partly_sent` / `forward_not_confirmed`: say what was proven (`data.delivered`). `data.unknown_log_ids` may have arrived: ask the user to look, and never send them again on your own. Only `data.remaining_log_ids` were not tried. `already_shared`: tell them; `--again` only if they ask for a second copy.
 - `forward_other_content_arrived`: say at once that something else arrived in the target chat (`data.other_log_ids`) and ask them to look and delete it there if they did not send it themselves. Never retry.

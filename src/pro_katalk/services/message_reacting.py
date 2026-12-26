@@ -163,7 +163,8 @@ def _ask_first(
             "Show the user the room, the message and the reaction; wait for their yes",
             f"Then run the same react command with --confirm {token}",
         ],
-        hints=["Never add --confirm without the user's answer to this exact reaction"],
+        hints=["Add --confirm only with the user's yes to this preview, or their order in this request that already "
+               "named this message and this reaction (see the skill)"],
     )
 
 

@@ -123,6 +123,21 @@ SETTINGS: tuple[Setting, ...] = (
         shown_position=30,
     ),
     Setting(
+        "assistant.should_react_before_reply", KIND_BOOL, True,
+        "React to a message before answering it", "답장 전에 먼저 공감",
+        ("Don't react before you answer", "No reaction before replies to Mina"),
+        ("답장할 때 공감은 달지 마", "민아한테는 공감 먼저 달지 마"),
+        command="config reply-reaction <on|off>", scopes=(SCOPE_ALL, SCOPE_ROOM, SCOPE_PERSON),
+        # The reaction itself still follows the react confirmation, so turning this on asks nothing less
+        loosens=never_loosens, say_name="reply-reaction", say_position=35,
+        unverified_platforms=(PLATFORM_MACOS,),
+        platforms=(PLATFORM_MACOS,), is_strict=False, simple_command_name="reply-reaction",
+        simple_command_position=25,
+        saved_texts=("A message the assistant answers gets a reaction first",
+                     "A message the assistant answers gets no reaction"),
+        shown_position=35,
+    ),
+    Setting(
         "auto_login.is_enabled", KIND_BOOL, False,
         "Log in again by itself when the login screen shows", "로그인 화면이 뜨면 스스로 다시 로그인",
     ),

@@ -8,7 +8,13 @@ from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
-from pro_katalk.services.confirmation_policy import ACTION_SEND_FILE, ACTION_SEND_TEXT, load_confirmation_policy
+from pro_katalk.services.confirmation_policy import (
+    ACTION_REACT,
+    ACTION_SEND_FILE,
+    ACTION_SEND_TEXT,
+    load_confirmation_policy,
+)
+from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 from pro_katalk.services.sent_message_check import prepare_sent_message_check
@@ -44,7 +50,7 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
 
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
-    is_ask_only: bool = False, chat_id: int | None = None,
+    is_ask_only: bool = False, chat_id: int | None = None, reply_to_log_id: int | None = None,
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > send files, then text > find it in the database.
     None = self chat, unless chat_id names the room."""
@@ -83,25 +89,36 @@ def send_message(
             for action, is_included in ((ACTION_SEND_TEXT, bool(text)), (ACTION_SEND_FILE, bool(resolved_paths)))
             if is_included
         )
+        reaction = None if reply_to_log_id is None else plan_reply_reaction(reply_to_log_id, identity)
+        # A reaction that needs a yes makes the whole reply ask, so one yes covers both
+        if reaction and reaction.plan:
+            needs_confirmation = needs_confirmation or policy.needs_confirmation(
+                ACTION_REACT, row.name, is_self_chat, is_title_shared=picked.shared_title_proof is not None,
+                chat_id=identity.chat_id)
+        shown_reaction = reaction.to_shown_dict() if reaction else None
         room = identity.to_shown_dict() if identity else None
         plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text), "is_alias": is_alias}
         if room:
             plan["room"] = room
+        if shown_reaction:
+            plan["reaction"] = shown_reaction
         if is_dry_run:
             plan["needs_confirmation"] = needs_confirmation
             return CommandResult(is_ok=True, code="dry_run", summary="The chat was found; nothing was sent", data=plan)
         room_key = identity.chat_id if identity else None
         # A token that is given is always checked, also when this send would not have asked: it covers one send
         if confirm_token is not None:
-            consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key)
+            consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key, shown_reaction)
         elif needs_confirmation:
             return request_confirmation(
-                row.name, text, resolved_paths, room_key, room, picked.should_always_confirm)
+                row.name, text, resolved_paths, room_key, room, picked.should_always_confirm, shown_reaction)
         delivery = {}
         with screen.open_chat(row) as chat:
             # Two chats of one title: the window proves which one it is before anything goes into it
             if picked.shared_title_proof:
                 picked.shared_title_proof.verify(chat)
+            if reaction:
+                plan["reaction"] = press_reply_reaction(chat, reaction)
             if resolved_paths:
                 try:
                     chat.send_files(resolved_paths)

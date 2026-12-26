@@ -10,6 +10,7 @@ from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
 from pro_katalk.platform.platform_selection import select_login_screen
 from pro_katalk.services import saved_logins
+from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.saved_logins import FIRST_ACCOUNT_NAME
 from pro_katalk.services.screen_lock import hold_screen_lock
 
@@ -18,6 +19,7 @@ SECONDS_BETWEEN_ATTEMPTS = 3600
 # Logins that worked, automatic or asked, within any such hour: a loop of kicks and logins must end
 MAX_SUCCESSFUL_LOGINS_PER_HOUR = 3
 ATTEMPT_FILE_NAME = "last_attempt.json"
+REMOVE_TOKEN_PURPOSE = "login_remove"
 # Present from the "another device logged in" notice until the chat list is seen again: automatic login waits
 OTHER_DEVICE_SEEN_FILE_NAME = "other_device_notice_seen"
 
@@ -40,13 +42,52 @@ def list_logins() -> CommandResult:
         is_ok=True, code="logins_listed", summary=f"{len(accounts)} login(s) saved", data={"accounts": accounts})
 
 
-def remove_login(name: str) -> CommandResult:
+def _ask_before_removing(action: str, accounts: list[dict], confirm_token: str | None) -> CommandResult | None:
+    """A removed password cannot be read back: shown first, removed only with the token of that very list"""
+    shown = [action, [(account["name"], account["address"]) for account in accounts]]
+    if confirm_token is not None:
+        if claim_token(REMOVE_TOKEN_PURPOSE, confirm_token, shown):
+            return None
+        raise ProKaTalkError(
+            "confirmation_invalid", "The confirmation is unknown, used, expired or for something else; nothing was removed",
+            ["Run it again without --confirm and show the user the new preview"])
+    token = issue_token(REMOVE_TOKEN_PURPOSE, shown)
+    return CommandResult(
+        is_ok=False, code="confirmation_required", summary="Nothing was removed: the user has to confirm",
+        data={"accounts": accounts, "confirm_token": token, "expires_in_seconds": CONFIRMATION_LIFETIME_SECONDS},
+        next_steps=["Show the user which accounts go (name and masked address); wait for their yes",
+                    f"Then run the same command with --confirm {token}"])
+
+
+def _forget_last_used(removed_names: set[str]) -> None:
+    """Automatic login then waits for a login the user asks for, rather than taking another account"""
+    record = _read_last_attempt()
+    if record.get("last_used") in removed_names:
+        del record["last_used"]
+        record["is_last_used_removed"] = True
+        _write_attempt_record(record)
+
+
+def remove_login(name: str, confirm_token: str | None = None) -> CommandResult:
+    name = saved_logins.require_name(name)
+    accounts = [account for account in saved_logins.describe_accounts(None) if account["name"] == name]
+    preview = _ask_before_removing("remove", accounts, confirm_token)
+    if preview:
+        return preview
     saved_logins.remove_login(name)
+    _forget_last_used({name})
     return CommandResult(is_ok=True, code="login_removed", summary=f'The login "{name}" was removed', data={"name": name})
 
 
-def clear_login() -> CommandResult:
+def clear_login(confirm_token: str | None = None) -> CommandResult:
+    accounts = saved_logins.describe_accounts(None)
+    # Nothing to show still clears what a broken save may have left
+    if accounts:
+        preview = _ask_before_removing("clear", accounts, confirm_token)
+        if preview:
+            return preview
     saved_logins.remove_all_logins()
+    _forget_last_used({account["name"] for account in accounts})
     return CommandResult(is_ok=True, code="login_cleared", summary="No login is saved now")
 
 
@@ -111,6 +152,7 @@ def _record_success(name: str) -> None:
     record.pop("at", None)
     record["succeeded_at"] = [*_recent_successes(record), int(time.time())]
     record["last_used"] = name
+    record.pop("is_last_used_removed", None)
     _write_attempt_record(record)
 
 
@@ -186,7 +228,12 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None) -> CommandResult:
             "Neither the login screen nor the chat list is shown; nothing was done",
             ["Wait for KakaoTalk to finish starting, or look at the window, then run again"],
         )
-    name = saved_logins.pick_name(wanted_name, _read_last_attempt().get("last_used"), is_automatic)
+    record = _read_last_attempt()
+    if is_automatic and wanted_name is None and record.get("is_last_used_removed"):
+        raise ProKaTalkError(
+            "login_account_needed", "The account used last was removed; nothing was typed",
+            ["Ask the user which account, then: pro-katalk login <name>"])
+    name = saved_logins.pick_name(wanted_name, record.get("last_used"), is_automatic)
     email, password = saved_logins.read_login(name)
     # The notice may have come up while the screen was being looked at
     if is_automatic:

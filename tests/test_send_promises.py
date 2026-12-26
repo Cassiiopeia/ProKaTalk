@@ -319,6 +319,9 @@ def test_a_second_login_never_writes_over_the_first(monkeypatch, tmp_path):
             save(name, address)
     assert stored == before
     assert save("work", "second@example.com") == "work"
+    with pytest.raises(ProKaTalkError) as same_name:
+        save("Work", "third@example.com")
+    assert same_name.value.code == "login_name_taken" and stored["kakaotalk-email:work"] == "second@example.com"
     with pytest.raises(ProKaTalkError) as asked:
         saved_logins.pick_name(None, None, is_automatic=False)
     assert asked.value.code == "login_account_needed" and "secret" not in str(asked.value.data)

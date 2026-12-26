@@ -9,6 +9,7 @@ from pro_katalk.services.login import clear_login, list_logins, remove_login, sa
 def _add_arguments(parser) -> None:
     parser.add_argument("action", choices=("set", "list", "remove", "clear"))
     parser.add_argument("name", nargs="?", help="short name of the account")
+    parser.add_argument("--confirm", metavar="TOKEN", help="remove, clear: token from the preview, after the user said yes")
 
 
 def _run(arguments) -> CommandResult:
@@ -19,13 +20,13 @@ def _run(arguments) -> CommandResult:
     if arguments.action == "remove":
         if arguments.name is None:
             raise ProKaTalkError("login_name_needed", "Say which one; nothing was changed", ["pro-katalk auth list"])
-        return remove_login(arguments.name)
+        return remove_login(arguments.name, arguments.confirm)
     # clear removes every one: a name given with it was meant for remove
     if arguments.name is not None:
         raise ProKaTalkError(
             "login_name_not_used", "clear removes every saved login; nothing was changed",
             [f"pro-katalk auth remove {arguments.name}"])
-    return clear_login()
+    return clear_login(arguments.confirm)
 
 
 COMMAND = CommandSpec(

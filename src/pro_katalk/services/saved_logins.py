@@ -60,6 +60,12 @@ def list_names() -> list[str]:
     return [name for name in names if all(_read(entry) for entry in _entries(name))]
 
 
+def find_name(wanted: str) -> str | None:
+    """The saved name meant: the Windows store tells no upper case from lower, so no name may differ by that alone"""
+    taken = (FIRST_ACCOUNT_NAME, *_read_other_names())
+    return next((name for name in taken if name.casefold() == wanted.casefold() and name in list_names()), None)
+
+
 def mask_address(address: str) -> str:
     local, at, domain = address.partition("@")
     return f"{local[:2]}***{at}{domain}" if at else f"{address[:3]}***"
@@ -93,15 +99,19 @@ def _choose_name(wanted: str | None, address: str) -> str:
         raise ProKaTalkError(
             "login_name_invalid", "A name is up to 30 letters, digits, dots, dashes or underscores; nothing was changed",
             ["pro-katalk auth set <name>"])
-    if saved_as and saved_as != wanted:
+    if saved_as and saved_as.casefold() == wanted.casefold():
+        return saved_as
+    if saved_as:
         raise ProKaTalkError(
             "login_saved_under_other_name", f'This account is saved as "{saved_as}" already; nothing was changed',
             [f"pro-katalk auth set {saved_as}"])
-    if wanted in list_names() and saved_as != wanted:
+    taken_by = find_name(wanted)
+    if taken_by:
         raise ProKaTalkError(
-            "login_name_taken", f'"{wanted}" holds another account; nothing was changed',
-            [f"Use another name, or first: pro-katalk auth remove {wanted}"])
-    return wanted
+            "login_name_taken", f'"{taken_by}" holds another account (upper and lower case count as the same name); '
+            "nothing was changed", [f"Use another name, or first: pro-katalk auth remove {taken_by}"])
+    # The first account's entries answer only to its own spelling
+    return FIRST_ACCOUNT_NAME if wanted.casefold() == FIRST_ACCOUNT_NAME else wanted
 
 
 def save_login(wanted_name: str | None = None) -> str:
@@ -116,12 +126,27 @@ def save_login(wanted_name: str | None = None) -> str:
     if not email or not password:
         raise ProKaTalkError("login_incomplete", "Both email and password are needed", ["pro-katalk auth set"])
     name = _choose_name(wanted_name, email)
-    email_entry, password_entry = _entries(name)
-    keychain().set_password(KEYCHAIN_SERVICE_NAME, email_entry, email)
-    keychain().set_password(KEYCHAIN_SERVICE_NAME, password_entry, password)
-    if name != FIRST_ACCOUNT_NAME and name not in _read_other_names():
-        _write_other_names([*_read_other_names(), name])
+    _store(name, email, password)
     return name
+
+
+def _store(name: str, email: str, password: str) -> None:
+    """The name is listed first: whatever fails afterwards, no password stays where list and clear cannot see it"""
+    is_new = name not in list_names()
+    names_before = _read_other_names()
+    if name != FIRST_ACCOUNT_NAME and name not in names_before:
+        _write_other_names([*names_before, name])
+    email_entry, password_entry = _entries(name)
+    try:
+        keychain().set_password(KEYCHAIN_SERVICE_NAME, email_entry, email)
+        keychain().set_password(KEYCHAIN_SERVICE_NAME, password_entry, password)
+    except Exception:
+        if is_new:
+            _delete(email_entry)
+            _delete(password_entry)
+            if name != FIRST_ACCOUNT_NAME:
+                _write_other_names(names_before)
+        raise
 
 
 def _delete(entry: str) -> None:
@@ -129,9 +154,15 @@ def _delete(entry: str) -> None:
         keychain().delete_password(KEYCHAIN_SERVICE_NAME, entry)
 
 
+def require_name(wanted: str) -> str:
+    name = find_name(wanted)
+    if name is None:
+        raise _unknown_name_error(wanted)
+    return name
+
+
 def remove_login(name: str) -> None:
-    if name not in list_names():
-        raise _unknown_name_error(name)
+    name = require_name(name)
     for entry in _entries(name):
         _delete(entry)
     if name != FIRST_ACCOUNT_NAME:
@@ -158,9 +189,7 @@ def pick_name(wanted: str | None, last_used: str | None, is_automatic: bool) -> 
         raise ProKaTalkError(
             "login_not_saved", "No login is saved", ["Ask the user to run in a terminal: pro-katalk auth set"])
     if wanted is not None:
-        if wanted not in names:
-            raise _unknown_name_error(wanted)
-        return wanted
+        return require_name(wanted)
     if is_automatic and last_used is not None:
         if last_used not in names:
             raise ProKaTalkError(

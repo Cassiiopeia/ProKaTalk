@@ -25,6 +25,7 @@ from pro_katalk.services import (
     assistant_judging,
     assistant_notice,
     assistant_privacy,
+    assistant_report,
     assistant_room,
     assistant_waiting,
     chat_selection,
@@ -377,7 +378,7 @@ def assistant(send, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(assistant_judging, "describe_room_style", lambda *arguments: {"assistant_name": "Mori"})
     monkeypatch.setattr(assistant_judging, "read_room_facts", lambda *arguments: None)
     monkeypatch.setattr(assistant_judging, "ChatDirectory", lambda database: None)
-    monkeypatch.setattr(assistant_waiting, "ChatDirectory", lambda database: SimpleNamespace(room_name=lambda chat_id: "work"))
+    monkeypatch.setattr(assistant_report, "ChatDirectory", lambda database: SimpleNamespace(room_name=lambda chat_id: "work"))
     monkeypatch.setattr(assistant_privacy, "load_room_directory", lambda: rooms)
     monkeypatch.setattr(assistant_notice, "send_message", lambda *arguments, **options: SimpleNamespace(code="sent"))
     monkeypatch.setattr(assistant_waiting, "react_to_message",
@@ -488,7 +489,10 @@ def test_a_name_somebody_else_takes_later_silences_neither_call_nor_stop(assista
 def test_an_answer_to_somebody_else_asks_for_a_long_number_in_any_shape(assistant):
     shapes = (
         ("1,099,998,888원",), ("110,555,901,234원",), ("010번 9999번 8888번",), ("900101번 1234567번",), ("11055590원", "1234번"),
+        ("010 이 삼사오 육칠팔구",),
         ("110.555.901.234",), ("010-2026-12-26",), ("110555원", "901234원"),
+        # digits of a map link are a number too: kept strict
+        ("https://map.example.com/p/1234567890",),
     )
     for texts in shapes:
         assistant.database.execute("DELETE FROM NTChatMessage")
@@ -496,3 +500,35 @@ def test_an_answer_to_somebody_else_asks_for_a_long_number_in_any_shape(assistan
         codes = [assistant.answer(call, text)["code"] for text in texts]
         assert "confirmation_required" in codes, (texts, codes)
 
+
+def test_only_a_number_this_answer_adds_asks(assistant, capsys):
+    call = assistant.say("Mori, number", OTHER)
+    asked = assistant.answer(call, "11055590123")
+    assert assistant.answer(call, "11055590123", "--confirm", asked["data"]["confirm_token"])["code"] == "sent"
+    # the number already left with the user's yes; "이" before a word means "this", not 2
+    assert assistant.answer(assistant.say("Mori, when", OTHER), "see you there on floor 3")["code"] == "sent"
+    assistant.database.execute("DELETE FROM NTChatMessage")
+    assert assistant.answer(assistant.say("Mori, which"), "123456789 이 방 맞아요")["code"] == "sent"
+    for text in ("010 이 번호 말고", "3 이 정도면 돼요", "5명 이 자리에 앉아요", "2 이 사이에 와요"):
+        assistant.database.execute("DELETE FROM NTChatMessage")
+        assert assistant.answer(assistant.say("Mori, which"), text)["code"] == "sent", text
+
+
+def test_turning_on_again_keeps_what_was_sent_and_widening_does_not_reach_back(assistant, capsys):
+    assert assistant.answer(assistant.say("Mori, hi"), "hello")["code"] == "sent"
+    grants = assistant.home / "work" / "assistant" / "rooms.json"
+    sent_log_ids = json.loads(grants.read_text())["10"]["sent_log_ids"]
+    assistant.turn_on()
+    assert json.loads(grants.read_text())["10"]["sent_log_ids"] == sent_log_ids
+    assistant.run("assistant", "off")
+    assert run_with_yes(capsys, "assistant", "on", "work", "--until", "24:00")["code"] == "assistant_on"
+    assistant.say("Mori, let me in", OTHER)
+    time.sleep(1.1)
+    assistant.turn_on()
+    assert assistant.wait()["code"] == "assistant_still_waiting"
+
+
+def test_no_reaction_is_put_on_a_call_in_the_chat_with_yourself(assistant, monkeypatch):
+    monkeypatch.setattr(assistant_waiting, "find_self_chat_id", lambda database: 10)
+    assistant.say("Mori, note this")
+    assert assistant.wait()["data"]["reaction"] == {"skipped": "chat_with_yourself"}

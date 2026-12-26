@@ -111,6 +111,8 @@ def turn_on(
     if before is not None:
         # A wait cut off before it printed has not handed its call over: turning on again must not drop it
         grant.seen_log_id, grant.heard_since = before.seen_log_id, before.listens_from(True)
+        # What the assistant sent stays known: never a call, and still joined with the next answer
+        grant.sent_log_ids = before.sent_log_ids
         if not grant.is_wider_than(before):
             grant.others_heard_since = before.listens_from(False)
     save_grant(grant)

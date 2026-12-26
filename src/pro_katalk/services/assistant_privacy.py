@@ -4,6 +4,7 @@ Common written forms only: words, spelled-out digits or retold content pass."""
 import re
 import time
 import unicodedata
+from collections import Counter
 
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import ROOM_KIND_DIRECT
@@ -42,6 +43,8 @@ SPOKEN_DIGITS = "공영일이삼사오육칠팔구"
 SPOKEN_VALUES = "00123456789"
 # This many spelled digits in a row read as a number, not as words
 SPOKEN_NUMBER_PATTERN = rf"(?:[0-9{SPOKEN_DIGITS}][\s\-.,~·]{{0,3}}){{9,}}"
+# "이" on its own after a number and before a word that is not itself a lone digit
+WORD_THIS_PATTERN = r"(?<=\d )이(?= (?![공영일이삼사오육칠팔구]+(?![가-힣]))[가-힣])"
 # Versions, addresses of machines and written-out day and time are numbers, not somebody's number
 VERSION_PATTERN = r"(?<![\d.])v?\d{1,3}(?:\.\d{1,3}){2,4}(?![\d.])"
 COMPACT_DATE_PATTERN = r"(?<!\d)20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:\d{4}(?:\d{2})?)?(?!\d)"
@@ -72,14 +75,18 @@ def _drop_amount(found: re.Match) -> str:
     return " number " if is_amount else found.group(0)
 
 
-def _fold_digits(text: str) -> str:
-    """"0 1 0 - 1234" and spelled out digits as one run of digits"""
-    spelled = re.sub(
+def _spell_out(text: str) -> str:
+    """Spelled out digits as digits. A lone "이" between a number and a word means "this" and stays a word"""
+    return re.sub(
         SPOKEN_NUMBER_PATTERN,
         lambda found: "".join(
             SPOKEN_VALUES[SPOKEN_DIGITS.index(c)] if c in SPOKEN_DIGITS else c for c in found.group(0)),
-        text)
-    return re.sub(DIGIT_GAPS, "", _drop_other_numbers(spelled))
+        re.sub(WORD_THIS_PATTERN, "this", text))
+
+
+def _fold_digits(text: str) -> str:
+    """"0 1 0 - 1234" and spelled out digits as one run of digits"""
+    return re.sub(DIGIT_GAPS, "", _drop_other_numbers(_spell_out(text)))
 
 
 # An answer to somebody else is strict: digits this close are read as one number, whatever their shape
@@ -92,15 +99,6 @@ WHOLE_DATE_PATTERN = (NOT_AFTER_DIGITS + r"20\d\d ?[-./년] ?(?:1[0-2]|0?[1-9]) 
 TIME_OF_DAY_PATTERN = NOT_AFTER_DIGITS + r"(?:2[0-3]|[01]?\d)(?::[0-5]\d|시(?: ?[0-5]?\d분)?)(?![\-./:]?\d)"
 
 
-def _spell_out(text: str) -> str:
-    """Spelled out digits as digits"""
-    return re.sub(
-        SPOKEN_NUMBER_PATTERN,
-        lambda found: "".join(
-            SPOKEN_VALUES[SPOKEN_DIGITS.index(c)] if c in SPOKEN_DIGITS else c for c in found.group(0)),
-        text)
-
-
 def _list_near_numbers(text: str) -> list[str]:
     """Runs of digits with little between them, joined"""
     numbers, end = [], None
@@ -111,6 +109,14 @@ def _list_near_numbers(text: str) -> list[str]:
             numbers.append(run.group(0))
         end = run.end()
     return numbers
+
+
+def _list_answer_numbers(pieces: list[str]) -> list[str]:
+    """Near numbers over these answers as one text, whole dates and times of day left out"""
+    joined = " ".join(_spell_out(_plain(piece)).strip() for piece in pieces)
+    for pattern in (WHOLE_DATE_PATTERN, TIME_OF_DAY_PATTERN):
+        joined = re.sub(pattern, " ", joined)
+    return _list_near_numbers(joined)
 
 
 def has_number_for_others(
@@ -129,16 +135,15 @@ def has_number_for_others(
         pieces = [row[0] or "" for row in rows] + pieces
     for line in style_lines:
         pieces = [piece.replace(line, "") for piece in pieces]
-    joined = " ".join(_spell_out(_plain(piece)).strip() for piece in pieces)
-    for pattern in (WHOLE_DATE_PATTERN, TIME_OF_DAY_PATTERN):
-        joined = re.sub(pattern, " ", joined)
+    # A number wholly inside the answers already sent has left: only one this answer is part of counts
+    new_numbers = Counter(_list_answer_numbers(pieces)) - Counter(_list_answer_numbers(pieces[:-1]))
     written = [
         "".join(re.findall(r"\d", _spell_out(message)))
         for message in _read_user_messages(database, chat_id, sent_log_ids)
     ]
     return any(
         len(number) >= SHORTEST_GUARDED_NUMBER and not any(number in digits for digits in written)
-        for number in _list_near_numbers(joined)
+        for number in new_numbers
     )
 
 

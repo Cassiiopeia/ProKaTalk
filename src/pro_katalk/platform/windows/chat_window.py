@@ -17,7 +17,10 @@ POLL_SECONDS = 0.1
 
 
 def _nothing_sent(code: str, summary: str) -> ProKaTalkError:
-    return ProKaTalkError(code, f"{summary}; nothing was sent", ["Keep hands off the PC and run the command again"])
+    return ProKaTalkError(
+        code, f"{summary}; nothing was sent", ["Keep hands off the PC and run the command again"],
+        {"is_nothing_pressed": True},
+    )
 
 
 def _is_true_within(condition, timeout_seconds: float) -> bool:

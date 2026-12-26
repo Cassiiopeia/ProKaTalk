@@ -64,7 +64,8 @@ HISTORY_SETTLE_SECONDS = 0.7
 
 def _nothing_sent(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
     return ProKaTalkError(
-        code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"], data
+        code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"],
+        {**(data or {}), "is_nothing_pressed": True},
     )
 
 

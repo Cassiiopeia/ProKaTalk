@@ -15,6 +15,9 @@ VIDEO_EXTENSIONS = (".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm")
 SENT_FILE_TYPES = (2, 3, 5, 18, 27)
 SEVERAL_PHOTOS_TYPE = 27
 FILE_CHECK_WAIT_SECONDS = 15.0
+# A long video is compressed before its row appears: bigger batches get longer, up to the limit
+FILE_CHECK_BYTES_PER_SECOND = 2 * 1024 * 1024
+FILE_CHECK_WAIT_LIMIT_SECONDS = 120.0
 FILE_CHECK_POLL_SECONDS = 0.5
 # Pending rows included: an upload that is still running has no final log id yet
 NEW_FILE_ROWS_SQL = (
@@ -27,6 +30,7 @@ STATE_SENT = "sent"
 STATE_UPLOADING = "uploading"
 STATE_MISSING = "missing"
 STATE_UNVERIFIED = "unverified"  # no database: Windows, or no permission to read it
+STATE_UNCONFIRMED = "unconfirmed"  # handed over without a failure, but not in the chat yet
 
 
 def group_by_kind(file_paths: list[str]) -> list[list[str]]:
@@ -82,10 +86,19 @@ def prepare_sent_file_check(chat_id: int) -> SentFileCheck | None:
         return None
 
 
+def _wait_seconds(batch: list[str]) -> float:
+    size = sum(Path(path).stat().st_size for path in batch if Path(path).is_file())
+    return min(FILE_CHECK_WAIT_SECONDS + size / FILE_CHECK_BYTES_PER_SECOND, FILE_CHECK_WAIT_LIMIT_SECONDS)
+
+
 def _stopped_partway(
-    error: Exception, is_app_closed: bool, sent: list[str], batch: list[str], not_sent: list[str], batch_state: str
+    error: Exception, is_app_closed: bool, sent: list[str], batch: list[str], later: list[str], batch_state: str
 ) -> ProKaTalkError:
-    """What went, what may have and what did not; the retry is the user's decision"""
+    """What went, what may have and what did not. "Did not" only where nothing was pressed: a wrong "did not" gets
+    the same file sent twice"""
+    is_nothing_pressed = (
+        not is_app_closed and isinstance(error, ProKaTalkError) and error.data.get("is_nothing_pressed", False)
+        and batch_state in (STATE_MISSING, STATE_UNVERIFIED))
     if is_app_closed:
         error = ProKaTalkError(
             "app_closed_while_sending", "KakaoTalk closed while the files were being sent",
@@ -94,32 +107,39 @@ def _stopped_partway(
         error = ProKaTalkError(
             "send_not_confirmed", "Sending the files stopped unexpectedly", ["Check the chat"],
             data={"reason": type(error).__name__})
-    is_batch_possible = batch_state in (STATE_SENT, STATE_UPLOADING)
+    is_batch_sent = batch_state == STATE_SENT
+    error.data.pop("is_nothing_pressed", None)
     error.data.update(
-        sent_files=sent, uncertain_files=batch if is_batch_possible else [],
-        not_sent_files=not_sent if is_batch_possible else [*batch, *not_sent])
+        sent_files=[*sent, *batch] if is_batch_sent else sent,
+        uncertain_files=[] if is_batch_sent or is_nothing_pressed else batch,
+        not_sent_files=[*batch, *later] if is_nothing_pressed else later)
     error.next_steps.append("Never send again by yourself: tell the user which files went, may have and did not")
     return error
 
 
-def send_files_by_kind(chat, file_paths: list[str], chat_id: int | None) -> str:
-    """The weakest state of the batches: sent, uploading or unverified. Anything missing raises"""
+def send_files_by_kind(chat, file_paths: list[str], chat_id: int | None) -> tuple[str, list[str]]:
+    """(weakest state of the batches, files handed over but not in the chat yet). A closed app or a failure raises;
+    a batch that only has not appeared yet does not stop the next one"""
     batches = group_by_kind(file_paths)
-    states, sent = [], []
+    states, sent, unconfirmed = [], [], []
     for number, batch in enumerate(batches):
         check = prepare_sent_file_check(chat_id) if chat_id is not None else None
-        not_sent = [path for later in batches[number + 1:] for path in later]
+        later = [path for later_batch in batches[number + 1:] for path in later_batch]
         try:
             chat.send_files(batch)
-            state = check.find(len(batch), FILE_CHECK_WAIT_SECONDS) if check else STATE_UNVERIFIED
-            if not chat.is_app_running() or state == STATE_MISSING:
-                raise ProKaTalkError(
-                    "send_not_confirmed", "The files are not in the chat", ["Check the chat before sending again"])
+            state = check.find(len(batch), _wait_seconds(batch)) if check else STATE_UNVERIFIED
+            if not chat.is_app_running():
+                raise ProKaTalkError("app_closed_while_sending", "KakaoTalk closed while the files were being sent")
         except Exception as error:
             is_app_closed = not chat.is_app_running()
-            # What the database holds decides, also after a failure
-            state = check.find(len(batch), 0) if check else STATE_MISSING
-            raise _stopped_partway(error, is_app_closed, sent, batch, not_sent, state) from error
+            # What the database holds decides, also after a failure; without it nothing is known
+            state = check.find(len(batch), 0) if check else STATE_UNVERIFIED
+            raise _stopped_partway(error, is_app_closed, sent, batch, later, state) from error
+        if state == STATE_MISSING:
+            state = STATE_UNCONFIRMED
+            unconfirmed += batch
+        else:
+            sent += batch
         states.append(state)
-        sent += batch
-    return next((state for state in (STATE_UPLOADING, STATE_UNVERIFIED) if state in states), STATE_SENT)
+    weakest = next((s for s in (STATE_UNCONFIRMED, STATE_UPLOADING, STATE_UNVERIFIED) if s in states), STATE_SENT)
+    return weakest, unconfirmed

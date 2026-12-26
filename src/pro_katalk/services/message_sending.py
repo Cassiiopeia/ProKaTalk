@@ -42,7 +42,10 @@ def _send_files_then_text(chat, file_paths: list[str], text: str | None, identit
     delivery = {}
     if file_paths:
         try:
-            delivery["files_state"] = send_files_by_kind(chat, file_paths, identity.chat_id if identity else None)
+            delivery["files_state"], unconfirmed = send_files_by_kind(
+                chat, file_paths, identity.chat_id if identity else None)
+            if unconfirmed:
+                delivery["uncertain_files"] = unconfirmed
         except ProKaTalkError as error:
             if text:
                 error.data["text_state"] = "not_sent"
@@ -205,6 +208,12 @@ def send_message(
             is_ok=False, code="quote_not_confirmed",
             summary="The text left, but the database does not show it as a quoted reply", data={**plan, **delivery},
             next_steps=["Do not send it again: ask the user to look at the chat"],
+        )
+    if delivery.get("uncertain_files"):
+        return CommandResult(
+            is_ok=False, code="files_not_confirmed",
+            summary="Handed to KakaoTalk, but data.uncertain_files are not in the chat yet", data={**plan, **delivery},
+            next_steps=["Do not send them again: ask the user to look at the chat (a long video can take a while)"],
         )
     if delivery.get("is_text_changed"):
         summary = "Sent, but the chat holds it with a different text"

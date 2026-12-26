@@ -24,6 +24,7 @@ from pro_katalk.platform.macos.accessibility import (
     read_attribute,
     wait_until,
 )
+from pro_katalk.platform.macos.row_matching import do_rows_match, has_shifted_reading
 from pro_katalk.platform.macos.share_picker import (
     MENU_WAIT_SECONDS,
     PICKER_WAIT_SECONDS,
@@ -103,11 +104,6 @@ def _is_same_message(row: tuple, line: SharedLine) -> bool:
     )
 
 
-def _do_rows_match(rows: list[tuple], lines: list[SharedLine]) -> bool:
-    """Bottom up, as far as both reach"""
-    return all(_is_same_message(row, line) for row, line in zip(reversed(rows), reversed(lines), strict=False))
-
-
 def find_shared_element(history_area, lines: list[SharedLine], target_index: int):
     """The element of lines[target_index], only when every row from there to the newest matches in order and the
     screen cannot also be read as missing the newest messages"""
@@ -116,17 +112,10 @@ def find_shared_element(history_area, lines: list[SharedLine], target_index: int
     if len(rows) <= newer_count:
         return None
     checked_count = min(newer_count + 1 + min(CONTEXT_ROWS, target_index), len(rows))
-    if not _do_rows_match(rows, lines[len(lines) - checked_count:]):
+    if not do_rows_match(rows, lines[len(lines) - checked_count:], _is_same_message):
         return None
-    for offset in range(1, LAG_LIMIT + 1):
-        # The screen behind the database, then the screen ahead of it: among equal rows either one shifts the target
-        older = lines[: max(len(lines) - offset, 0)]
-        if len(older) >= checked_count and _do_rows_match(rows, older[-checked_count:]):
-            return None
-        earlier_rows = rows[: max(len(rows) - offset, 0)]
-        if len(earlier_rows) >= checked_count and _do_rows_match(
-                earlier_rows[-checked_count:], lines[len(lines) - checked_count:]):
-            return None
+    if has_shifted_reading(rows, lines, checked_count, _is_same_message, LAG_LIMIT):
+        return None
     return rows[-1 - newer_count][5]
 
 

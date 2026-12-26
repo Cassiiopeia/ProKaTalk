@@ -181,8 +181,11 @@ def send_message(
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
     summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
     if quote and not plan["quote"]["is_quote_confirmed"]:
-        summary = "Handed to KakaoTalk, but not confirmed as a quoted reply"
-        hints.append("Do not send it again: ask the user to look at the chat")
+        return CommandResult(
+            is_ok=False, code="quote_not_confirmed",
+            summary="The text left, but the database does not show it as a quoted reply", data={**plan, **delivery},
+            next_steps=["Do not send it again: ask the user to look at the chat"],
+        )
     if delivery.get("is_text_changed"):
         summary = "Sent, but the chat holds it with a different text"
         hints.append("Never send this text again: tell the user and let them look at the chat")

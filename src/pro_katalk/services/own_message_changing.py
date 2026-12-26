@@ -50,6 +50,18 @@ def _wait_until_stored(is_stored) -> bool:
     return True
 
 
+def _raise_if_refused(left: dict, is_old_text_stored: bool) -> None:
+    """Refused only with KakaoTalk's own words on screen and the old text still stored"""
+    if not left["kakaotalk_says"] or not is_old_text_stored:
+        return
+    next_steps = ["Tell the user what KakaoTalk says"]
+    if left["is_dialog_left_open"]:
+        next_steps.append("A dialog is still open in KakaoTalk: ask the user to look at it and close it")
+    if left["is_draft_left"]:
+        next_steps.append("The new text is still in the message box: tell the user not to send it by accident")
+    raise ProKaTalkError("edit_refused", "KakaoTalk did not take the edit", next_steps, data=left)
+
+
 def _change(
     action: str, chat_selector: str, log_id: int, new_text: str | None, confirm_token: str | None, is_dry_run: bool
 ) -> CommandResult:
@@ -105,6 +117,10 @@ def _change(
                     lambda: _row(database, target.chat_id, log_id)[2] == DELETED_HERE_STATUS)
             else:
                 is_stored = _wait_until_stored(lambda: _row(database, target.chat_id, log_id)[0] == new_text)
+                if not is_stored:
+                    left = chat.finish_refused_edit(new_text)
+                    _raise_if_refused(left, _row(database, target.chat_id, log_id)[0] == text)
+                    plan.update(left)
     if not is_stored:
         return CommandResult(
             is_ok=False, code=f"{action}_not_confirmed", summary="It was pressed but the database does not show it",

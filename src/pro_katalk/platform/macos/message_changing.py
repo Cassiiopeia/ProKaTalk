@@ -19,6 +19,9 @@ from pro_katalk.platform.macos.accessibility import (
 )
 from pro_katalk.platform.macos.message_reaction import MENU_WAIT_SECONDS, find_message_cell
 
+# How long a closed bar or selection gets to disappear
+CLOSE_WAIT_SECONDS = 2.0
+
 
 def _stopped(code: str, summary: str) -> ProKaTalkError:
     return ProKaTalkError(code, f"{summary}; nothing was changed", ["Keep hands off the Mac and run the command again"])
@@ -48,14 +51,9 @@ def _press_only_button(element, name: str) -> None:
 
 
 def _dismiss_known_dialog(sheet) -> bool:
-    """Only a button known to back out: 닫기 or 취소, or a lone 확인. An unknown dialog is left for the user"""
+    """Only a lone 확인 or OK. Any other window is left for the user: nobody knows what its buttons do"""
     buttons = children_of(sheet, "AXButton")
-    for name in screen_elements.DIALOG_BACK_OUT_TITLES:
-        found = _buttons(sheet, name)
-        if len(found) == 1:
-            press(found[0])
-            return True
-    if len(buttons) == 1 and _buttons(sheet, screen_elements.SELECTION_CONFIRM_TITLE):
+    if len(buttons) == 1 and any(_buttons(sheet, name) for name in screen_elements.DIALOG_ACKNOWLEDGE_TITLES):
         press(buttons[0])
         return True
     return False
@@ -88,29 +86,46 @@ def _choose_menu_item(cell, title: str) -> None:
     press(items[0])
 
 
-def _close_bar(window) -> None:
-    """The reply or edit bar above the input; the input is then as it was before"""
+def _close_bar(window, input_field, own_text: str | None = None) -> bool:
+    """Close the reply or edit bar. False when text is left in the box: own_text, which this command put there, is
+    cleared; anything else is not ours to erase"""
     for button in _buttons(window, screen_elements.CLOSE_BAR_BUTTON_TITLE):
         press(button)
+    if wait_until(lambda: not read_attribute(input_field, "AXValue") or None, CLOSE_WAIT_SECONDS) is not None:
+        return True
+    if own_text is not None and read_attribute(input_field, "AXValue") == own_text:
+        write_attribute(input_field, "AXValue", "")
+    return not read_attribute(input_field, "AXValue")
+
+
+def _say_what_is_left(error: BaseException, is_draft_left: bool = False, is_selection_left: bool = False) -> None:
+    if not isinstance(error, ProKaTalkError):
+        return
+    if is_draft_left:
+        error.data["is_draft_left"] = True
+        error.next_steps.append("Text is left in the message box of that chat: tell the user not to send it by accident")
+    if is_selection_left:
+        error.data["is_selection_left_open"] = True
+        error.next_steps.append("KakaoTalk is still selecting messages: ask the user to press 취소")
+
+
+def _is_reply_bar_of(window, wanted: str) -> bool:
+    quoted = [str(read_attribute(area, "AXValue") or "").rstrip() for area in children_of(window, "AXTextArea")]
+    has_label = any(text.endswith(screen_elements.REPLY_BAR_SUFFIX) for text in _texts(window))
+    return has_label and quoted == [wanted]
 
 
 @contextmanager
-def quoting(window, history_area, history: list[MessageLine], target_index: int):
-    """The reply bar of exactly that message is up while the block runs"""
+def quoting(window, history_area, input_field, history: list[MessageLine], target_index: int):
+    """The reply bar of exactly that message is up while the block runs. Yields the check for right before Enter"""
     _choose_menu_item(_find_cell(history_area, history, target_index), screen_elements.REPLY_MENU_TITLE)
     wanted = history[target_index].text.rstrip()
-
-    def is_bar_of_target() -> bool:
-        quoted = [str(read_attribute(area, "AXValue") or "").rstrip() for area in children_of(window, "AXTextArea")]
-        has_label = any(text.endswith(screen_elements.REPLY_BAR_SUFFIX) for text in _texts(window))
-        return has_label and quoted == [wanted]
-
     try:
-        if wait_until(lambda: is_bar_of_target() or None, MENU_WAIT_SECONDS) is None:
+        if wait_until(lambda: _is_reply_bar_of(window, wanted) or None, MENU_WAIT_SECONDS) is None:
             raise _stopped("reply_bar_not_shown", "The reply bar does not show that message")
-        yield
-    except BaseException:
-        _close_bar(window)
+        yield lambda: _is_reply_bar_of(window, wanted)
+    except BaseException as error:
+        _say_what_is_left(error, is_draft_left=not _close_bar(window, input_field))
         raise
 
 
@@ -118,14 +133,11 @@ def edit_message(
     window, history_area, input_field, history: list[MessageLine], target_index: int, new_text: str,
     should_still_press,
 ) -> None:
+    """Returns once 수정 was pressed: only the database says whether it was taken (finish_refused_edit if not)"""
     cell = _find_cell(history_area, history, target_index)
     _choose_menu_item(cell, screen_elements.EDIT_MENU_TITLE)
-
-    def is_editing() -> bool:
-        return screen_elements.EDIT_BAR_LABEL in _texts(window)
-
     try:
-        if wait_until(lambda: is_editing() or None, MENU_WAIT_SECONDS) is None:
+        if wait_until(lambda: _is_editing(window) or None, MENU_WAIT_SECONDS) is None:
             raise _stopped("edit_mode_not_shown", "KakaoTalk did not start editing this message")
         # The box holds the message being edited: anything else means another message was opened
         if str(read_attribute(input_field, "AXValue") or "").rstrip() != history[target_index].text.rstrip():
@@ -135,28 +147,24 @@ def edit_message(
         if not should_still_press():
             raise _stopped("edit_target_moved", "The message changed while editing")
         _press_only_button(window, screen_elements.EDIT_BUTTON_TITLE)
-        is_taken = wait_until(lambda: not is_editing() or None, MENU_WAIT_SECONDS) is not None
-    except BaseException:
-        _close_bar(window)
+    except BaseException as error:
+        _say_what_is_left(error, is_draft_left=not _close_bar(window, input_field, new_text))
         raise
-    if not is_taken:
-        _report_refused_edit(window)
 
 
-def _report_refused_edit(window) -> None:
-    """KakaoTalk kept the edit open: pass on its own words (such as a time limit) and back out only if that is safe"""
+def _is_editing(window) -> bool:
+    return screen_elements.EDIT_BAR_LABEL in _texts(window)
+
+
+def finish_refused_edit(window, input_field, new_text: str) -> dict:
+    """The database never showed the new text: KakaoTalk's own words, if any, and what is left on screen"""
     sheet = find_child(window, "AXSheet")
     shown = " ".join(_texts(sheet)) if sheet is not None else ""
-    is_backed_out = sheet is None or _dismiss_known_dialog(sheet)
-    if is_backed_out:
-        _close_bar(window)
-    next_steps = ["Tell the user what KakaoTalk says"]
-    if not is_backed_out:
-        next_steps.append("A dialog is still open in KakaoTalk: ask the user to look at it and close it")
-    raise ProKaTalkError(
-        "edit_refused", "KakaoTalk did not take the edit", next_steps,
-        data={"kakaotalk_says": shown, "is_dialog_left_open": not is_backed_out},
-    )
+    is_dialog_left = sheet is not None and not _dismiss_known_dialog(sheet)
+    is_draft_left = False
+    if not is_dialog_left and _is_editing(window):
+        is_draft_left = not _close_bar(window, input_field, new_text)
+    return {"kakaotalk_says": shown, "is_dialog_left_open": is_dialog_left, "is_draft_left": is_draft_left}
 
 
 def delete_message_here(
@@ -170,26 +178,34 @@ def delete_message_here(
         cells = [cell for row in children_of(table, "AXRow") for cell in children_of(row, "AXCell")]
         return [c for c in cells if any(read_attribute(b, "AXValue") for b in children_of(c, "AXCheckBox"))]
 
+    def require_only_this_checked(cell) -> None:
+        """Right before each press: a second checked row, or another message in this place, would be deleted"""
+        if checked_cells() != [cell] or find_message_cell(history_area, history, target_index) != cell:
+            raise _stopped("delete_selection_unexpected", "Something else than this message is selected")
+
     try:
         cell = _find_cell(history_area, history, target_index)
         boxes = wait_until(lambda: children_of(cell, "AXCheckBox") or None, MENU_WAIT_SECONDS)
         if not boxes or len(boxes) != 1 or checked_cells():
             raise _stopped("delete_selection_unexpected", "The message selection looks different than expected")
         press(boxes[0])
-        # One message and only that one: a second checked row would be deleted with it
-        if wait_until(lambda: checked_cells() == [cell] or None, MENU_WAIT_SECONDS) is None:
-            raise _stopped("delete_selection_unexpected", "Something else than this message is selected")
+        wait_until(lambda: checked_cells() == [cell] or None, MENU_WAIT_SECONDS)
+        require_only_this_checked(cell)
         _press_only_button(window, screen_elements.SELECTION_CONFIRM_TITLE)
         sheet = wait_until(lambda: find_child(window, "AXSheet"), MENU_WAIT_SECONDS)
         if sheet is None or screen_elements.DELETE_SHEET_TITLE not in _texts(sheet):
             raise _stopped("delete_dialog_unexpected", "The delete dialog looks different than expected")
         if not should_still_press():
             raise _stopped("delete_target_moved", "The message changed while choosing")
+        require_only_this_checked(cell)
         _press_only_button(sheet, screen_elements.DELETE_BUTTON_TITLE)
-    except BaseException:
+    except BaseException as error:
         sheet = find_child(window, "AXSheet")
         for button in _buttons(sheet, screen_elements.SELECTION_CANCEL_TITLE) if sheet is not None else []:
             press(button)
         for button in _buttons(window, screen_elements.SELECTION_CANCEL_TITLE):
             press(button)
+        is_closed = wait_until(
+            lambda: not _buttons(window, screen_elements.SELECTION_CANCEL_TITLE) or None, CLOSE_WAIT_SECONDS)
+        _say_what_is_left(error, is_selection_left=is_closed is None)
         raise

@@ -27,6 +27,7 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
+from pro_katalk.platform.macos.row_matching import do_rows_match, has_shifted_reading
 
 MENU_WAIT_SECONDS = 5.0
 PICKER_WAIT_SECONDS = 5.0
@@ -117,11 +118,6 @@ def read_shown_messages(history_area) -> list[ShownMessage]:
     return shown
 
 
-def _do_rows_match(rows: list[tuple], lines: list[MessageLine]) -> bool:
-    """Bottom up, as far as both reach"""
-    return all(_is_same_message(row, line) for row, line in zip(reversed(rows), reversed(lines), strict=False))
-
-
 def find_message_cell(history_area, history: list[MessageLine], target_index: int, minimum_rows: int = 0):
     """The cell of history[target_index], only when every row from there to the newest matches in order
     and the screen cannot also be read as missing the newest messages"""
@@ -131,12 +127,10 @@ def find_message_cell(history_area, history: list[MessageLine], target_index: in
     if len(rows) <= newer_count or (minimum_rows and min(len(rows), len(history)) < checked_count):
         return None
     compared_count = min(checked_count, len(rows))
-    if not _do_rows_match(rows, history[len(history) - checked_count :]):
+    if not do_rows_match(rows, history[len(history) - checked_count :], _is_same_message):
         return None
-    for lag in range(1, LAG_LIMIT + 1):
-        older = history[: max(len(history) - lag, 0)]
-        if len(older) >= compared_count and _do_rows_match(rows, older[-checked_count:]):
-            return None
+    if has_shifted_reading(rows, history, compared_count, _is_same_message, LAG_LIMIT):
+        return None
     return rows[-1 - newer_count][0]
 
 

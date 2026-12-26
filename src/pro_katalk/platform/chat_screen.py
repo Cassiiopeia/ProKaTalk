@@ -126,6 +126,10 @@ class OpenedChat(Protocol):
         """macOS only"""
         ...
 
+    def finish_refused_edit(self, new_text: str) -> dict:
+        """After an edit the database never showed: kakaotalk_says, is_dialog_left_open, is_draft_left"""
+        ...
+
     def delete_message_here(
         self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
     ) -> None:

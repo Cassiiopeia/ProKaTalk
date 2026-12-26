@@ -4,7 +4,7 @@ import json
 import time
 from dataclasses import dataclass
 
-from pro_katalk.core.chat_models import PENDING_LOG_ID, TEXT_MESSAGE_TYPES
+from pro_katalk.core.chat_models import NOT_DELETED_HERE_CONDITION, PENDING_LOG_ID, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import (
@@ -55,7 +55,7 @@ def load_source_messages(database: ChatDatabase, chat_selector: str, since: str 
     condition, parameters = _chat_conditions(chat_selector, since, until, database)
     sql = (
         MESSAGE_SQL.replace("AS sender_name", "AS sender_name, m.attachment", 1)
-        + f" WHERE {condition} AND m.logId < ? ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?"
+        + f" WHERE {condition} AND {NOT_DELETED_HERE_CONDITION} AND m.logId < ? ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?"
     )
     rows = database.connection.execute(sql, (*parameters, PENDING_LOG_ID, limit)).fetchall()[::-1]
     return [_to_source_message(row, database.own_user_id) for row in rows]

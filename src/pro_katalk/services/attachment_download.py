@@ -18,7 +18,13 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.attachment_listing import ATTACHMENT_TYPE_CODES, _parse_attachment, link_expiry_milliseconds
+from pro_katalk.services.attachment_listing import (
+    ATTACHMENT_TYPE_CODES,
+    VIDEO_TYPE_CODE,
+    _parse_attachment,
+    link_expiry_milliseconds,
+    pick_single_link,
+)
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_reading import _chat_conditions, _open_chat_database
 
@@ -104,8 +110,7 @@ def _pick_item(type_code: int, attachment: dict, item_number: int) -> tuple[str,
         return links[index], size, _photo_name(mimes[index] if index < len(mimes) else "", index + 1)
     if item_number != 1:
         raise ProKaTalkError("attachment_item_missing", "This message has one item", ["Use --item 1"])
-    size = attachment.get("s") if isinstance(attachment.get("s"), int) else None
-    link = attachment.get("url") or ""
+    link, size = pick_single_link(type_code, attachment)
     file_name = attachment.get("name") if type_code == 18 else None
     return link, size, _safe_file_name(file_name or "", _default_file_name(type_code, attachment.get("mt", ""), link))
 
@@ -146,6 +151,13 @@ def download_attachment(
     database = database or _open_chat_database()
     type_code, attachment = _find_attachment(chat_selector, log_id, database)
     link, expected_bytes, file_name = _pick_item(type_code, attachment, item_number)
+    maximum_bytes = load_send_preferences().maximum_file_megabytes * BYTES_PER_MEGABYTE
+    # The higher-quality video may be over the limit while the standard one still fits: that one is saved, and said
+    is_high_quality = type_code == VIDEO_TYPE_CODE and link == attachment.get("urlh")
+    is_lowered_for_limit = is_high_quality and expected_bytes > maximum_bytes
+    if is_lowered_for_limit:
+        is_high_quality = False
+        link, expected_bytes = pick_single_link(type_code, {**attachment, "urlh": None})
     expire_milliseconds = link_expiry_milliseconds(attachment, link)
     if expire_milliseconds is not None and expire_milliseconds < time.time() * 1000:
         raise ProKaTalkError(
@@ -153,7 +165,6 @@ def download_attachment(
             "The download link has expired (photos and videos about 3 days after sending, files 14)",
             ["Ask the user to save it from the chat in the KakaoTalk app"],
         )
-    maximum_bytes = load_send_preferences().maximum_file_megabytes * BYTES_PER_MEGABYTE
     if expected_bytes is not None and expected_bytes > maximum_bytes:
         raise ProKaTalkError(
             "file_too_large",
@@ -196,12 +207,12 @@ def download_attachment(
         # Ctrl+C included: no empty or half file under the real name
         _remove_leftovers(part_path, target_path)
         raise
-    return CommandResult(
-        is_ok=True,
-        code="attachment_saved",
-        summary="The attachment was saved",
-        data={"path": str(target_path), "size_bytes": written},
-    )
+    data, hints = {"path": str(target_path), "size_bytes": written}, []
+    if type_code == VIDEO_TYPE_CODE:
+        data["video_quality"] = "high" if is_high_quality else "standard"
+        if is_lowered_for_limit:
+            hints.append("A higher-quality copy is over the size limit: raise it with config max-file-size to get that one")
+    return CommandResult(is_ok=True, code="attachment_saved", summary="The attachment was saved", data=data, hints=hints)
 
 
 def download_all_items(

@@ -12,6 +12,7 @@ from pro_katalk.services.chat_reading import MESSAGE_SQL, _chat_conditions, _ope
 # Deleted ones carry the deleted flag on top, so they never match
 ATTACHMENT_TYPE_CODES = (2, 3, 5, 18, 27)
 FILE_TYPE_CODE = 18
+VIDEO_TYPE_CODE = 3
 DEFAULT_ATTACHMENT_LIMIT = 50
 
 
@@ -34,12 +35,22 @@ def link_expiry_milliseconds(attachment: dict, link: str) -> int | None:
     return min(moments, default=None)
 
 
+def pick_single_link(type_code: int, attachment: dict) -> tuple[str, int | None]:
+    """(link, size) of a one-item message. A video may carry a higher-quality copy: urlh with its size sh"""
+    if type_code == VIDEO_TYPE_CODE and attachment.get("urlh") and isinstance(attachment.get("sh"), int):
+        return attachment["urlh"], attachment["sh"]
+    size = attachment.get("s")
+    return attachment.get("url") or "", size if isinstance(size, int) else None
+
+
 def _to_attachment_entry(row: tuple, now_milliseconds: int) -> dict:
     chat_id, log_id, _author, type_code, _message, sent_at, sender_name, attachment_text = row
     attachment = _parse_attachment(attachment_text)
-    first_link = attachment.get("url") or next(iter(attachment.get("imageUrls") or []), "")
-    expire_milliseconds = link_expiry_milliseconds(attachment, first_link)
-    size_bytes = attachment.get("s")
+    link, size_bytes = pick_single_link(type_code, attachment)
+    if type_code != VIDEO_TYPE_CODE:
+        size_bytes = attachment.get("s")
+    expire_milliseconds = link_expiry_milliseconds(
+        attachment, link or next(iter(attachment.get("imageUrls") or []), ""))
     # Several photos in one message: the size list is summed, the count is the list length
     item_count = len(attachment.get("imageUrls") or []) or 1
     if isinstance(size_bytes, list):

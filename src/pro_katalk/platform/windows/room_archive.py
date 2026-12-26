@@ -37,6 +37,10 @@ class WindowsRoomArchive:
     def _new_windows(self, windows_before: set[int]) -> list[int]:
         return [handle for handle in self._desktop.list_kakaotalk_windows() if handle not in windows_before]
 
+    def _own_windows(self, windows_before: set[int], room: int) -> list[int]:
+        """New windows the room's window owns: one the person opens meanwhile, or another room's dialog, is not ours."""
+        return [handle for handle in self._new_windows(windows_before) if self._desktop.is_owned_by(handle, room)]
+
     def _wait_for(self, find, timeout_seconds: float):
         deadline = time.monotonic() + timeout_seconds
         while time.monotonic() < deadline:
@@ -51,12 +55,11 @@ class WindowsRoomArchive:
     def _dialogs(self, handles: list[int]) -> list[int]:
         return [h for h in handles if self._desktop.window_class(h) == screen_elements.SAVE_DIALOG_CLASS_NAME]
 
-    def _close_dialogs(self, windows_before: set[int]) -> None:
-        """Only dialogs that appeared after our shortcut: one the user had open is not ours to close."""
-        for handle in self._dialogs(self._new_windows(windows_before)):
+    def _close_dialogs(self, windows_before: set[int], room: int) -> None:
+        for handle in self._dialogs(self._own_windows(windows_before, room)):
             self._desktop.close_window(handle)
         deadline = time.monotonic() + CLOSE_WAIT_SECONDS
-        while self._dialogs(self._new_windows(windows_before)) and time.monotonic() < deadline:
+        while self._dialogs(self._own_windows(windows_before, room)) and time.monotonic() < deadline:
             time.sleep(POLL_SECONDS)
 
     def export_history(self, title: str, destination: Path) -> None:
@@ -76,7 +79,7 @@ class WindowsRoomArchive:
         self._desktop.press_export_shortcut()
         try:
             dialog = self._wait_for(
-                lambda: self._dialogs(self._new_windows(windows_before)),
+                lambda: self._dialogs(self._own_windows(windows_before, handle)),
                 DIALOG_WAIT_SECONDS,
             )[0]
             if not self._desktop.save_in_dialog(
@@ -91,10 +94,10 @@ class WindowsRoomArchive:
             # The app writes the file in pieces behind a progress window, so only a size that stays put means done
             self._wait_for(lambda: self._is_written(destination), EXPORT_WAIT_SECONDS)
         except BaseException:
-            self._close_dialogs(windows_before)
+            self._close_dialogs(windows_before, handle)
             raise
-        for handle in self._new_windows(windows_before):
-            self._desktop.close_window(handle)
+        for opened in self._own_windows(windows_before, handle):
+            self._desktop.close_window(opened)
 
     def _is_written(self, path: Path) -> bool:
         if not path.is_file():

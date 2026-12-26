@@ -86,7 +86,17 @@ class Win32RoomDesktop(Win32Desktop):
 
     def picture_text(self, window_handle: int) -> str:
         """Words drawn in the window, for dialogs that have no text to ask for; "" when unreadable."""
-        return read_picture_text(self.capture_window(window_handle))
+        try:
+            return read_picture_text(self.capture_window(window_handle))
+        except Exception:  # whatever failed, the caller still has its general answer
+            return ""
+
+    def is_owned_by(self, window_handle: int, owner_handle: int) -> bool:
+        """Through the chain of owners, so a message box of our own dialog counts too."""
+        owner = win32gui.GetWindow(window_handle, win32con.GW_OWNER)
+        while owner and owner != owner_handle:
+            owner = win32gui.GetWindow(owner, win32con.GW_OWNER)
+        return owner == owner_handle
 
     def post_click(self, window_handle: int, x: int, y: int, hold_seconds: float = INPUT_SETTLE_SECONDS) -> None:
         """Click a point of the window without moving the user's mouse."""

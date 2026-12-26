@@ -29,6 +29,8 @@ CLOSE_BAR_BUTTON_TITLE = "닫기"
 DELETE_HERE_MENU_TITLE = "나에게서만 삭제"
 # Deletes at once: KakaoTalk asks nothing, so the tool has asked before this is pressed
 DELETE_EVERYONE_MENU_TITLE = "모두에게서 삭제"
+# What stays in the list where a message was deleted for everyone: a centered text row that is no message
+DELETED_NOTICE_TEXT = "메시지가 삭제되었습니다."
 SELECTION_CONFIRM_TITLE = "확인"
 SELECTION_CANCEL_TITLE = "취소"
 DIALOG_ACKNOWLEDGE_TITLES = ("확인", "OK")

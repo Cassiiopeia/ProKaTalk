@@ -104,6 +104,10 @@ class ReactionPicker(Protocol):
         """(set name, button description) of every usable reaction, in screen order"""
         ...
 
+    def list_set(self, set_name: str, start_share: float) -> list[tuple[str, str]]:
+        """list_reactions of one set only, found from where the saved list had it; empty when not met"""
+        ...
+
     def press_reaction(self, index: int, should_still_press: Callable[[], bool]) -> None:
         """Press the reaction at that index of list_reactions, only if the message row and the check still hold"""
         ...

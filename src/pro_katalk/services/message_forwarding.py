@@ -30,6 +30,7 @@ from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.share_target import choose_share_target
 
 PURPOSE = "forward"
+OTHER_CONTENT_CODE = "forward_other_content_arrived"
 # How long KakaoTalk gets to write the shared message into the target room
 DELIVERY_WAIT_SECONDS = 20.0
 DELIVERY_POLL_SECONDS = 0.5
@@ -223,14 +224,17 @@ def _stopped_midway(
         next_steps.append("unknown_log_ids may have arrived: never send them again unless the user saw they did not")
     if remaining_log_ids:
         next_steps.append("Only remaining_log_ids were not tried")
-    return ProKaTalkError(
-        "partly_sent" if delivered else "forward_not_confirmed",
-        f"{len(delivered)} of {total} message(s) were proven in the target chat"
-        + (f", {len(unknown_log_ids)} may have been sent" if unknown_log_ids else ""),
-        next_steps,
-        data={"delivered": delivered, "unknown_log_ids": unknown_log_ids,
-              "remaining_log_ids": remaining_log_ids, "reason": reason},
-    )
+    code = "partly_sent" if delivered else "forward_not_confirmed"
+    summary = (f"{len(delivered)} of {total} message(s) were proven in the target chat"
+               + (f", {len(unknown_log_ids)} may have been sent" if unknown_log_ids else ""))
+    data = {"delivered": delivered, "unknown_log_ids": unknown_log_ids,
+            "remaining_log_ids": remaining_log_ids, "reason": reason}
+    # The one failure the user has to act on at once keeps its own code and words
+    if reason == OTHER_CONTENT_CODE:
+        code, summary = reason, f"Something else arrived in the target chat, check it now. {summary}"
+        next_steps = [*error.next_steps, *next_steps]
+        data["other_log_ids"] = error.data["other_log_ids"]
+    return ProKaTalkError(code, summary, next_steps, data=data)
 
 
 def _share_one(
@@ -243,6 +247,7 @@ def _share_one(
     if index is None or history[index].line != message.line:
         raise ProKaTalkError("message_changed", "The message changed or is gone; nothing was shared")
     newest_before: list[int] = []
+    recorded: list[dict] = []
 
     def before_press() -> None:
         newest_before.append(database.connection.execute(
@@ -250,11 +255,11 @@ def _share_one(
             (target.room.chat_id, PENDING_LOG_ID),
         ).fetchone()[0])
         # Written before the press: if it cannot be written, nothing is pressed
-        record_shared(message.log_id, target.room.chat_id)
+        recorded.append(record_shared(message.log_id, target.room.chat_id))
         pressed.append(True)
 
     def forget_press() -> None:
-        forget_shared(message.log_id, target.room.chat_id)
+        forget_shared(recorded.pop())
         pressed.clear()
 
     with chat.open_share_picker([item.line for item in history], index, target.room.name) as picker:
@@ -272,16 +277,25 @@ def _share_one(
 
 
 def _wait_for_delivery(database: ChatDatabase, chat_id: int, newest_before: int, message: SourceMessage) -> int:
-    """A new own message of the same kind and photo count"""
+    """A new own message with the same kind, photo count, text and attachment. Any other new own message is
+    reported as such: it may be the wrong one, or one the user sent meanwhile"""
     deadline = time.monotonic() + DELIVERY_WAIT_SECONDS
     while True:
-        for item in load_source_messages(database, str(chat_id), None, None):
-            if (item.log_id > newest_before and item.author_id == database.own_user_id and item.line
-                    and KIND_BY_TYPE.get(item.type_code) == message.line.kind
+        new_own = [item for item in load_source_messages(database, str(chat_id), None, None)
+                   if item.log_id > newest_before and item.author_id == database.own_user_id]
+        for item in new_own:
+            if (item.line and KIND_BY_TYPE.get(item.type_code) == message.line.kind
                     and item.line.photo_count == message.line.photo_count
-                    and item.line.text == message.line.text):
+                    and item.line.text == message.line.text and item.fingerprint == message.fingerprint):
                 return item.log_id
         if time.monotonic() >= deadline:
+            if new_own:
+                raise ProKaTalkError(
+                    OTHER_CONTENT_CODE,
+                    "Something other than the shared message arrived in the target chat: check it now",
+                    ["Ask the user to look at those messages there, and to delete them if they did not send them"],
+                    data={"log_id": message.log_id, "other_log_ids": [item.log_id for item in new_own]},
+                )
             raise ProKaTalkError(
                 "forward_not_confirmed", "Confirm was pressed but the message is not in the target chat yet",
                 ["Check the target chat before trying again: it may still arrive"],

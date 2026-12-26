@@ -29,6 +29,7 @@ CLOSE_BAR_BUTTON_TITLE = "닫기"
 DELETE_HERE_MENU_TITLE = "나에게서만 삭제"
 SELECTION_CONFIRM_TITLE = "확인"
 SELECTION_CANCEL_TITLE = "취소"
+DIALOG_BACK_OUT_TITLES = ("닫기", "취소")
 DELETE_SHEET_TITLE = "나에게서만 삭제"
 DELETE_BUTTON_TITLE = "삭제"
 # Message menu item that opens the share picker: the exact title only ("공유…" is the macOS share menu)

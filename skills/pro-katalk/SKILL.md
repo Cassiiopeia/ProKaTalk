@@ -192,6 +192,8 @@ pro-katalk delete "work" <log_id>                       # the user's own text, T
 - `edit` and `delete` take one `log_id` of the user's own text message (from `read`), never several. Both ask first: run without `--confirm`, show the message (and for delete `data.scope`), then run again with the token.
 - Unsent text in the input box stops both. `edit_refused` carries KakaoTalk's own words (`data.kakaotalk_says`): pass them on. `edit_not_confirmed` / `delete_not_confirmed`: ask the user to look; never run it again.
 - Whether others see that an edited message was edited is not known: say so if asked.
+- `edit`, `delete` and `--quote` have been run only in the chat with yourself; other chats may show a different menu, and then they stop without changing anything.
+- `edit_refused` with `data.is_dialog_left_open`: a dialog is still up in KakaoTalk; ask the user to look at it. Do not press it for them.
 - `--quote` makes the message itself a reply that shows the quoted one. `--reply-to` only puts a reaction on the answered message first. Use `--reply-to` when answering as the assistant; add `--quote` only when the user asks to reply to that message, or it would be unclear which one is answered.
 
 ## Is what you read up to date? (macOS)

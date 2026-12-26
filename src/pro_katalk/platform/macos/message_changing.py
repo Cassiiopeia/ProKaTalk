@@ -47,6 +47,20 @@ def _press_only_button(element, name: str) -> None:
     press(found[0])
 
 
+def _dismiss_known_dialog(sheet) -> bool:
+    """Only a button known to back out: 닫기 or 취소, or a lone 확인. An unknown dialog is left for the user"""
+    buttons = children_of(sheet, "AXButton")
+    for name in screen_elements.DIALOG_BACK_OUT_TITLES:
+        found = _buttons(sheet, name)
+        if len(found) == 1:
+            press(found[0])
+            return True
+    if len(buttons) == 1 and _buttons(sheet, screen_elements.SELECTION_CONFIRM_TITLE):
+        press(buttons[0])
+        return True
+    return False
+
+
 def _texts(element) -> list[str]:
     return [str(read_attribute(part, "AXValue") or "") for part in children_of(element, "AXStaticText")]
 
@@ -121,19 +135,28 @@ def edit_message(
         if not should_still_press():
             raise _stopped("edit_target_moved", "The message changed while editing")
         _press_only_button(window, screen_elements.EDIT_BUTTON_TITLE)
-        if wait_until(lambda: not is_editing() or None, MENU_WAIT_SECONDS) is None:
-            sheet = find_child(window, "AXSheet")
-            # KakaoTalk's own words, such as a time limit
-            shown = " ".join(_texts(sheet)) if sheet is not None else ""
-            for button in children_of(sheet, "AXButton")[:1] if sheet is not None else []:
-                press(button)
-            raise ProKaTalkError(
-                "edit_refused", "KakaoTalk did not take the edit", ["Tell the user what KakaoTalk says"],
-                data={"kakaotalk_says": shown},
-            )
+        is_taken = wait_until(lambda: not is_editing() or None, MENU_WAIT_SECONDS) is not None
     except BaseException:
         _close_bar(window)
         raise
+    if not is_taken:
+        _report_refused_edit(window)
+
+
+def _report_refused_edit(window) -> None:
+    """KakaoTalk kept the edit open: pass on its own words (such as a time limit) and back out only if that is safe"""
+    sheet = find_child(window, "AXSheet")
+    shown = " ".join(_texts(sheet)) if sheet is not None else ""
+    is_backed_out = sheet is None or _dismiss_known_dialog(sheet)
+    if is_backed_out:
+        _close_bar(window)
+    next_steps = ["Tell the user what KakaoTalk says"]
+    if not is_backed_out:
+        next_steps.append("A dialog is still open in KakaoTalk: ask the user to look at it and close it")
+    raise ProKaTalkError(
+        "edit_refused", "KakaoTalk did not take the edit", next_steps,
+        data={"kakaotalk_says": shown, "is_dialog_left_open": not is_backed_out},
+    )
 
 
 def delete_message_here(

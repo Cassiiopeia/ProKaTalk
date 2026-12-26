@@ -188,6 +188,7 @@ class MacosOpenedChat:
 
     def quoting(self, history, target_index: int):
         raise_window(self._window)
+        self.raise_if_draft_in_input()
         return quoting(self._window, _history_area(self._window), history, target_index)
 
     def edit_message(self, history, target_index: int, new_text: str, should_still_press) -> None:

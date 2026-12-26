@@ -1,5 +1,6 @@
 """Which messages of one chat are forwarded, read from the local database: by log id, the last bundle or a period."""
 
+import json
 import time
 from dataclasses import dataclass
 
@@ -13,7 +14,7 @@ from pro_katalk.platform.chat_screen import (
     SHARED_KIND_VIDEO,
     SharedLine,
 )
-from pro_katalk.services.attachment_listing import _to_attachment_entry
+from pro_katalk.services.attachment_listing import _parse_attachment, _to_attachment_entry
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _chat_conditions
 
 # NTChatMessage.type > kind the share function is used on (voice messages have no verified share)
@@ -32,6 +33,8 @@ BUNDLE_GAP_SECONDS = 120
 SOURCE_HISTORY_LIMIT = 300
 OWN_SENDER = "me"
 TEXT_EXCERPT_CHARACTERS = 80
+# Attachment fields a shared copy keeps (size, checksum, key, file name; the lists are of a multi-photo message)
+FINGERPRINT_FIELDS = ("s", "cs", "name", "sl", "kl")
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,7 @@ class SourceMessage:
     sender: str
     size_bytes: int | None
     is_expired: bool
+    fingerprint: str  # "" for texts: what tells one photo, video or file from another
 
 
 def load_source_messages(database: ChatDatabase, chat_selector: str, since: str | None, until: str | None,
@@ -58,7 +62,7 @@ def load_source_messages(database: ChatDatabase, chat_selector: str, since: str 
 
 
 def _to_source_message(row: tuple, own_user_id: int) -> SourceMessage:
-    _chat_id, log_id, author_id, type_code, message, sent_at, sender_name, _attachment = row
+    _chat_id, log_id, author_id, type_code, message, sent_at, sender_name, attachment_text = row
     entry = _to_attachment_entry(row, _now_milliseconds())
     kind = KIND_BY_TYPE.get(type_code)
     line = None
@@ -73,7 +77,13 @@ def _to_source_message(row: tuple, own_user_id: int) -> SourceMessage:
     sender = OWN_SENDER if author_id == own_user_id else (sender_name or "(unknown)")
     return SourceMessage(log_id, author_id, type_code, line, sender,
                          None if kind == SHARED_KIND_TEXT else entry["size_bytes"],
-                         kind != SHARED_KIND_TEXT and entry["is_expired"])
+                         kind != SHARED_KIND_TEXT and entry["is_expired"],
+                         "" if kind == SHARED_KIND_TEXT else _fingerprint(attachment_text))
+
+
+def _fingerprint(attachment_text: str | None) -> str:
+    attachment = _parse_attachment(attachment_text)
+    return json.dumps([attachment.get(field) for field in FINGERPRINT_FIELDS])
 
 
 def _now_milliseconds() -> int:

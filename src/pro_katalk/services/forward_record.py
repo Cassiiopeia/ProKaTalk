@@ -28,14 +28,19 @@ def find_already_shared(log_ids: list[int], target_chat_id: int) -> list[int]:
     return [log_id for log_id in log_ids if log_id in shared]
 
 
-def record_shared(log_id: int, target_chat_id: int) -> None:
-    _write_entries([*_read_entries(), {"log_id": log_id, "chat_id": target_chat_id, "at": int(time.time())}])
+def record_shared(log_id: int, target_chat_id: int) -> dict:
+    """Returns the entry it added"""
+    entry = {"log_id": log_id, "chat_id": target_chat_id, "at": int(time.time())}
+    _write_entries([*_read_entries(), entry])
+    return entry
 
 
-def forget_shared(log_id: int, target_chat_id: int) -> None:
-    """For a share that was recorded and then stopped before confirm was pressed"""
-    _write_entries([entry for entry in _read_entries()
-                    if (entry["log_id"], entry["chat_id"]) != (log_id, target_chat_id)])
+def forget_shared(entry: dict) -> None:
+    """Takes back one entry of a share that stopped before confirm; an earlier share of the same stays"""
+    entries = _read_entries()
+    if entry in entries:
+        del entries[len(entries) - 1 - entries[::-1].index(entry)]
+        _write_entries(entries)
 
 
 def _write_entries(entries: list[dict]) -> None:

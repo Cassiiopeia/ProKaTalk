@@ -13,6 +13,7 @@ from pro_katalk.platform.platform_selection import (
     select_chat_database_provider,
     select_login_screen,
 )
+from pro_katalk.services.quiet_spell import find_quiet_spell
 from pro_katalk.services.setting_values import read_setting
 
 # Older than this with an unknown sign-in state is worth a warning (24 hours)
@@ -22,7 +23,8 @@ SIGN_IN_NEXT_STEP = (
 )
 # Text typed and not sent may be lost, so the app is never restarted unasked
 RESTART_NEXT_STEP = (
-    "Ask the user whether to quit and reopen KakaoTalk (text typed but not sent may be lost); never do it unasked. "
+    "Ask the user whether to quit and reopen KakaoTalk, by force if it does not answer (text typed but not sent may "
+    "be lost); never do it unasked. "
     "Then run: pro-katalk login"
 )
 
@@ -50,33 +52,27 @@ def read_connection_state() -> bool | None:
         return None
 
 
-def _describe_quiet(database: ChatDatabase, newest_time: float) -> str | None:
-    """Longer without a message in any room than this computer has been in the last days? Nights are part of that"""
-    quiet_seconds = time.time() - newest_time
-    if quiet_seconds < read_setting("receiving.quiet_notice_minutes") * 60:
+def read_response_state() -> bool | None:
+    try:
+        return select_login_screen().is_app_responding(read_setting("receiving.response_seconds"))
+    except ProKaTalkError:
         return None
-    since = newest_time - read_setting("receiving.usual_quiet_days") * 24 * 60 * 60
-    longest_seconds = database.connection.execute(
-        "SELECT max(gap) FROM (SELECT sentAt - lag(sentAt) OVER (ORDER BY sentAt) AS gap "
-        "FROM NTChatMessage WHERE sentAt >= ?)",
-        (since,),
-    ).fetchone()[0]
-    if not longest_seconds or quiet_seconds <= longest_seconds:
-        return None
-    return (
-        f"No room has had a message for {int(quiet_seconds // 3600)} hour(s), longer than is usual on this computer: "
-        "check that KakaoTalk is receiving"
-    )
 
 
 def _describe_warning(
-    is_app_closed: bool, is_signed_in: bool | None, is_connected: bool | None, age_seconds: float
+    is_app_closed: bool, is_responding: bool | None, is_signed_in: bool | None, is_connected: bool | None,
+    age_seconds: float,
 ) -> str | None:
     age_hours = int(age_seconds // 3600)
     if is_app_closed:
         return (
             f"KakaoTalk is not running, so this computer receives nothing: the newest message is {age_hours} hour(s) old "
             "and newer ones may be missing"
+        )
+    if is_responding is False:
+        return (
+            "KakaoTalk is open but does not answer, so this computer may receive nothing: "
+            f"the newest message is {age_hours} hour(s) old and newer ones may be missing"
         )
     if is_signed_in is False:
         return (
@@ -96,28 +92,35 @@ def _describe_warning(
     return None
 
 
-def describe_freshness(database: ChatDatabase) -> dict | None:
+def describe_freshness(database: ChatDatabase, is_quiet_included: bool = True) -> dict | None:
     # Room table, not the message table: one small scan even with a million messages
     newest_time = database.connection.execute("SELECT max(lastUpdatedAt) FROM NTChatRoom").fetchone()[0]
     if not newest_time:
         return None
     is_app_closed = _is_app_closed()
-    is_signed_in = None if is_app_closed else read_sign_in_state()
+    is_responding = None if is_app_closed else read_response_state()
+    # An app that does not answer would hold every screen read until it times out
+    is_signed_in = None if is_app_closed or is_responding is False else read_sign_in_state()
     is_connected = None if is_app_closed else read_connection_state()
-    warning = _describe_warning(is_app_closed, is_signed_in, is_connected, time.time() - newest_time)
+    warning = _describe_warning(
+        is_app_closed, is_responding, is_signed_in, is_connected, time.time() - newest_time
+    )
+    quiet = find_quiet_spell(database) if is_quiet_included and not warning else None
     return {
         "newest_message_at": datetime.fromtimestamp(newest_time).isoformat(timespec="seconds"),
+        "is_responding": is_responding,
         "is_signed_in": is_signed_in,
         "is_connected": is_connected,
         "warning": warning,
         # Said, never a reason to stop: a connected app may simply have nothing to receive
-        "quiet_notice": None if warning else _describe_quiet(database, newest_time),
+        "quiet_notice": quiet["notice"] if quiet else None,
     }
 
 
 def next_step_for(freshness: dict) -> str:
     """A closed or signed-out app is opened or logged in; a cut-off one is restarted, with the user's yes"""
-    if freshness["is_connected"] is False and freshness["is_signed_in"] is not False:
+    is_cut_off = freshness["is_connected"] is False and freshness["is_signed_in"] is not False
+    if freshness["is_responding"] is False or is_cut_off:
         return RESTART_NEXT_STEP
     return SIGN_IN_NEXT_STEP
 

@@ -69,6 +69,10 @@ class WindowsLoginScreen:
         # Unused: Windows has no local copy to go stale and no waiting on one
         return None
 
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        # Unused: nothing on Windows waits on the app
+        return None
+
     def is_screen_locked(self) -> bool:
         return user_session.is_screen_locked()
 

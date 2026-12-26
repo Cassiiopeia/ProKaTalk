@@ -383,6 +383,7 @@ def assistant(send, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(assistant_waiting, "react_to_message",
                         lambda *arguments, **options: SimpleNamespace(code="reacted", data={"reaction": "check"}))
     monkeypatch.setattr(watch_running, "find_stale_freshness", lambda database: None)
+    monkeypatch.setattr(watch_running, "find_quiet_spell", lambda database: None)
     monkeypatch.setattr(assistant_waiting, "BURST_QUIET_SECONDS", 0)
     monkeypatch.setattr(assistant_answering, "find_self_chat_id", lambda database: 99)
     monkeypatch.setattr(chat_selection, "load_room_directory", lambda: rooms)

@@ -12,6 +12,10 @@ class LoginScreen(Protocol):
         """Whether the running app is connected to anything; None when it cannot be told. Nothing is opened."""
         ...
 
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        """False when the running app answers no read in time; None when it cannot be told."""
+        ...
+
     def is_login_screen_shown(self) -> bool:
         """True only when the login screen is certain: logging in elsewhere signs other devices out."""
         ...

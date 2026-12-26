@@ -92,6 +92,17 @@ def _ended_result(run: WatchRun) -> CommandResult:
     )
 
 
+def _quiet_result(run: WatchRun) -> CommandResult:
+    watch_id = run.watch["watch_id"]
+    return CommandResult(
+        is_ok=True,
+        code="quiet_longer_than_usual",
+        summary=run.quiet["notice"],
+        data={"watch": run.watch, **run.quiet},
+        next_steps=[f"Tell the user once, then keep waiting: pro-katalk watch --continue {watch_id}"],
+    )
+
+
 def _run(arguments) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         raise ProKaTalkError(
@@ -121,6 +132,8 @@ def _run(arguments) -> CommandResult:
             should_include_own=arguments.include_own,
             should_include_muted_and_channels=arguments.include_muted,
         ), ends_at)
+    if run.quiet:
+        return with_freshness(_quiet_result(run))
     if run.outcome is None:
         return with_freshness(_ended_result(run))
     return with_freshness(_news_result(run, " --brief" if arguments.brief else ""))

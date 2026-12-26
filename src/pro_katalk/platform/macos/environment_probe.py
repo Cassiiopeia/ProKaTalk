@@ -6,6 +6,7 @@ import re
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.permission_request import build_permission_request
 from pro_katalk.core.platform_names import PLATFORM_MACOS
+from pro_katalk.core.setting_registry import SETTINGS_BY_KEY
 from pro_katalk.platform.environment_probe import EnvironmentCheck
 from pro_katalk.platform.macos.kakaotalk_locations import (
     ACCESSIBILITY_SETTINGS_URL,
@@ -37,6 +38,7 @@ class MacosEnvironmentProbe:
             self._check_accessibility_permission(),
             self._check_app_running(),
             self._check_signed_in(),
+            self._check_app_responding(),
             self._check_network_connection(),
         ]
 
@@ -113,6 +115,24 @@ class MacosEnvironmentProbe:
             detail[is_signed_in],
             "Sign in to KakaoTalk (or run: pro-katalk login); until then 'latest' answers are stale"
             if is_signed_in is False
+            else "",
+            is_required=False,
+        )
+
+    def _check_app_responding(self) -> EnvironmentCheck:
+        try:
+            login_screen = importlib.import_module("pro_katalk.platform.macos.login_screen")
+            seconds = SETTINGS_BY_KEY["receiving.response_seconds"].default
+            is_responding = login_screen.MacosLoginScreen().is_app_responding(seconds)
+        except (ImportError, ProKaTalkError):
+            is_responding = None
+        detail = {True: "answers", False: "does not answer: nothing new may be received", None: "cannot tell"}
+        return EnvironmentCheck(
+            "app_responding",
+            is_responding is not False,
+            detail[is_responding],
+            "Ask the user whether to quit and reopen KakaoTalk (typed text may be lost), then run: pro-katalk login"
+            if is_responding is False
             else "",
             is_required=False,
         )

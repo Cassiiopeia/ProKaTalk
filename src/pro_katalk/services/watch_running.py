@@ -10,6 +10,8 @@ from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.data_freshness import describe_freshness, next_step_for
 from pro_katalk.services.message_watching import MessageWatch, WatchOutcome, WatchRequest
+from pro_katalk.services.quiet_spell import find_quiet_spell
+from pro_katalk.services.quiet_told import take_news_of
 from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import load_speaking_styles
 from pro_katalk.services.watch_sessions import (
@@ -38,6 +40,9 @@ BURST_LONGEST_SECONDS = 6.0
 SIGN_IN_CHECK_SECONDS = 60.0
 # One odd reading of the app must not end a long wait: the warning has to come back this much later
 SIGN_IN_RECHECK_SECONDS = 10.0
+# Looking back over the last days costs a scan of the messages
+QUIET_CHECK_SECONDS = 5 * 60.0
+ENDED_QUIET = "quiet_longer_than_usual"
 ENDED_NEW_MESSAGES = "new_messages"
 
 
@@ -47,6 +52,7 @@ class WatchRun:
     outcome: WatchOutcome | None  # None when the watch ended without news
     unreported_messages: int = 0  # came in but not shown when it ended
     is_reply_wait: bool = False
+    quiet: dict | None = None  # said once per quiet spell; the watch goes on
 
 
 def _format_moment(epoch_seconds: int) -> str:
@@ -118,6 +124,9 @@ def _run(watch: MessageWatch, database: ChatDatabase, session: WatchSession) -> 
         try:
             missed = watch.start()
             outcome = missed or _wait(watch, database, session)
+            if isinstance(outcome, dict):
+                described = _describe(session, ChatDirectory(database), ENDED_QUIET)
+                return WatchRun(described, None, is_reply_wait=session.is_reply_wait, quiet=outcome)
         except ProKaTalkError as error:
             error.data = {**(error.data or {}), "watch": _describe(session, ChatDirectory(database), None)}
             raise
@@ -183,18 +192,29 @@ def file_signature(paths) -> tuple:
 
 
 def find_stale_freshness(database: ChatDatabase) -> dict | None:
-    """A signed-out or closed app receives nothing: waiting on it would be silence that looks like quiet"""
-    freshness = describe_freshness(database)
+    """A signed-out, stuck or closed app receives nothing: waiting on it would be silence that looks like quiet"""
+    freshness = describe_freshness(database, is_quiet_included=False)
     return freshness if freshness and freshness["warning"] else None
 
 
 class ReceivingGuard:
     """Ends a wait that cannot get anything: the warning has to hold, longer for a lost connection"""
 
-    def __init__(self, database: ChatDatabase):
+    def __init__(self, database: ChatDatabase, waiter: str):
         self.database = database
+        self.waiter = waiter
         self.next_check_at = time.monotonic()
+        self.next_quiet_check_at = self.next_check_at
         self.warned_since = None
+
+    def take_quiet_news(self) -> dict | None:
+        """A quiet spell this wait has not been told of yet; only while nothing else is wrong"""
+        now = time.monotonic()
+        if self.warned_since is not None or now < self.next_quiet_check_at:
+            return None
+        self.next_quiet_check_at = now + QUIET_CHECK_SECONDS
+        quiet = find_quiet_spell(self.database)
+        return quiet if quiet and take_news_of(self.waiter, quiet["newest_message_at"]) else None
 
     def check(self) -> bool:
         """True when the app was looked at this time; raises not_receiving"""
@@ -231,9 +251,9 @@ def _collect_burst(watch: MessageWatch, found: list) -> list:
             found, count, changed_at = latest, latest_count, time.monotonic()
 
 
-def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) -> WatchOutcome | None:
-    """What arrived, or None when the end time passed or the watch was stopped"""
-    guard = ReceivingGuard(database)
+def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) -> WatchOutcome | dict | None:
+    """What arrived, a quiet spell to tell of, or None when the end time passed or the watch was stopped"""
+    guard = ReceivingGuard(database, session.watch_id)
     seen_signature = None
     while not _is_stopped(session):
         # The signature is taken before the query, so a message written during it is seen on the next turn
@@ -245,6 +265,10 @@ def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) ->
                 return watch.report(_collect_burst(watch, found))
         if guard.check():
             watch.save_alive()
+        quiet = guard.take_quiet_news()
+        if quiet:
+            watch.save_alive()
+            return quiet
         # Wall clock: the end the user was told holds even if the computer slept
         seconds_left = session.ends_at - time.time()
         if seconds_left <= 0:

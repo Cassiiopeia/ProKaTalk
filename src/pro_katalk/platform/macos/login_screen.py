@@ -33,6 +33,7 @@ from pro_katalk.platform.macos.kakaotalk_application import (
 )
 from pro_katalk.platform.macos.keyboard_and_clipboard import brought_to_front, type_text
 from pro_katalk.platform.macos.network_probe import has_established_connection
+from pro_katalk.platform.macos.response_probe import is_app_answering
 
 # The server round trip after pressing the button
 LOGIN_RESULT_WAIT_SECONDS = 30.0
@@ -72,6 +73,13 @@ class MacosLoginScreen:
         except ProKaTalkError:
             return None
         return has_established_connection(process_id)
+
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        try:
+            process_id = running_kakaotalk().processIdentifier()
+        except ProKaTalkError:
+            return None
+        return is_app_answering(process_id, timeout_seconds)
 
     def read_sign_in_state(self) -> bool | None:
         # Without the permission the windows read as empty, so nothing can be told

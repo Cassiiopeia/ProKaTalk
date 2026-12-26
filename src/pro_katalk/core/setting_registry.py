@@ -140,6 +140,10 @@ SETTINGS: tuple[Setting, ...] = (
                    "Seconds without a connection before a wait ends", "연결이 없으면 기다리기를 끝내는 시간(초)"),
     _hidden_number("receiving.usual_quiet_days", 14,
                    "Days of messages that show how long quiet usually lasts", "평소 조용한 시간을 보는 기간(일)"),
+    _hidden_number("receiving.response_seconds", 5,
+                   "Seconds KakaoTalk has to answer before it counts as not answering", "카톡이 응답해야 하는 시간(초)"),
+    _hidden_number("receiving.usual_messages_while_quiet", 10,
+                   "Messages these hours usually bring before quiet is mentioned", "이 시간대에 평소 오는 글 수"),
     _hidden_number("receiving.quiet_notice_minutes", 60,
                    "Quiet shorter than this is never mentioned", "이보다 짧은 조용함은 알리지 않는 시간(분)"),
     Setting(

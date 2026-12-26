@@ -350,7 +350,7 @@ def _wait(selector: str | None, wait_seconds: int, locks: _RoomLocks) -> Command
             "assistant_already_waiting", "Another assistant wait is already watching; nothing was done",
             ["Keep that one running"])
     ends_at = time.monotonic() + wait_seconds
-    guard = ReceivingGuard(database)
+    guard = ReceivingGuard(database, "assistant")
     seen_signature = None
     # How far each room was looked at in this run; saved only for what needs no handing over
     looked_up_to: dict[int, int] = {}
@@ -380,6 +380,11 @@ def _wait(selector: str | None, wait_seconds: int, locks: _RoomLocks) -> Command
                 if len(rows) == SCAN_LIMIT:
                     seen_signature = None
         guard.check()
+        quiet = guard.take_quiet_news()
+        if quiet:
+            return CommandResult(
+                is_ok=True, code="quiet_longer_than_usual", summary=quiet["notice"], data=quiet,
+                next_steps=["Tell the user once, then run the same assistant wait again now"])
         if time.monotonic() >= ends_at:
             return CommandResult(
                 is_ok=True, code="assistant_still_waiting", summary="No call yet; the assistant is still on",

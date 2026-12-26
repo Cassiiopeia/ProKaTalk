@@ -182,7 +182,7 @@ def _ask_first(
 
 def _ensure_receiving(database: ChatDatabase) -> None:
     """A signed-out app syncs nothing, so what the database says about reactions may be old"""
-    freshness = describe_freshness(database)
+    freshness = describe_freshness(database, is_quiet_included=False)
     if freshness and (freshness["warning"] or freshness["is_signed_in"] is False):
         raise ProKaTalkError("not_receiving", "KakaoTalk is not receiving; no reaction was changed", [SIGN_IN_NEXT_STEP])
 

@@ -199,7 +199,8 @@ When a sent text comes back with `data.is_delivered` (macOS), the message is in 
 - Target: `--to "<room or person>"`, `--me`, or `--to-chat-id <id>` after `chat_name_ambiguous` (ask which by kind, member count and last message).
 - It answers `confirmation_required` like `send`: show both rooms and `data.messages`, and only after their yes add `--confirm <token>`. `--dry-run` only shows the preview.
 - `share_target_not_proven` or `share_message_uncertain`: nothing was shared, say so and do not retry in a loop.
-- `partly_sent`: say what went (`data.delivered`) and offer only `data.remaining_log_ids`. `forward_not_confirmed`: look at the target chat first. `already_shared`: tell them; `--again` only if they ask for a second copy.
+- `partly_sent` / `forward_not_confirmed`: say what was proven (`data.delivered`). `data.unknown_log_ids` may have arrived: ask the user to look, and never send them again on your own. Only `data.remaining_log_ids` were not tried. `already_shared`: tell them; `--again` only if they ask for a second copy.
+- A text with `is_text_cut` is shown only in part: say so and how long it is (`text_length`).
 - It takes over the mouse for a moment and needs KakaoTalk in front: tell the user to keep hands off. The target room opens briefly and may be marked read.
 
 ## Named rooms

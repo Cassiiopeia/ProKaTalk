@@ -224,8 +224,9 @@ class MacosOpenedChat:
         return open_reaction_picker(self._window, _history_area(self._window), history, target_index, is_room_unproven)
 
     @contextmanager
-    def open_share_picker(self, lines, target_index: int):
-        """The share picker of one message; KakaoTalk stays in front, and only windows this opened are closed"""
+    def open_share_picker(self, lines, target_index: int, target_name: str):
+        """The share picker of one message; KakaoTalk stays in front. Closed afterwards: the target room's window,
+        only if sharing opened it"""
         windows_before = list(read_attribute(self._application, "AXWindows") or [])
         with brought_to_front(self._running_application):
             picker = open_share_picker(
@@ -237,7 +238,7 @@ class MacosOpenedChat:
                 # Sharing to another room opens its window
                 time.sleep(SHARE_WINDOW_SETTLE_SECONDS)
                 for window in read_attribute(self._application, "AXWindows") or []:
-                    if window not in windows_before:
+                    if window not in windows_before and read_attribute(window, "AXTitle") == target_name:
                         _close_unless_uploading(window)
 
     def send_files(self, file_paths: list[str]) -> None:

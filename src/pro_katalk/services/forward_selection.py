@@ -161,6 +161,8 @@ def to_preview_items(messages: list[SourceMessage]) -> list[dict]:
             item["photo_count"] = message.line.photo_count
         if message.line.kind == SHARED_KIND_TEXT:
             item["text"] = message.line.text[:TEXT_EXCERPT_CHARACTERS]
+            item["text_length"] = len(message.line.text)
+            item["is_text_cut"] = len(message.line.text) > TEXT_EXCERPT_CHARACTERS
         else:
             item["size_bytes"] = message.size_bytes
             item["is_expired"] = message.is_expired

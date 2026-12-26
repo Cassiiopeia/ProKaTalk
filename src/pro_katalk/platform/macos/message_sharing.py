@@ -118,9 +118,14 @@ def find_shared_element(history_area, lines: list[SharedLine], target_index: int
     checked_count = min(newer_count + 1 + min(CONTEXT_ROWS, target_index), len(rows))
     if not _do_rows_match(rows, lines[len(lines) - checked_count:]):
         return None
-    for lag in range(1, LAG_LIMIT + 1):
-        older = lines[: max(len(lines) - lag, 0)]
+    for offset in range(1, LAG_LIMIT + 1):
+        # The screen behind the database, then the screen ahead of it: among equal rows either one shifts the target
+        older = lines[: max(len(lines) - offset, 0)]
         if len(older) >= checked_count and _do_rows_match(rows, older[-checked_count:]):
+            return None
+        earlier_rows = rows[: max(len(rows) - offset, 0)]
+        if len(earlier_rows) >= checked_count and _do_rows_match(
+                earlier_rows[-checked_count:], lines[len(lines) - checked_count:]):
             return None
     return rows[-1 - newer_count][5]
 
@@ -138,11 +143,16 @@ def open_share_picker(running_application, window, history_area, lines: list[Sha
             "Check the log_id; an old message or one among identical neighbors cannot be shared by this command",
         )
     raise_window(window)
-    x, y = middle_in_view(element, history_area)
-    # Scrolling moves rows: the element at this spot has to be the same message still
+    middle_in_view(element, history_area)
+    # Rows move by scrolling and new messages: the same message still, then its place as it is now
     if find_shared_element(history_area, lines, target_index) != element:
         raise refused("share_message_moved", "The message moved while it was brought into view")
-    click(process_identifier, x, y, is_right=True)
+    clicked_frame = frame_of(element)
+    x, y = middle_in_view(element, history_area)
+    cell = read_attribute(element, "AXParent")
+    # This message in this window: another chat's window on top is KakaoTalk too
+    click(process_identifier, x, y,
+          lambda chain: window in chain and (element in chain or chain[0] == cell), is_right=True)
     application = application_element(process_identifier)
 
     def find_menu():
@@ -154,9 +164,13 @@ def open_share_picker(running_application, window, history_area, lines: list[Sha
 
     menu = wait_until(find_menu, MENU_WAIT_SECONDS)
     if menu is None:
-        raise refused("message_menu_not_opened", "The menu of this message did not open")
+        raise refused("message_menu_not_opened", "The menu of this message did not open",
+                      "A menu may still be open in KakaoTalk: ask the user to close it, then run again")
     items = [item for item in children_of(menu, "AXMenuItem")
              if read_attribute(item, "AXTitle") == screen_elements.SHARE_MENU_TITLE]
+    if frame_of(element) != clicked_frame or find_shared_element(history_area, lines, target_index) != element:
+        HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        raise refused("share_message_moved", "The chat moved while its menu opened")
     if len(items) != 1 or not press(items[0]):
         HIServices.AXUIElementPerformAction(menu, "AXCancel")
         raise refused("share_not_in_menu", "This message menu has no share item",

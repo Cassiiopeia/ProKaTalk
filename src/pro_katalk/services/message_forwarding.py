@@ -14,7 +14,7 @@ from pro_katalk.services.chat_preferences import SendPreferences, load_chat_pref
 from pro_katalk.services.chat_reading import _open_chat_database, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room_by_chat_id
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
-from pro_katalk.services.forward_record import find_already_shared, record_shared
+from pro_katalk.services.forward_record import find_already_shared, forget_shared, record_shared
 from pro_katalk.services.forward_selection import (
     KIND_BY_TYPE,
     SourceMessage,
@@ -86,7 +86,9 @@ def forward_messages(request: ForwardRequest) -> CommandResult:
     if request.is_dry_run:
         plan["needs_confirmation"] = target.should_confirm
         return CommandResult(is_ok=True, code="dry_run", summary="Both rooms were found; nothing was shared", data=plan)
-    shown = [source.chat_id, log_ids, target.room.chat_id]
+    # The yes covers what was shown: an edited message needs a new one
+    contents = [[m.log_id, m.line.kind, m.line.photo_count, m.line.text, m.size_bytes] for m in messages]
+    shown = [source.chat_id, contents, target.room.chat_id]
     if request.confirm_token is not None:
         if not claim_token(PURPOSE, request.confirm_token, shown):
             raise ProKaTalkError(
@@ -186,7 +188,7 @@ def _share_all(
     database: ChatDatabase, source: RoomIdentity, target: Target, messages: list[SourceMessage],
     preferences: SendPreferences,
 ) -> list[dict]:
-    """One share per message, oldest first; a failure stops and names what went and what did not"""
+    """One share per message, oldest first; a failure stops and names what went, what may have and what did not"""
     delivered: list[dict] = []
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if not getattr(screen, "can_share_messages", False):
@@ -195,41 +197,74 @@ def _share_all(
         with screen.open_chat(picked.row) as chat:
             if picked.shared_title_proof:
                 picked.shared_title_proof.verify(chat)
-            for message in messages:
+            for position, message in enumerate(messages):
+                pressed: list[bool] = []
                 try:
-                    delivered.append(_share_one(database, chat, source.chat_id, target, message))
-                except ProKaTalkError as error:
-                    if not delivered:
+                    delivered.append(_share_one(database, chat, source.chat_id, target, message, pressed))
+                except Exception as error:
+                    if not pressed and not delivered:
                         raise
-                    remaining = [other.log_id for other in messages[len(delivered):]]
-                    raise ProKaTalkError(
-                        "partly_sent", f"{len(delivered)} of {len(messages)} message(s) were forwarded",
-                        ["Tell the user, and check the target chat", "Only the remaining log ids are left to forward"],
-                        data={"delivered": delivered, "remaining_log_ids": remaining, "reason": error.code},
-                    ) from error
+                    not_started = messages[position + 1 if pressed else position:]
+                    raise _stopped_midway(
+                        error, len(messages), delivered, [message.log_id] if pressed else [],
+                        [other.log_id for other in not_started]) from error
     return delivered
 
 
+def _stopped_midway(
+    error: Exception, total: int, delivered: list[dict], unknown_log_ids: list[int], remaining_log_ids: list[int]
+) -> ProKaTalkError:
+    reason = error.code if isinstance(error, ProKaTalkError) else type(error).__name__
+    next_steps = ["Tell the user, and check the target chat"]
+    if unknown_log_ids:
+        next_steps.append("unknown_log_ids may have arrived: never send them again unless the user saw they did not")
+    if remaining_log_ids:
+        next_steps.append("Only remaining_log_ids were not tried")
+    return ProKaTalkError(
+        "partly_sent" if delivered else "forward_not_confirmed",
+        f"{len(delivered)} of {total} message(s) were proven in the target chat"
+        + (f", {len(unknown_log_ids)} may have been sent" if unknown_log_ids else ""),
+        next_steps,
+        data={"delivered": delivered, "unknown_log_ids": unknown_log_ids,
+              "remaining_log_ids": remaining_log_ids, "reason": reason},
+    )
+
+
 def _share_one(
-    database: ChatDatabase, chat, source_chat_id: int, target: Target, message: SourceMessage
+    database: ChatDatabase, chat, source_chat_id: int, target: Target, message: SourceMessage, pressed: list[bool]
 ) -> dict:
+    """pressed is filled once confirm may have been pressed: any failure after that is "unknown", not "not sent" """
     # Read again each time: a share into the source chat adds a newer message
     history = [item for item in load_source_messages(database, str(source_chat_id), None, None) if item.line]
     index = next((position for position, item in enumerate(history) if item.log_id == message.log_id), None)
-    if index is None:
-        raise ProKaTalkError("message_not_found", "The message is gone from this chat; nothing was shared")
-    with chat.open_share_picker([item.line for item in history], index) as picker:
+    if index is None or history[index].line != message.line:
+        raise ProKaTalkError("message_changed", "The message changed or is gone; nothing was shared")
+    newest_before: list[int] = []
+
+    def before_press() -> None:
+        newest_before.append(database.connection.execute(
+            "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?",
+            (target.room.chat_id, PENDING_LOG_ID),
+        ).fetchone()[0])
+        # Written before the press: if it cannot be written, nothing is pressed
+        record_shared(message.log_id, target.room.chat_id)
+        pressed.append(True)
+
+    def forget_press() -> None:
+        forget_shared(message.log_id, target.room.chat_id)
+        pressed.clear()
+
+    with chat.open_share_picker([item.line for item in history], index, target.room.name) as picker:
         rows = picker.search(target.room.name, target.room.kind == ROOM_KIND_SELF)
         row = choose_share_target(
             rows, target.room, target.rivals, database, load_chat_preferences().excluded_chat_ids)
-        newest_before = database.connection.execute(
-            "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?",
-            (target.room.chat_id, PENDING_LOG_ID),
-        ).fetchone()[0]
-        picker.send_to(row)
-        # Recorded once confirm was pressed: an unconfirmed share must not be repeated by itself
-        record_shared(message.log_id, target.room.chat_id)
-        log_id = _wait_for_delivery(database, target.room.chat_id, newest_before, message)
+        try:
+            picker.send_to(row, before_press, forget_press)
+        except ProKaTalkError as error:
+            # The app answered an error to the press itself: the database decides
+            if error.code != "share_may_have_been_sent":
+                raise
+    log_id = _wait_for_delivery(database, target.room.chat_id, newest_before[0], message)
     return {"source_log_id": message.log_id, "log_id": log_id}
 
 
@@ -240,7 +275,8 @@ def _wait_for_delivery(database: ChatDatabase, chat_id: int, newest_before: int,
         for item in load_source_messages(database, str(chat_id), None, None):
             if (item.log_id > newest_before and item.author_id == database.own_user_id and item.line
                     and KIND_BY_TYPE.get(item.type_code) == message.line.kind
-                    and item.line.photo_count == message.line.photo_count):
+                    and item.line.photo_count == message.line.photo_count
+                    and item.line.text == message.line.text):
                 return item.log_id
         if time.monotonic() >= deadline:
             raise ProKaTalkError(

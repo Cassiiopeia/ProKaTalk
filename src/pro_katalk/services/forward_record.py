@@ -29,9 +29,18 @@ def find_already_shared(log_ids: list[int], target_chat_id: int) -> list[int]:
 
 
 def record_shared(log_id: int, target_chat_id: int) -> None:
+    _write_entries([*_read_entries(), {"log_id": log_id, "chat_id": target_chat_id, "at": int(time.time())}])
+
+
+def forget_shared(log_id: int, target_chat_id: int) -> None:
+    """For a share that was recorded and then stopped before confirm was pressed"""
+    _write_entries([entry for entry in _read_entries()
+                    if (entry["log_id"], entry["chat_id"]) != (log_id, target_chat_id)])
+
+
+def _write_entries(entries: list[dict]) -> None:
     path = _record_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    entries = [*_read_entries(), {"log_id": log_id, "chat_id": target_chat_id, "at": int(time.time())}]
     # Replaced in one step: a half written record would forget what was shared
     part_path = path.with_suffix(".part")
     part_path.write_text(json.dumps(entries), encoding="utf-8")

@@ -26,6 +26,7 @@ MENU_WAIT_SECONDS = 3.0
 PICKER_WAIT_SECONDS = 5.0
 SCROLL_SETTLE_SECONDS = 1.0
 SEARCH_SETTLE_SECONDS = 1.0
+SETTLE_ATTEMPTS = 6
 MOUSE_STEP_SECONDS = 0.1
 
 
@@ -35,18 +36,29 @@ def refused(code: str, summary: str, next_step: str = "Keep hands off the Mac an
 
 # ---- real clicks ----
 
-def _is_kakaotalk_at(process_identifier: int, x: float, y: float) -> bool:
+def ancestors(element) -> list:
+    """The element and everything it sits in, up to its window or popover"""
+    chain = []
+    while element is not None:
+        chain.append(element)
+        element = read_attribute(element, "AXParent")
+    return chain
+
+
+def _topmost_at(process_identifier: int, x: float, y: float):
+    """What a real click would hit; None when it is not KakaoTalk"""
     error, element = HIServices.AXUIElementCopyElementAtPosition(HIServices.AXUIElementCreateSystemWide(), x, y, None)
     if error or element is None:
-        return False
+        return None
     error, owner = HIServices.AXUIElementGetPid(element, None)
-    return not error and owner == process_identifier
+    return element if not error and owner == process_identifier else None
 
 
-def click(process_identifier: int, x: float, y: float, is_right: bool = False) -> None:
-    """One real click, then the cursor goes back"""
-    if not _is_kakaotalk_at(process_identifier, x, y):
-        raise refused("share_click_blocked", "Another window covers the spot to click")
+def click(process_identifier: int, x: float, y: float, is_expected, is_right: bool = False) -> None:
+    """One real click, then the cursor goes back. is_expected(chain) judges what lies under the point right now"""
+    hit = _topmost_at(process_identifier, x, y)
+    if hit is None or not is_expected(ancestors(hit)):
+        raise refused("share_click_blocked", "Something else lies on the spot to click")
     button = Quartz.kCGMouseButtonRight if is_right else Quartz.kCGMouseButtonLeft
     events = ((Quartz.kCGEventRightMouseDown, Quartz.kCGEventRightMouseUp) if is_right
               else (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventLeftMouseUp))
@@ -116,6 +128,11 @@ def _button(picker, titles: tuple[str, ...]):
     return found[0] if len(found) == 1 else None
 
 
+def _shown_fields(target: ShareTarget) -> tuple:
+    """What a row shows, without its handle: rows can be reused when the list changes"""
+    return target.name, target.member_count, target.preview, target.is_self
+
+
 def _row_name(row) -> str:
     cell = find_child(row, "AXCell")
     text = find_child(cell, "AXStaticText") if cell else None
@@ -124,6 +141,14 @@ def _row_name(row) -> str:
 
 def _descriptions(cell) -> list[str]:
     return [str(read_attribute(child, "AXDescription") or "") for child in children_of(cell)]
+
+
+class ShareMayHaveBeenSent(ProKaTalkError):
+    def __init__(self):
+        super().__init__(
+            "share_may_have_been_sent", "Confirm was pressed but the app answered an error",
+            ["Check the target chat before trying again"],
+        )
 
 
 class MacosSharePicker:
@@ -158,15 +183,18 @@ class MacosSharePicker:
         if not write_attribute(field, "AXValue", query) or read_attribute(field, "AXValue") != query:
             raise refused("share_search_failed", "The search field did not take the room name")
         time.sleep(SEARCH_SETTLE_SECONDS)
-        # Two equal reads in a row: the list settled
-        previous = -1
-        for _attempt in range(10):
-            count = len(self._rows())
-            if count == previous:
-                break
-            previous = count
-            time.sleep(SEARCH_SETTLE_SECONDS / 2)
         # Only the name is read of every row: reading whole rows of a long list takes minutes
+        # Search results can still be changing: two equal reads of the rows that matter
+        previous = None
+        for _attempt in range(SETTLE_ATTEMPTS):
+            targets = self._read_targets(query, is_self)
+            if previous is not None and list(map(_shown_fields, targets)) == list(map(_shown_fields, previous)):
+                return targets
+            previous = targets
+            time.sleep(SEARCH_SETTLE_SECONDS / 2)
+        raise refused("share_search_unsettled", "The search results kept changing")
+
+    def _read_targets(self, query: str, is_self: bool) -> list[ShareTarget]:
         targets = []
         for row in self._rows():
             target = self._to_target(row) if _row_name(row) == query else None
@@ -196,21 +224,38 @@ class MacosSharePicker:
         return any(mark.startswith(screen_elements.SHARE_CHECK_PREFIX) and mark != screen_elements.SHARE_UNCHECKED_IMAGE
                    for mark in _descriptions(cell))
 
-    def send_to(self, target: ShareTarget) -> None:
-        """Choose this row with one click in a fresh picker, then confirm. Nothing is sent unless it is the one checked"""
+    def _is_only_target_checked(self, target: ShareTarget) -> bool:
+        """Every row is read again: exactly one is checked, and it still shows what the target showed"""
+        checked = [row for row in self._rows()
+                   if (cell := find_child(row, "AXCell")) is not None and self._is_checked(cell)]
+        if len(checked) != 1:
+            return False
+        shown = self._to_target(checked[0])
+        return shown is not None and _shown_fields(shown) == _shown_fields(target)
+
+    def send_to(self, target: ShareTarget, before_press, forget_press) -> None:
+        """Choose this row with one click > before_press() > prove the choice again > confirm.
+        ShareMayHaveBeenSent from the press on: the caller must never send it again by itself"""
         cell = find_child(target.handle, "AXCell")
         marks = [child for child in children_of(cell)
                  if str(read_attribute(child, "AXDescription") or "").startswith(screen_elements.SHARE_CHECK_PREFIX)]
         if len(marks) != 1 or _row_name(target.handle) != target.name or self._is_checked(cell):
             raise refused("share_row_changed", "The list changed while the room was chosen")
         x, y = middle_in_view(marks[0], self._scroll_area())
-        click(self._process_identifier, x, y)
+        click(self._process_identifier, x, y,
+              lambda chain: self._picker in chain and (marks[0] in chain or target.handle in chain))
+        if not wait_until(lambda: self._is_checked(cell), MENU_WAIT_SECONDS):
+            raise refused("share_target_not_selected", "The room could not be chosen")
         confirm = _button(self._picker, screen_elements.SHARE_CONFIRM_TITLES)
-        is_chosen = wait_until(lambda: self._is_checked(cell), MENU_WAIT_SECONDS)
-        if not is_chosen or confirm is None or not read_attribute(confirm, "AXEnabled"):
-            raise refused("share_target_not_selected", "The room could not be chosen alone")
+        if confirm is None or not read_attribute(confirm, "AXEnabled"):
+            raise refused("share_target_not_selected", "The room could not be chosen")
+        before_press()
+        if not self._is_only_target_checked(target):
+            forget_press()
+            raise refused("share_choice_changed", "What is checked is no longer exactly the chosen room")
+        # A busy app can report an error after it has acted
         if not press(confirm):
-            raise refused("share_not_confirmed", "The confirm button could not be pressed")
+            raise ShareMayHaveBeenSent()
 
     def close(self) -> None:
         # Found again: the element held since the opening can have gone stale

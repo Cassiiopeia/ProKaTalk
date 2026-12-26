@@ -53,12 +53,12 @@ env:
 
 on:
   push:
-    branches: ["develop"]
+    branches: ["main"]
   # Safety-net flow (direct push / squash merge): read the version again once VERSION-CONTROL has bumped it.
   workflow_run:
     workflows: ["PROJECT-VERSION-CONTROL"]
     types: [completed]
-    branches: ["develop"]
+    branches: ["main"]
   # A release without a PAT fires no push trigger (#551), so the release workflow wakes this directly.
   workflow_dispatch:
 

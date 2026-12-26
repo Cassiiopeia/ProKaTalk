@@ -24,7 +24,7 @@ name: CLOSE ISSUES ON RELEASE
 
 on:
   push:
-    branches: ["develop"]
+    branches: ["main"]
   workflow_dispatch:
 
 concurrency:

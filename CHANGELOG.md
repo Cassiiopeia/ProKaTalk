@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.36.0  
-**Last updated:** 2026-12-26T18:48:16Z  
+**Current version:** 0.36.1  
+**Last updated:** 2026-12-26T19:06:32Z  
+
+---
+
+## [0.36.1] - 2026-12-26
+
+**PR:** #376  
+
+**Bug fixes**
+- A message you deleted only on this computer no longer shows its text in `read`, `search` and other commands. It reads as `(deleted message)`
+- The installed skill and plugin now state the same version as the release
 
 ---
 

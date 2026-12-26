@@ -148,6 +148,10 @@ class Win32RoomDesktop(Win32Desktop):
         fields: list[int] = []
 
         def visit(control_handle: int, _) -> bool:
+    def has_control(self, window_handle: int, class_name: str, control_id: int) -> bool:
+        controls = self.list_child_controls(window_handle, class_name, visible_only=False)
+        return any(win32gui.GetDlgCtrlID(control) == control_id for control in controls)
+
             if win32gui.GetClassName(control_handle) == "Edit" and win32gui.GetDlgCtrlID(control_handle) == file_name_control_id:
                 fields.append(control_handle)
             return True

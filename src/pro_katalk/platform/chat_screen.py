@@ -38,6 +38,35 @@ class ChatRow:
     member_count: int | None = None  # as the list shows it: None for one-to-one chats and where rows are not listed
 
 
+# Kinds of message the share function is used on
+SHARED_KIND_TEXT = "text"
+SHARED_KIND_PHOTO = "photo"
+SHARED_KIND_VIDEO = "video"
+SHARED_KIND_FILE = "file"
+
+
+@dataclass(frozen=True)
+class SharedLine:
+    """A shareable message as the database has it, to find its row on screen"""
+
+    kind: str
+    photo_count: int  # 0 unless kind is photo
+    text: str  # "" unless kind is text
+    is_own: bool
+    sent_at: int  # epoch seconds
+
+
+@dataclass(frozen=True)
+class ShareTarget:
+    """One row of KakaoTalk's share picker"""
+
+    name: str
+    member_count: int | None  # None for one-to-one chats
+    preview: str  # last message the picker shows, "" when none
+    is_self: bool
+    handle: object  # OS element, opaque to services
+
+
 @dataclass(frozen=True)
 class MessageLine:
     """A text message as the database has it, to find its row on screen"""

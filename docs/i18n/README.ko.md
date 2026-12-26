@@ -84,6 +84,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | "그 방 공지 뭐야?" / "게시판에 뭐 올라왔어?" | `notices`, `posts` (macOS) |
 | "방에 누가 있어?" / "이번 주에 공유된 링크 찾아 줘" | `members` (macOS), `links` |
 | "나 간다고 해" | `send`, 확인 후 전송 |
+| "이 사진들 엄마한테 공유해 줘" | `forward`, 확인 후 카카오톡 공유로 전달 (macOS) |
 | "오늘 챙길 거 알려 줘" | `briefing` (macOS) |
 | "민아한테 답 오면 알려 줘" | `watch` (macOS) |
 | "내가 답 안 한 방 뭐 있어?" | `waiting` (macOS) |
@@ -123,6 +124,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | `briefing`: 지금 챙길 것만 모은 짧은 브리핑 | ✅ | — |
 | `members`, `calls`, `events`: 참여자 목록, 통화 기록, 일정 | ✅ | — |
 | `attachments`: 대화 속 사진과 파일 | ✅ | — |
+| `forward`: 카카오톡 공유로 다른 방에 전달하기 | ✅ | — |
 | `export`: CSV, 엑셀 내보내기 | ✅ | ✅ |
 | `chats`: 채팅방 별칭, 이름 캐시, 제외 목록 | ✅ | ✅ |
 | `send`: 검증한 채팅방에 글과 파일 보내기 | ✅ | ✅ |

@@ -40,6 +40,7 @@ Add `--brief` to every read: one line per message or room, a fraction of the siz
 | "What did I agree to do with X?" (약속) | `chats "X" --brief`, then `search "<word>" --chat <chat_id> --context 3 --brief`. Try the words people use (약속, 보자, 만나, 몇 시, 장소, a weekday or date); if nothing hits, `read <chat_id> --since <date> --brief` |
 | "Summarize the meeting talk of last week" | `chats "<room>" --brief`, `read <chat_id> --since <date> --until <date> --limit 0 --brief` |
 | "The photo X sent on <day>" | `attachments <chat_id> --brief`, pick by `date` and `sender`, `attachments <chat_id> --save <log_id> --to <folder>` |
+| "Share this with Mom", "pass those photos on to that room" | `forward <chat_id> --last --sender "<name>" --to "<room>"`, show the preview, after their yes add `--confirm <token>` |
 | "Who sent the link / file about Y?" | `search "Y" --context 2 --brief`, `links --since <date> --brief` |
 | "What is unread?" | `unread --per-room 10 --brief` |
 | "Tell me when X answers" | `watch --reply-to <chat_id> --brief`, in the background |
@@ -83,7 +84,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 | Who is in the room, is someone there | `members "<chat>"` (`--name`) |
 | Shared links | `links [chat]` |
 | Messages that mention me | `mentions [chat]` |
-| Photos, videos, voice messages, files (with names) | `attachments "<chat>"` (`--me` for the self chat; `--save <log_id> --to <folder>`) |
+| Photos, videos, voice messages, files (with names) | `attachments "<chat>"` (`--me` for the self chat; `--save <log_id> --to <folder>`, `--item all` for every photo of one message) |
 | Calls, missed calls | `calls [chat]` |
 | Schedules made in KakaoTalk | `events` (schedules posted to a board are in `posts`) |
 
@@ -189,6 +190,19 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 2. Only after their yes to that message, run the same command with `--confirm <token>`. The token works once, for 10 minutes, for that room and content.
 
 When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
+
+## Forwarding to another room (macOS)
+
+`forward` uses KakaoTalk's own share (message menu > share > room picker), so nothing is downloaded or uploaded again. Texts, photos, videos and files only; the Korean KakaoTalk UI is what was checked.
+
+- Choose the messages: `forward <chat_id> <log_id>...`, or `--last` (the newest attachments one person posted together: same sender, within 2 minutes of each other, nobody else in between; `--sender "<name>"` or `--sender me`), or `--since`/`--until` with `--sender`. `--from-me` takes the chat with yourself as the source.
+- Target: `--to "<room or person>"`, `--me`, or `--to-chat-id <id>` after `chat_name_ambiguous` (ask which by kind, member count and last message).
+- It answers `confirmation_required` like `send`: show both rooms and `data.messages`, and only after their yes add `--confirm <token>`. `--dry-run` only shows the preview.
+- `share_target_not_proven` or `share_message_uncertain`: nothing was shared, say so and do not retry in a loop.
+- `partly_sent` / `forward_not_confirmed`: say what was proven (`data.delivered`). `data.unknown_log_ids` may have arrived: ask the user to look, and never send them again on your own. Only `data.remaining_log_ids` were not tried. `already_shared`: tell them; `--again` only if they ask for a second copy.
+- `forward_other_content_arrived`: say at once that something else arrived in the target chat (`data.other_log_ids`) and ask them to look and delete it there if they did not send it themselves. Never retry.
+- A text with `is_text_cut` is shown only in part: say so and how long it is (`text_length`).
+- It takes over the mouse for a moment and needs KakaoTalk in front: tell the user to keep hands off. The target room opens briefly and may be marked read.
 
 ## Named rooms
 

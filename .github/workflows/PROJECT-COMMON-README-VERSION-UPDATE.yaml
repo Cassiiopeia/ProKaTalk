@@ -80,7 +80,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-          ref: ${{ github.event.repository.default_branch || 'main' }}
+          ref: main
 
       - name: Configure Git
         run: |
@@ -295,7 +295,7 @@ jobs:
       - name: Commit and push changes
         id: readme_commit
         run: |
-          DEFAULT_BRANCH="${{ github.event.repository.default_branch || 'main' }}"
+          DEFAULT_BRANCH="main"
           # Without README.md, git add dies with a pathspec error (128) (#726)
           if [ -f README.md ]; then git add README.md; fi
 
@@ -351,7 +351,7 @@ jobs:
         # default branch. The same README commit is carried over; nothing happens when both are the same branch.
         if: steps.readme_commit.outputs.commit != ''
         env:
-          RELEASE_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+          RELEASE_BRANCH: main
           REPO_DEFAULT: ${{ github.event.repository.default_branch }}
           README_COMMIT: ${{ steps.readme_commit.outputs.commit }}
         run: |

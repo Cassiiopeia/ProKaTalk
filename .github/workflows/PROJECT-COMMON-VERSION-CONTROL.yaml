@@ -67,7 +67,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-          ref: ${{ github.event.repository.default_branch || 'main' }}
+          ref: main
 
       - name: Detect release merge (safety guard)
         id: release_guard
@@ -223,7 +223,7 @@ jobs:
                   echo "⚠️ Push failed, syncing remote changes..."
 
                   # Fetch the latest from remote and rebase
-                  if git pull --rebase origin ${{ github.event.repository.default_branch || 'main' }}; then
+                  if git pull --rebase origin main; then
                     echo "✅ Rebase succeeded, retrying push..."
                   else
                     echo "❌ Rebase failed, resolve the conflict"
@@ -297,7 +297,7 @@ jobs:
         if: steps.commit.outputs.pushed == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+          RELEASE_BRANCH: main
         run: |
           python3 .github/scripts/dispatch_downstream.py dispatch \
             --repo "${{ github.repository }}" \
@@ -310,7 +310,7 @@ jobs:
         if: steps.commit.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+          RELEASE_BRANCH: main
           REPO_DEFAULT: ${{ github.event.repository.default_branch }}
           NEW_VERSION: ${{ steps.version.outputs.new_version }}
         run: |

@@ -74,7 +74,7 @@
     ".github/scripts/play_review_gate.py": "d39b31101e05537b",
     ".github/scripts/pr_summary_comment.py": "65f5cf8424a632bf",
     ".github/scripts/qa_bot_messages.py": "a8ad5638fa95311b",
-    ".github/scripts/release_notes.py": "d4976ae10b716493",
+    ".github/scripts/release_notes.py": "60c7fac714b5a619",
     ".github/scripts/select_xcode.py": "f06faa25e0ebc4bc",
     ".github/scripts/store_build_guard.py": "dec9172f3c2107cd",
     ".github/scripts/store_deploy_config.py": "e6e1028497c39c34",
@@ -93,6 +93,7 @@
     ".github/config/project-types.json": "316b685f4c4989aa",
     ".github/config/store-deploy.json.example": "600d9373e0100110",
     ".github/config/wizard-prompts.yml": "713e1a7fca9526a6",
-    ".github/scripts/ios_fastlane/Fastfile.ios.template": "577f0bcf4e55ce1a"
+    ".github/scripts/ios_fastlane/Fastfile.ios.template": "577f0bcf4e55ce1a",
+    ".github/scripts/changelog_manager.py": "32da507273358c26"
   }
 }

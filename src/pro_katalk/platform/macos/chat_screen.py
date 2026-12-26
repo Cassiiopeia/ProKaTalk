@@ -19,6 +19,7 @@ from pro_katalk.platform.macos.accessibility import (
 from pro_katalk.platform.macos.chat_window import (
     close_kept_chat,
     find_kept_chat,
+    is_usable_kept_window,
     open_chat_window,
     windows_titled,
 )
@@ -238,9 +239,13 @@ class MacosChatScreenProvider:
         yield find_kept_chat(running, application, chat_id)
 
     def has_kept_chat(self, chat_id: int) -> bool:
-        """Whether a window of ours is recorded: one the user had open already is never ours"""
+        """Whether our window can be found now: one the user had open already is never ours, and one the app does
+        not list cannot be used"""
         record = read_kept_window(chat_id)
-        return bool(record) and not record.get("is_closed_by_user")
+        if not record or record.get("is_closed_by_user"):
+            return False
+        running = running_kakaotalk()
+        return is_usable_kept_window(running, application_element(running.processIdentifier()), record)
 
     def forget_closed_kept_chat(self, chat_id: int) -> None:
         """A new grant: an earlier "the user closed it" no longer holds. A window of ours that still exists stays

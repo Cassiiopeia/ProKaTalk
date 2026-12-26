@@ -138,7 +138,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
-| `login`: Log in again: asked for, one login with what is saved in the OS keychain | ✅ | ✅ |
+| `login`: Log in again: asked for, one login with a login saved in the OS keychain (several can be saved by name) | ✅ | ✅ |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.
@@ -182,7 +182,7 @@ Say it to your agent; no file to edit.
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
 | No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
 
-- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out
+- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand
 <!-- settings:end -->
 
 ## How it works

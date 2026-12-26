@@ -81,7 +81,10 @@ def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = 
     config = _read_valid_config()
     before = read_setting(setting.key)
     if setting.loosens(before, value):
-        refusal = check_loosening({"setting": setting.key, "from": before, "to": value}, confirm_token)
+        change = {"setting": setting.key, "from": before, "to": value}
+        if value and setting.turn_on_warning:
+            change.update(warning=setting.turn_on_warning, warning_korean=setting.turn_on_warning_korean)
+        refusal = check_loosening(change, confirm_token)
         if refusal is not None:
             return refusal
     *parents, name = setting.key.split(".")

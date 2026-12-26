@@ -90,6 +90,8 @@ class Setting:
     saved_texts: tuple[str, ...] = ()  # answer of the generic setter: on and off, or one text
     shown_position: int = 0  # place in `config show`, 0 means not shown
     shown_name: str = ""  # when the last part of the key says too little in command answers
+    turn_on_warning: str = ""  # said when turning it on asks for the user's yes, and in the documents
+    turn_on_warning_korean: str = ""
     replaces_key: str = ""  # an older key that never took effect: removed when this one is set by its command
 
     def __post_init__(self):
@@ -150,6 +152,8 @@ SETTINGS: tuple[Setting, ...] = (
         loosens=loosens_when_turned_on,
         say_name="auto-login", say_position=125, unverified_platforms=BOTH_PLATFORMS,
         shown_position=45, shown_name="is_auto_login_enabled", replaces_key="auto_login.is_enabled",
+        turn_on_warning="If KakaoTalk is in use on another computer, that one may be logged out",
+        turn_on_warning_korean="다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요",
         is_saved_login_needed=True, simple_command_name="auto-login", simple_command_position=40,
         saved_texts=("Logging in again by itself was turned on", "Logging in again by itself was turned off"),
     ),

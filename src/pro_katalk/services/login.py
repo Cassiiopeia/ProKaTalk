@@ -7,6 +7,7 @@ import time
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
 from pro_katalk.platform.platform_selection import select_login_screen
@@ -18,6 +19,8 @@ PASSWORD_ENTRY = "kakaotalk-password"
 # Repeated failures can lock the account, so one try per hour
 SECONDS_BETWEEN_ATTEMPTS = 3600
 ATTEMPT_FILE_NAME = "last_attempt.json"
+# Present from the "another device logged in" notice until the chat list is seen again: automatic login waits
+OTHER_DEVICE_SEEN_FILE_NAME = "other_device_notice_seen"
 
 
 def _keychain():
@@ -103,18 +106,63 @@ def has_saved_login() -> bool:
     return True
 
 
-def log_in() -> CommandResult:
-    """Only on a certain login screen > saved login > one attempt, then stop."""
+def screen_locked_error() -> ProKaTalkError:
+    return ProKaTalkError(
+        "screen_locked", "The screen is locked, so nothing can be typed", ["Unlock it and run the command again"])
+
+
+def other_device_logged_out_error() -> ProKaTalkError:
+    """Another device signed in on purpose: logging back in would fight it"""
+    return ProKaTalkError(
+        "logged_out_by_other_device",
+        "KakaoTalk was logged out because another device logged in; it was left as it is",
+        ["Tell the user. Only if they ask: pro-katalk login"],
+    )
+
+
+def _other_device_seen_path():
+    return resolve_work_folder("login") / OTHER_DEVICE_SEEN_FILE_NAME
+
+
+def remember_other_device_notice() -> None:
+    _other_device_seen_path().parent.mkdir(parents=True, exist_ok=True)
+    _other_device_seen_path().touch(mode=OWNER_ONLY_FILE_MODE)
+
+
+def has_seen_other_device_notice() -> bool:
+    return _other_device_seen_path().exists()
+
+
+def forget_other_device_notice() -> None:
+    _other_device_seen_path().unlink(missing_ok=True)
+
+
+def log_in(is_automatic: bool = False) -> CommandResult:
+    """Only on a certain login screen > saved login > one attempt, then stop.
+    is_automatic: nobody asked for this one, so the other-device notice is never closed"""
     with hold_screen_lock():
-        return _log_in_once()
+        return _log_in_once(is_automatic)
 
 
-def _log_in_once() -> CommandResult:
+def _stop_automatic_at_notice(screen) -> None:
+    if screen.is_logged_out_notice_shown():
+        remember_other_device_notice()
+        raise other_device_logged_out_error()
+
+
+def _log_in_once(is_automatic: bool) -> CommandResult:
     screen = select_login_screen()
-    screen.close_logged_out_notice()
+    # Before anything is typed or counted as an attempt
+    if screen.is_screen_locked():
+        raise screen_locked_error()
+    if is_automatic:
+        _stop_automatic_at_notice(screen)
+    else:
+        screen.close_logged_out_notice()
     screen.raise_if_other_device_dialog_shown()
     if not screen.is_login_screen_shown():
         if screen.is_chat_list_shown():
+            forget_other_device_notice()
             return CommandResult(is_ok=True, code="login_not_needed", summary="The chat list is shown, so KakaoTalk is logged in")
         raise ProKaTalkError(
             "login_state_unknown",
@@ -122,6 +170,9 @@ def _log_in_once() -> CommandResult:
             ["Wait for KakaoTalk to finish starting, or look at the window, then run again"],
         )
     email, password = _read_saved_login()
+    # The notice may have come up while the screen was being looked at
+    if is_automatic:
+        _stop_automatic_at_notice(screen)
     _record_attempt()
     outcome = screen.submit_login(email, password)
     if outcome == LOGIN_REJECTED:
@@ -133,4 +184,5 @@ def _log_in_once() -> CommandResult:
         if screen.is_wrong_password_shown():
             next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")
         raise ProKaTalkError("login_failed", "KakaoTalk did not reach the chat list", next_steps)
+    forget_other_device_notice()
     return CommandResult(is_ok=True, code="logged_in", summary="Logged in with the saved login")

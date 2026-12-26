@@ -73,6 +73,16 @@ def _with_done_reaction(error: Exception, reaction_result: dict | None) -> Excep
     return error
 
 
+def _would_ask(actions: list[str], chat_name: str | None, chat_id: int | None, preferences) -> bool:
+    """Known before the app is looked at, from the name alone"""
+    alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
+    title = alias.title if alias else (chat_name or "")
+    is_self_chat = (chat_name is None and chat_id is None) or bool(alias and alias.is_self_chat)
+    policy = load_confirmation_policy()
+    return any(
+        policy.needs_confirmation(action, title, is_self_chat, alias is not None, chat_id=chat_id) for action in actions)
+
+
 BYTES_PER_MEGABYTE = 1024 * 1024
 
 
@@ -111,9 +121,12 @@ def send_message(
     preferences = load_send_preferences()
     _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
 
-    # A dry run or a draft to approve only looks
-    if not is_dry_run and not is_ask_only:
-        log_in_if_asked()
+    # A dry run only looks; a call that will ask first does not log in either
+    if not is_dry_run:
+        asked_actions = [ACTION_REPLY if quote_log_id is not None else ACTION_SEND_TEXT] if text else []
+        asked_actions += [ACTION_SEND_FILE] if resolved_paths else []
+        log_in_if_asked(is_only_asking=confirm_token is None and (
+            is_ask_only or _would_ask(asked_actions, chat_name, chat_id, preferences)))
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files and not preferences.should_try_windows_file_sending:
             raise ProKaTalkError(

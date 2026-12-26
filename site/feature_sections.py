@@ -146,7 +146,11 @@ def settings_markdown(language: str) -> str:
         title, say = _saying_words(saying, language)
         marks = _table_marks(language, saying.platforms, saying.unverified_platforms)
         rows.append(f"| {say} | {title} | {marks} |")
-    return "\n".join(rows)
+    notes = [
+        f"- {_saying_words(saying, language)[0]}: {saying.warning_korean if language == KOREAN else saying.warning}"
+        for saying in setting_entries().values() if saying.warning
+    ]
+    return "\n".join(rows + (["", *notes] if notes else []))
 
 
 def _with_block(text: str, name: str, body: str) -> str:

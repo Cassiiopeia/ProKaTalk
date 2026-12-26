@@ -250,7 +250,7 @@ A send by a registered alias goes out at once when exactly one room has its titl
 
 ## Logging in again by itself
 
-`config auto-login on` (asks first; needs a saved login) makes a command that is about to use the app log in once when KakaoTalk shows the login screen. It does nothing when the screen is locked (`screen_locked`), when another device logged in (`logged_out_by_other_device`), or while the computer is in use (`user_is_active`): pass the message on and do not work around it. A dry run or `--ask` never logs in. When it did log in, the answer carries `data.is_logged_in_automatically`: tell the user. One try an hour, as with `login`.
+`config auto-login on` (asks first; needs a saved login) makes a command that is about to use the app log in once when KakaoTalk shows the login screen. It does nothing when the screen is locked (`screen_locked`), when another device logged in (`logged_out_by_other_device`), or while the computer is in use (`user_is_active`): pass the message on and do not work around it. A dry run never logs in; a call that would only ask for the user's yes does not either (`login_needed_before_asking`). After another device logged in, automatic login stays quiet until the user has logged in again. Before turning it on say data.change.warning. When it did log in, the answer carries `data.is_logged_in_automatically`: tell the user. One try an hour, as with `login`.
 
 ## Settings
 
@@ -282,6 +282,8 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | "Keep it short and polite" / "짧고 정중하게 써" | Tone note | `style set <level> tone_note <value>` | macOS, Windows |
 | "Use a thumbs-up in this room" / "이 방에서는 엄지로 눌러" | Reaction per room or person | `style set <level> reaction <value>` | macOS |
 | "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set <level> reply_reaction <value>` | macOS (unverified) |
+
+- "Logging in again": If KakaoTalk is in use on another computer, that one may be logged out / 다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요
 <!-- settings:end -->
 
 Also: `config show` (all settings), `config confirm show` (what asks), `config reset` (start over, or a broken file answering `config_invalid`; keeps a copy), `config include <chat>` (read an excluded chat again), `config remove-chat-alias <name>`, `alias list` / `alias remove`. `config confirmation off` never covered forwarding; `config confirm set ... --room "<title, alias or me>"` changes one room.

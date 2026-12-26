@@ -172,6 +172,8 @@ Say it to your agent; no file to edit.
 | Keep it short and polite | Tone note | ✅ | ✅ |
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
 | No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
+
+- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out
 <!-- settings:end -->
 
 ## How it works

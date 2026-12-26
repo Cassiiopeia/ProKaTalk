@@ -60,7 +60,17 @@ def show_settings() -> CommandResult:
     data = {"confirm": {action: load_confirmation_policy().default_mode(action) for action in ACTIONS}}
     for setting in sorted((s for s in SETTINGS if s.shown_position), key=lambda s: s.shown_position):
         data[setting.name] = parsed[setting.key] if setting.key in parsed else read_setting(setting.key)
-    return CommandResult(is_ok=True, code="settings_shown", summary="The current settings", data=data)
+    return CommandResult(
+        is_ok=True, code="settings_shown", summary="The current settings", data=data, hints=_say_ineffective_old_values())
+
+
+def _say_ineffective_old_values() -> list[str]:
+    """An old true that now could act is not taken as a yes: the user is asked to turn it on again"""
+    return [
+        f"{setting.replaces_key} was true but never did anything. It works now only after: pro-katalk {setting.command}"
+        for setting in SETTINGS
+        if setting.replaces_key and read_setting(setting.replaces_key) and not read_setting(setting.key)
+    ]
 
 
 def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = None) -> CommandResult:
@@ -79,6 +89,8 @@ def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = 
     for parent in parents:
         block = block.setdefault(parent, {})
     block[name] = value
+    if setting.replaces_key:
+        block.pop(setting.replaces_key.rsplit(".", 1)[-1], None)
     write_config(config)
     saved = _saved(setting.saved_texts[0 if value is not False else 1], {setting.name: value})
     if setting.is_saved_login_needed and value and not has_saved_login():

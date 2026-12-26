@@ -18,7 +18,7 @@ _has_logged_in = False
 def log_in_if_asked() -> None:
     """Never called for a dry run or --ask: those only look"""
     global _has_logged_in
-    if not read_setting("auto_login.is_enabled"):
+    if not read_setting("auto_login.is_turned_on"):
         return
     screen = select_login_screen()
     if not screen.is_app_running():

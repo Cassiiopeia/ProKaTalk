@@ -1,14 +1,36 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T10:57:58Z",
-    "currentVersion": "0.35.1",
+    "lastUpdated": "2026-12-26T16:56:39Z",
+    "currentVersion": "0.35.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 69
+    "totalReleases": 70
   },
   "releases": [
+    {
+      "version": "0.35.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 360,
+      "raw_summary": "## Release notes\n\n**Bug fixes**\n- The assistant asks less often: a number already contained in answers it has sent no longer needs your approval again, and the Korean word \"this\" next to a number is no longer read as a digit\n- The assistant keeps track of the messages it sent after it is turned off and on again\n- No reaction is added when you call the assistant in the chat with yourself\n- New releases are now published to GitHub, npm and PyPI automatically",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "The assistant asks less often: a number already contained in answers it has sent no longer needs your approval again, and the Korean word \"this\" next to a number is no longer read as a digit",
+            "The assistant keeps track of the messages it sent after it is turned off and on again",
+            "No reaction is added when you call the assistant in the chat with yourself",
+            "New releases are now published to GitHub, npm and PyPI automatically"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.35.1",
       "project_type": "python",

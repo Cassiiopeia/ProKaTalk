@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.35.1  
-**Last updated:** 2026-12-26T10:57:58Z  
+**Current version:** 0.35.2  
+**Last updated:** 2026-12-26T16:56:39Z  
+
+---
+
+## [0.35.2] - 2026-12-26
+
+**PR:** #360  
+
+**Bug fixes**
+- The assistant asks less often: a number already contained in answers it has sent no longer needs your approval again, and the Korean word "this" next to a number is no longer read as a digit
+- The assistant keeps track of the messages it sent after it is turned off and on again
+- No reaction is added when you call the assistant in the chat with yourself
+- New releases are now published to GitHub, npm and PyPI automatically
 
 ---
 

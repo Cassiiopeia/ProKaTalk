@@ -33,6 +33,7 @@ from pro_katalk.services import (
     message_sending,
     screen_lock,
     style_settings,
+    watch_running,
 )
 from pro_katalk.services import settings as settings_service
 from pro_katalk.services.config_file import read_config
@@ -381,7 +382,8 @@ def assistant(send, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(assistant_notice, "send_message", lambda *arguments, **options: SimpleNamespace(code="sent"))
     monkeypatch.setattr(assistant_waiting, "react_to_message",
                         lambda *arguments, **options: SimpleNamespace(code="reacted", data={"reaction": "check"}))
-    monkeypatch.setattr(assistant_waiting, "find_stale_freshness", lambda database: None)
+    monkeypatch.setattr(watch_running, "find_stale_freshness", lambda database: None)
+    monkeypatch.setattr(watch_running, "find_quiet_spell", lambda database: None)
     monkeypatch.setattr(assistant_waiting, "BURST_QUIET_SECONDS", 0)
     monkeypatch.setattr(assistant_answering, "find_self_chat_id", lambda database: 99)
     monkeypatch.setattr(chat_selection, "load_room_directory", lambda: rooms)

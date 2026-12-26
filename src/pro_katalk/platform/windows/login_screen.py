@@ -65,6 +65,14 @@ class WindowsLoginScreen:
         # Unused for now: Windows answers come from the app's screen, so there is no stale database
         return bool(self._desktop.list_kakaotalk_windows())
 
+    def has_network_connection(self) -> bool | None:
+        # Unused: Windows has no local copy to go stale and no waiting on one
+        return None
+
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        # Unused: nothing on Windows waits on the app
+        return None
+
     def is_screen_locked(self) -> bool:
         return user_session.is_screen_locked()
 

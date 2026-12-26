@@ -128,7 +128,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `react`: Add a reaction to a message | ✅ | — |
 | `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
-| `alias`: Name rooms, then send to them without confirming each time | — | ✅ |
+| `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |

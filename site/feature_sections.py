@@ -17,6 +17,8 @@ READMES = {ENGLISH: ROOT / "README.md", KOREAN: ROOT / "docs" / "i18n" / "README
 CHIPS = ((PLATFORM_MACOS, "Mac"), (PLATFORM_WINDOWS, "Windows"))
 FALLBACK_GROUP = "more"
 STYLE_PREFIX = "style."
+# config actions said in more than one way: each way has its own sentence
+ACTION_WAYS = {"confirm": ("action", "room")}
 FEATURE_HEADERS = {ENGLISH: "| Feature | macOS | Windows |", KOREAN: "| 기능 | macOS | Windows |"}
 SETTING_HEADERS = {
     ENGLISH: "| Say this | What changes | macOS | Windows |",
@@ -36,7 +38,10 @@ def listed_features() -> list[Feature]:
 
 
 def setting_names() -> list[str]:
-    actions = [action for action in ACTION_VALUES if action != "show"]
+    actions = [
+        name for action in ACTION_VALUES if action != "show"
+        for name in ([f"{action}.{way}" for way in ACTION_WAYS[action]] if action in ACTION_WAYS else [action])
+    ]
     return actions + [STYLE_PREFIX + field.name for field in STYLE_FIELDS]
 
 

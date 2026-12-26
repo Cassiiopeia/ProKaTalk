@@ -147,6 +147,8 @@ Say it to your agent; no file to edit.
 | Say this | What changes | macOS | Windows |
 |---|---|---|---|
 | Stop asking me before sending | Confirmation before sending | ✅ | ✅ |
+| Send photos without asking | Confirmation per kind of send | ✅ | ✅ |
+| Always ask me for this room | Confirmation per room | ✅ | ✅ |
 | Brief me without asking | Briefing without asking | ✅ | ✅ |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |

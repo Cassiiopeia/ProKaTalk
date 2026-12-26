@@ -393,6 +393,28 @@
         "title": "Confirmation before sending"
       }
     },
+    "confirm.action": {
+      "systems": "both",
+      "ko": {
+        "say": "사진은 묻지 말고 보내",
+        "title": "보내기 종류별 확인"
+      },
+      "en": {
+        "say": "Send photos without asking",
+        "title": "Confirmation per kind of send"
+      }
+    },
+    "confirm.room": {
+      "systems": "both",
+      "ko": {
+        "say": "이 방은 꼭 물어봐",
+        "title": "방별 확인"
+      },
+      "en": {
+        "say": "Always ask me for this room",
+        "title": "Confirmation per room"
+      }
+    },
     "briefing": {
       "systems": "both",
       "ko": {

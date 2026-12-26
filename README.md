@@ -182,7 +182,7 @@ Say it to your agent; no file to edit.
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
 | No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
 
-- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out
+- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand
 <!-- settings:end -->
 
 ## How it works

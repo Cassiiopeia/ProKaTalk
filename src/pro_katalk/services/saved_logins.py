@@ -62,8 +62,11 @@ def list_names() -> list[str]:
 
 def find_name(wanted: str) -> str | None:
     """The saved name meant: the Windows store tells no upper case from lower, so no name may differ by that alone"""
-    taken = (FIRST_ACCOUNT_NAME, *_read_other_names())
-    return next((name for name in taken if name.casefold() == wanted.casefold() and name in list_names()), None)
+    names = list_names()
+    # The exact spelling first: two saved before names were compared this way must both stay reachable
+    if wanted in names:
+        return wanted
+    return next((name for name in names if name.casefold() == wanted.casefold()), None)
 
 
 def mask_address(address: str) -> str:

@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.37.0  
-**Last updated:** 2026-12-26T19:35:07Z  
+**Current version:** 0.38.0  
+**Last updated:** 2026-12-26T19:47:40Z  
+
+---
+
+## [0.38.0] - 2026-12-26
+
+**PR:** #381  
+
+**New features**
+- Save several logins under names and choose one: `auth set <name>`, `auth list`, `login <name>`. Removing one asks for confirmation
+- The login you saved before stays as it is, under the name `default`
+- Automatic login uses only the account that logged in last
+
+**Known limit**
+- If you sign in to another account by hand in KakaoTalk, the tool does not know about it
 
 ---
 

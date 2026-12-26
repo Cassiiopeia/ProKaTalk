@@ -61,8 +61,8 @@ class RoomChoice:
     title: str  # "" for the chat with yourself
     chat_id: int | None  # None when no id can be known (no database) or no room has the title
     is_self_chat: bool
-    kind: str = ""
-    member_count: int = 0
+    kind: str | None = None
+    member_count: int | None = None  # None when not known
 
     def to_shown_dict(self) -> dict:
         """The room the user says yes to; the token is tied to it, not to the word they typed"""
@@ -110,7 +110,7 @@ def _find_room(policy: ConfirmationPolicy, room: str, mode: str) -> RoomChoice:
         return RoomChoice(title, None, False)
     found = matches[0]
     is_self_chat = found.kind == ROOM_KIND_SELF
-    return RoomChoice("" if is_self_chat else found.name, found.chat_id, is_self_chat, found.kind, found.member_count)
+    return RoomChoice("" if is_self_chat else found.name, found.chat_id, is_self_chat, found.kind, found.member_count or None)
 
 
 def _room_label(key: str, directory: RoomDirectory | None) -> str:
@@ -246,7 +246,7 @@ def _asked_ways(policy: ConfirmationPolicy, action: str, choice: RoomChoice | No
     )
     return [policy.needs_confirmation(
                 action, choice.title, choice.is_self_chat, is_by_alias, chat_id=choice.chat_id,
-                member_count=choice.member_count)
+                member_count=choice.member_count, room_kind=choice.kind)
             for is_by_alias in ((False, True) if has_alias else (False,))]
 
 

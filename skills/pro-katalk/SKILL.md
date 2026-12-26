@@ -200,7 +200,7 @@ Every command that reads the database (`chats`, `read`, `search`, `notices`, `po
 
 `forward`: always show the preview first (room kind and member count, how many photos, videos, files and texts). When the user had already said both the room and the bundle clearly, report that preview and go on; when the target has 3 or more people, ask once more.
 
-The tool itself asks (`confirmation_required`) for a room sharing its title with another and for a forward into 3 or more people, even when the action is `auto` everywhere; only `config confirm set ... auto --room <that room>` stops it.
+The tool itself asks (`confirmation_required`) for a room sharing its title with another and for a forward into a group or open chat of 3 or more people (or of unknown size), even when the action is `auto` everywhere; only `config confirm set ... auto --room <that room>` stops it.
 
 A command whose action is set to `auto` answers `sent` / `forwarded` / `reacted` straight away: do not ask before it, and say what was done. What asks and what does not: `config confirm show` (show `data.table_markdown`). After setting an action back to `ask`, when `data.rooms_still_auto` is not empty, ask the user once whether those rooms ask again too (`--with-rooms`).
 

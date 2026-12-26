@@ -162,7 +162,7 @@ def _find_target(request: ForwardRequest, directory: RoomDirectory, preferences:
     rivals = [] if is_self else [other for other in directory.find_named(room.name) if other.chat_id != room.chat_id]
     should_confirm = request.is_ask_only or load_confirmation_policy().needs_confirmation(
         ACTION_FORWARD, room.name, is_self, is_title_shared=bool(rivals), chat_id=room.chat_id,
-        member_count=room.member_count)
+        member_count=room.member_count or None, room_kind=room.kind)
     return Target(room, rivals, should_confirm)
 
 

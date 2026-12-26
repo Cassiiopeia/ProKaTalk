@@ -6,6 +6,7 @@ the old confirmation switch > ask."""
 from dataclasses import dataclass, field
 
 from pro_katalk.core.room_name_matching import is_same_room_name
+from pro_katalk.platform.chat_screen import ROOM_KIND_DIRECT, ROOM_KIND_SELF
 from pro_katalk.services.chat_preferences import SendPreferences, load_send_preferences
 from pro_katalk.services.config_file import invalid_config, read_config
 
@@ -73,16 +74,18 @@ class ConfirmationPolicy:
 
     def needs_confirmation(
         self, action: str, room_title: str, is_self_chat: bool = False, is_by_alias: bool = False,
-        is_title_shared: bool = False, chat_id: int | None = None, member_count: int = 0,
+        is_title_shared: bool = False, chat_id: int | None = None, member_count: int | None = None,
+        room_kind: str | None = None,
     ) -> bool:
-        """is_by_alias: the room was named by its alias. is_title_shared: two chats have this title"""
+        """is_by_alias: the room was named by its alias. is_title_shared: two chats have this title.
+        member_count and room_kind None: not known, which is treated as a room many people read"""
         if self.is_always_confirm(room_title, is_self_chat):
             return True
         modes = self.room_modes(action, room_title, is_self_chat, chat_id)
         if MODE_ASK in modes:
             return True
         # Easy to aim wrong, or seen by many: only a setting for this chat id stops the question
-        is_wide_forward = action == ACTION_FORWARD and member_count >= WIDE_AUDIENCE_MEMBER_COUNT
+        is_wide_forward = action == ACTION_FORWARD and _may_have_wide_audience(room_kind, member_count, is_self_chat)
         if (is_title_shared or is_wide_forward) and not self.is_set_to_auto_by_id(action, chat_id):
             return True
         if MODE_AUTO in modes:
@@ -90,6 +93,13 @@ class ConfirmationPolicy:
         if action == ACTION_SEND_TEXT and is_by_alias:
             return False
         return self.default_mode(action) == MODE_ASK
+
+
+def _may_have_wide_audience(room_kind: str | None, member_count: int | None, is_self_chat: bool) -> bool:
+    if is_self_chat or room_kind in (ROOM_KIND_DIRECT, ROOM_KIND_SELF):
+        return False
+    # A group or open chat whose count is missing (stored as 0) can be any size
+    return not member_count or member_count >= WIDE_AUDIENCE_MEMBER_COUNT
 
 
 def _parse_modes(entry) -> dict[str, str]:

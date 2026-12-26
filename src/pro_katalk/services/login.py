@@ -16,7 +16,7 @@ from pro_katalk.services.screen_lock import hold_screen_lock
 KEYCHAIN_SERVICE_NAME = "pro-katalk"
 EMAIL_ENTRY = "kakaotalk-email"
 PASSWORD_ENTRY = "kakaotalk-password"
-# Repeated failures can lock the account, so one try per hour
+# Repeated failures can lock the account: after a try that did not succeed, the next one waits an hour
 SECONDS_BETWEEN_ATTEMPTS = 3600
 ATTEMPT_FILE_NAME = "last_attempt.json"
 # Present from the "another device logged in" notice until the chat list is seen again: automatic login waits
@@ -96,6 +96,10 @@ def _record_attempt() -> None:
             "login_attempted_recently", "A login was already tried within the hour", ["Log in by hand in KakaoTalk"]
         )
     _write_last_attempt(time.time())
+
+
+def _forget_last_attempt() -> None:
+    (resolve_work_folder("login") / ATTEMPT_FILE_NAME).unlink(missing_ok=True)
 
 
 def has_saved_login() -> bool:
@@ -185,4 +189,6 @@ def _log_in_once(is_automatic: bool) -> CommandResult:
             next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")
         raise ProKaTalkError("login_failed", "KakaoTalk did not reach the chat list", next_steps)
     forget_other_device_notice()
+    # A login that worked is no risk to the account: quitting KakaoTalk soon after must not block the next one
+    _forget_last_attempt()
     return CommandResult(is_ok=True, code="logged_in", summary="Logged in with the saved login")

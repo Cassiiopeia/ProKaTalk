@@ -22,6 +22,7 @@ def _add_arguments(parser) -> None:
     target.add_argument("--room", metavar="CHAT", help="set or unset for one room: chat id, alias or name part")
     target.add_argument("--person", metavar="NAME", help="set or unset for one person: name or person_id")
     parser.add_argument("--limit", type=int, help="samples: how many of the user's own messages (default 30)")
+    parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to a new assistant name while it is on")
 
 
 def _run(arguments) -> CommandResult:
@@ -33,10 +34,10 @@ def _run(arguments) -> CommandResult:
     if action == "show":
         return style_settings.show_styles(values[0] if values else None)
     if action == "set":
-        return style_settings.set_style(*values, arguments.room, arguments.person)
+        return style_settings.set_style(*values, arguments.room, arguments.person, arguments.confirm)
     if action == "unset":
         field_name = values[0] if values else None
-        return style_settings.unset_style(field_name, arguments.room, arguments.person)
+        return style_settings.unset_style(field_name, arguments.room, arguments.person, arguments.confirm)
     if action == "preview":
         return style_settings.preview_style(values[0])
     limit = style_settings.DEFAULT_SAMPLE_LIMIT if arguments.limit is None else arguments.limit

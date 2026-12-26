@@ -15,6 +15,7 @@ from pro_katalk.services.assistant_grants import (
     Grant,
 )
 from pro_katalk.services.assistant_limits import read_capped
+from pro_katalk.services.assistant_members import list_member_names, normalize_name
 from pro_katalk.services.chat_directory import ChatDirectory
 from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import describe_room_style, load_speaking_styles, read_room_facts
@@ -22,6 +23,7 @@ from pro_katalk.services.speaking_styles import describe_room_style, load_speaki
 KIND_CALL = "call"
 KIND_FOLLOW_UP = "follow_up"
 KIND_MAYBE = "maybe"  # the calling word is there but it may not be a call
+KIND_LIMIT_REACHED = "limit_reached"  # somebody else called too often: told once, not answered unasked
 KIND_MESSAGE = "message"  # mode all: something somebody else wrote, with no calling word
 SECONDS_PER_MINUTE = 60
 CALL_LIMIT_WINDOW_SECONDS = 10 * SECONDS_PER_MINUTE
@@ -44,21 +46,34 @@ class Message:
 class Voice:
     """How the assistant speaks and is called in one room. The name's one home is the speaking style"""
 
-    openings: tuple[str, ...]  # how an assistant message starts: such a message is never a call
+    openings: tuple[str, ...]  # whole first lines of an assistant message
     words: list[str]  # the assistant's name here, then the other calling words
 
 
-def read_voice(database: ChatDatabase, chat_id: int) -> Voice:
+def read_voice(database: ChatDatabase, chat_id: int, is_keeping_member_names: bool = False) -> Voice:
+    """A word that is also a member's name calls nobody: a rename or a new member cannot slip past"""
     style = describe_room_style(read_room_facts(ChatDirectory(database), chat_id), load_speaking_styles())
-    openings = tuple(part for part in (style.get("opening"), style.get("mark")) if part)
+    opening, mark = (style.get("opening") or "").strip(), (style.get("mark") or "").strip()
     name = (style.get("assistant_name") or "").strip()
     words = [name] if name else []
     words += [word for word in read_setting("assistant.call_words") if word not in words]
+    # An opening that is only the name is how one calls it, not how its messages start
+    bare_names = {normalize_name(word) for word in words}
+    openings = tuple(dict.fromkeys(
+        line for line in (opening, f"{mark} {opening}".strip())
+        if line and normalize_name(line.strip("!?.,~ ")) not in bare_names))
+    if not is_keeping_member_names:
+        taken = list_member_names(database, chat_id)
+        words = [word for word in words if normalize_name(word) not in taken]
     return Voice(openings, words)
 
 
 def is_from_assistant(grant: Grant, message: Message, voice: Voice) -> bool:
-    return message.log_id in grant.sent_log_ids or message.text.startswith((NOTICE_PREFIX, *voice.openings))
+    """The record of what was sent decides; the opening line only helps where no id could be recorded"""
+    if message.log_id in grant.sent_log_ids:
+        return True
+    first_line = message.text.split("\n", 1)[0].strip()
+    return message.is_own and (first_line.startswith(NOTICE_PREFIX) or first_line in voice.openings)
 
 
 def is_allowed_caller(grant: Grant, message: Message) -> bool:

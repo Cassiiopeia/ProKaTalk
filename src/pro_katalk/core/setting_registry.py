@@ -275,7 +275,7 @@ SETTINGS: tuple[Setting, ...] = (
         platforms=(PLATFORM_MACOS,), say_name="call-words", say_position=130, shown_position=120,
     ),
     Setting(
-        "assistant.call_forms", KIND_LIST, ["야", "아", "님", "년아", ",", "!", "~"],
+        "assistant.call_forms", KIND_LIST, ["야", "아", "얌", "님", "년", "년아", ",", "!", "~"],
         "Endings that make the name a call", "이름 뒤에 붙으면 부름이 되는 꼴",
         ("Count 'hey Mori?' as a call too",), ("'모리?' 도 부른 걸로 해",),
         command="config call-forms <forms>", loosens=loosens_when_an_item_is_added,

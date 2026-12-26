@@ -56,6 +56,7 @@ class Grant:
     last_answer_at: int = 0  # a follow-up is heard for a while after this
     sent_log_ids: list[int] = field(default_factory=list)  # the assistant's own messages: never a call
     follow_up_log_ids: list[int] = field(default_factory=list)  # handed out by wait as follow-ups
+    limit_told_ids: list[int] = field(default_factory=list)  # people whose limit the agent was told of once
 
     def is_active(self, now: float) -> bool:
         return now < self.until
@@ -113,7 +114,7 @@ def _parse_grant(entry) -> Grant | None:
     except TypeError:
         return None
     numbers = (grant.chat_id, grant.started_at, grant.until, grant.seen_log_id, grant.last_answer_at)
-    lists = (grant.caller_ids, grant.sent_log_ids, grant.follow_up_log_ids)
+    lists = (grant.caller_ids, grant.sent_log_ids, grant.follow_up_log_ids, grant.limit_told_ids)
     is_valid = (
         all(_is_number(number) for number in numbers)
         and all(isinstance(items, list) and all(_is_number(item) for item in items) for items in lists)

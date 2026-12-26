@@ -12,6 +12,8 @@ OWN_CALLS_PER_TEN_MINUTES = 15
 # A call this soon after an answer, this many times in a row, looks like two programs talking
 QUICK_CALL_SECONDS = 30
 MOST_QUICK_EXCHANGES = 5
+# Typing the next question at once is ordinary for the user
+MOST_QUICK_EXCHANGES_OWN = 10
 # Longer than this is shown to the user first: an answer is not a way to copy data out
 UNASKED_TEXT_LIMIT_FOR_USER = 2000
 UNASKED_TEXT_LIMIT_FOR_OTHERS = 700

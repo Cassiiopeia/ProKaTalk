@@ -25,6 +25,7 @@ from pro_katalk.services.assistant_limits import (
     MOST_CALL_WORDS,
 )
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_ON, read_log, write_log
+from pro_katalk.services.assistant_members import refuse_name_of_a_member
 from pro_katalk.services.assistant_notice import tell_the_user
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
@@ -38,11 +39,6 @@ LOG_ENTRIES_SHOWN = 50
 NEWEST_LOG_ID_SQL = "SELECT coalesce(max(logId), 0) FROM NTChatMessage WHERE chatId = ? AND logId < ?"
 OFF_WORDS = ("off", "auto")
 NO_CALL_WORDS = "none"
-MEMBER_NAMES_SQL = """
-SELECT DISTINCT u.friendNickName, u.displayName, u.nickName FROM NTChatMessage m
-JOIN NTUser u ON u.userId = m.authorId
-WHERE m.chatId = ? AND m.authorId != ?
-"""
 def format_moment(epoch_seconds: int) -> str:
     return datetime.fromtimestamp(epoch_seconds).astimezone().isoformat(timespec="seconds")
 
@@ -67,12 +63,12 @@ def turn_on(
             ['Add --title "<exact title on screen>" (pro-katalk rooms "<part>")'],
         )
     room = title or room_name or ChatDirectory(database).room_name(chat_id)
-    voice = read_voice(database, chat_id)
+    voice = read_voice(database, chat_id, is_keeping_member_names=True)
     if not voice.words:
         raise ProKaTalkError(
             "assistant_no_name", "The assistant has no name and no calling word here; nothing was changed",
             ['pro-katalk style set assistant_name "<name>" --room <chat>'])
-    _refuse_name_of_a_member(database, chat_id, voice.words)
+    refuse_name_of_a_member(database, chat_id, voice.words)
     callers_kind, people = parse_callers(database, chat_id, callers)
     is_widened = callers_kind != CALLERS_ME or mode == MODE_ALL
     if until - now > (LONGEST_WIDENED_GRANT_SECONDS if is_widened else LONGEST_GRANT_SECONDS):
@@ -212,21 +208,6 @@ def set_call_forms(text: str, confirm_token: str | None) -> CommandResult:
         if refusal is not None:
             return refusal
     return _save_assistant_value("call_forms", forms)
-
-
-def _refuse_name_of_a_member(database, chat_id: int, names: list[str]) -> None:
-    """A name somebody in the room also has would be a call for either"""
-    taken = {"".join(name.split()).casefold() for name in names}
-    members = database.connection.execute(MEMBER_NAMES_SQL, (chat_id, database.own_user_id)).fetchall()
-    for row in members:
-        for name in row:
-            if name and "".join(name.split()).casefold() in taken:
-                raise ProKaTalkError(
-                    "assistant_name_taken",
-                    "Somebody in this room has the assistant's name, so a call cannot be told apart; nothing was changed",
-                    ['Give the assistant another name here: pro-katalk style set assistant_name "<name>" --room <chat>'],
-                    data={"name": name},
-                )
 
 
 def set_call_reaction(text: str) -> CommandResult:

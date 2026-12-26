@@ -27,6 +27,7 @@ from pro_katalk.services.assistant_judging import (
 )
 from pro_katalk.services.assistant_limits import (
     MOST_QUICK_EXCHANGES,
+    MOST_QUICK_EXCHANGES_OWN,
     OWN_CALLS_PER_TEN_MINUTES,
     QUICK_CALL_SECONDS,
     UNASKED_ANSWERS_PER_ROOM_PER_DAY,
@@ -86,7 +87,8 @@ def _find_limit_reached(chat_id: int, message: Message, is_working_note: bool) -
         return "working_notes"
     if sum(e.get("log_id") == message.log_id for e in answers) >= read_capped("assistant.answers_per_call"):
         return "answers_per_call"
-    if _count_quick_exchanges(answers, message.sent_at) >= MOST_QUICK_EXCHANGES:
+    most_quick = MOST_QUICK_EXCHANGES_OWN if message.is_own else MOST_QUICK_EXCHANGES
+    if _count_quick_exchanges(answers, message.sent_at) >= most_quick:
         return "talking_with_a_program"
     answered = {
         e.get("log_id") for e in answers

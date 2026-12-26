@@ -32,13 +32,15 @@ PATTERNS = (
 
 # Dates are left alone, or the day and hour after one would read as a long number
 DATE_PATTERN = r"(?<!\d)20\d\d[-./ ]\d{1,2}[-./ ]\d{1,2}(?!\d)"
-DIGIT_GAPS = r"(?<=\d)[\s\-.·_/()]+(?=\d)"
+DIGIT_GAPS = r"(?<=\d)[\s\-.·_/(),~∼〜・‧•|*]+(?=\d)"
+# An amount, a time or a count: not part of somebody's number. A group chained to digits before it stays
+AMOUNT_PATTERN = r"(?<![\d\-.])(?<!\d )\d[\d,]*\s?(?:원|만원|만|억|천|시간|시|분|월|일|년|%|개|명|호|번)(?![0-9])"
 SPOKEN_DIGITS = "공영일이삼사오육칠팔구"
 SPOKEN_VALUES = "00123456789"
 # This many spelled digits in a row read as a number, not as words
-SPOKEN_NUMBER_PATTERN = rf"(?:[0-9{SPOKEN_DIGITS}][\s\-.]?){{9,}}"
+SPOKEN_NUMBER_PATTERN = rf"(?:[0-9{SPOKEN_DIGITS}][\s\-.,~·]{{0,3}}){{9,}}"
 # Versions, addresses of machines and written-out day and time are numbers, not somebody's number
-VERSION_PATTERN = r"(?<![\d.])v?\d{1,3}(?:\.\d{1,3}){2,}(?![\d.])"
+VERSION_PATTERN = r"(?<![\d.])v?\d{1,3}(?:\.\d{1,3}){2,4}(?![\d.])"
 COMPACT_DATE_PATTERN = r"(?<!\d)20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:\d{4}(?:\d{2})?)?(?!\d)"
 NUMBER_KINDS = ("phone_number", "resident_number", "account_number")
 # A number cut in two is looked for across the answers of these last minutes
@@ -48,14 +50,14 @@ USER_MESSAGES_READ = 2000
 
 
 def _plain(text: str) -> str:
-    """Full width digits as ordinary ones, invisible characters gone"""
+    """Full width digits as ordinary ones, invisible characters and marks put on digits gone"""
     normal = unicodedata.normalize("NFKC", text)
-    return "".join(character for character in normal if unicodedata.category(character) != "Cf")
+    return "".join(character for character in normal if unicodedata.category(character) not in ("Cf", "Mn", "Me"))
 
 
 def _drop_other_numbers(text: str) -> str:
     """Versions, machine addresses and written-out times out of the way"""
-    for pattern in (VERSION_PATTERN, DATE_PATTERN, COMPACT_DATE_PATTERN):
+    for pattern in (VERSION_PATTERN, DATE_PATTERN, COMPACT_DATE_PATTERN, AMOUNT_PATTERN):
         text = re.sub(pattern, " number ", text)
     return text
 
@@ -80,25 +82,36 @@ def _read_user_messages(database: ChatDatabase, chat_id: int, sent_log_ids: list
     return plain + [_fold_digits(text) for text in plain]
 
 
+# A number cut in two sits at the end of one answer and the start of the next, a particle or so around it
+TAIL_DIGITS = r"(\d[\d\s\-]*)\D{0,6}$"
+HEAD_DIGITS = r"^\D{0,6}?(\d[\d\s\-]*)"
+SPLIT_NUMBER_LENGTHS = range(10, 15)
+
+
 def _find_split_number(
     database: ChatDatabase, chat_id: int, text: str, style_lines: tuple[str, ...], sent_log_ids: list[int]
 ) -> set[str]:
-    """A number sent in two halves: the answers just sent here, joined with this one"""
-    if not sent_log_ids or not re.search(r"\d", _fold_digits(text)):
+    """A number sent in two halves: the end of the answer just sent here joined with the start of this one"""
+    if not sent_log_ids:
         return set()
     marks = ",".join("?" * len(sent_log_ids))
-    rows = database.connection.execute(
-        f"SELECT message FROM NTChatMessage WHERE chatId = ? AND logId IN ({marks}) AND sentAt >= ? ORDER BY logId",
-        (chat_id, *sent_log_ids, int(time.time()) - SPLIT_WINDOW_SECONDS),
-    ).fetchall()
-    pieces = [_plain(row[0] or "") for row in rows] + [text]
+    row = database.connection.execute(
+        f"SELECT message FROM NTChatMessage WHERE chatId = ? AND logId IN ({marks}) AND sentAt >= ? "
+        "ORDER BY logId DESC LIMIT 1", (chat_id, *sent_log_ids, int(time.time()) - SPLIT_WINDOW_SECONDS),
+    ).fetchone()
+    if row is None:
+        return set()
+    pieces = [_plain(row[0] or ""), text]
     for line in style_lines:
         pieces = [piece.replace(line, "") for piece in pieces]
-    # Only the digits and what separates them, so words between the halves do not hide them
-    joined = _fold_digits(" ".join(re.sub(r"[^0-9\s\-]+", " ", _fold_digits(piece)) for piece in pieces))
-    return {
-        kind for kind, pattern in PATTERNS if kind in NUMBER_KINDS and re.search(pattern, joined)
-    } if len(pieces) > 1 else set()
+    tail = re.search(TAIL_DIGITS, _drop_other_numbers(pieces[0]).strip())
+    head = re.search(HEAD_DIGITS, _drop_other_numbers(pieces[1]).strip())
+    if not tail or not head:
+        return set()
+    joined = re.sub(r"\D", "", tail.group(1) + head.group(1))
+    if len(joined) not in SPLIT_NUMBER_LENGTHS:
+        return set()
+    return {"phone_number" if joined.startswith("01") and len(joined) <= 11 else "account_number"}
 
 
 def _is_copied_from_another_chat(

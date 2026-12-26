@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.33.0  
-**Last updated:** 2026-12-26T03:30:57Z  
+**Current version:** 0.33.1  
+**Last updated:** 2026-12-26T04:36:08Z  
+
+---
+
+## [0.33.1] - 2026-12-26
+
+**PR:** #345  
+
+**Bug fixes**
+- The settings table now teaches the real commands for speaking style, so "write as me" no longer fails.
+- One room nickname works for reading and for sending. Sending by a nickname asks first as usual.
+- Rooms can be hidden and brought back by name.
+- "Ask me for this room" now holds when the room is named by its nickname, and a room that is not found is refused instead of saved.
+- Unread messages of a single room can be read, and the answer says how many of how many were read.
+- For a message sent by mistake, the first answer is to delete it for everyone on the phone.
 
 ---
 

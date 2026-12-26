@@ -10,6 +10,12 @@ from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
 from pro_katalk.services.config_file import back_up_config, read_config, write_config
+from pro_katalk.services.confirmation_policy import (
+    ACTION_SEND_FILE,
+    ACTION_SEND_TEXT,
+    ACTIONS,
+    load_confirmation_policy,
+)
 from pro_katalk.services.reaction_preferences import check_reaction_setting, load_reaction_preferences
 from pro_katalk.services.safety_loosening import check_loosening
 from pro_katalk.services.speaking_styles import load_speaking_styles
@@ -41,7 +47,7 @@ def show_settings() -> CommandResult:
         code="settings_shown",
         summary="The current settings",
         data={
-            "requires_confirmation": send_preferences.requires_confirmation,
+            "confirm": {action: load_confirmation_policy().default_mode(action) for action in ACTIONS},
             "self_chat_name": send_preferences.self_chat_name,
             "should_look_without_asking": should_look_without_asking(),
             "maximum_file_megabytes": send_preferences.maximum_file_megabytes,
@@ -54,18 +60,6 @@ def show_settings() -> CommandResult:
             "speaking_styles": read_config().get("speaking_styles", {}),
         },
     )
-
-
-def set_send_confirmation(is_required: bool, confirm_token: str | None) -> CommandResult:
-    config = _read_valid_config()
-    if not is_required and load_send_preferences().requires_confirmation:
-        change = {"setting": "send.requires_confirmation", "from": True, "to": False}
-        refusal = check_loosening(change, confirm_token)
-        if refusal is not None:
-            return refusal
-    config.setdefault("send", {})["requires_confirmation"] = is_required
-    write_config(config)
-    return _saved(f"Send confirmation is {'on' if is_required else 'off'}", {"requires_confirmation": is_required})
 
 
 def should_look_without_asking() -> bool:
@@ -86,8 +80,11 @@ def set_self_chat_name(title: str, confirm_token: str | None) -> CommandResult:
     config = _read_valid_config()
     preferences = load_send_preferences()
     # Windows finds the own chat by this title, so a new one moves every send that does not ask
+    policy = load_confirmation_policy()
     is_sent_unasked = not preferences.should_always_confirm_self() and (
-        not preferences.requires_confirmation or any(alias.is_self_chat for alias in preferences.room_aliases.values())
+        any(not policy.needs_confirmation(action, title, is_self_chat=True)
+            for action in (ACTION_SEND_TEXT, ACTION_SEND_FILE))
+        or any(alias.is_self_chat for alias in preferences.room_aliases.values())
     )
     if current_platform_name() == PLATFORM_WINDOWS and is_sent_unasked and title != preferences.self_chat_name:
         change = {"setting": "send.self_chat_name", "from": preferences.self_chat_name, "to": title}
@@ -199,7 +196,8 @@ def reset_settings(confirm_token: str | None) -> CommandResult:
     """Works on a broken file too, without parsing the settings it replaces."""
     change = {
         "setting": "all",
-        "to": "defaults: excluded chats become readable, aliases, speaking styles and the own chat title are forgotten",
+        "to": "defaults: excluded chats become readable, aliases, speaking styles and the own chat title are forgotten, "
+              "and reactions no longer ask",
     }
     refusal = check_loosening(change, confirm_token)
     if refusal is not None:

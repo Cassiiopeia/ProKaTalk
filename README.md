@@ -91,6 +91,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | "Write to Mina the way I would" | `style set` |
 | "What are you watching?" / "Stop watching" | `watch --status`, `watch --stop` |
 | "Stop asking me before sending" | `config confirmation off`, after you confirm the change |
+| "Never ask before a reaction", "What do you ask me about?" | `config confirm set react auto`, `config confirm show` |
 
 ## Safety
 

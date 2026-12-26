@@ -33,7 +33,8 @@ class RoomIdentity:
         moment = datetime.fromtimestamp(self.last_message_at) if self.last_message_at else None
         return {
             "kind": self.kind,
-            "member_count": self.member_count,
+            # 0 in the database means it is not stored
+            "member_count": self.member_count or None,
             "last_message_at": f"{moment:%Y-%m-%d %H:%M}" if moment else None,
         }
 

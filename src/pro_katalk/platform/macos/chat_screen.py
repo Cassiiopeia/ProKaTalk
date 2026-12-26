@@ -29,7 +29,7 @@ from pro_katalk.platform.macos.kakaotalk_application import (
     other_device_login_error,
     running_kakaotalk,
 )
-from pro_katalk.platform.macos.own_window_record import list_kept_chat_ids
+from pro_katalk.platform.macos.own_window_record import forget_kept_window, list_kept_chat_ids, read_kept_window
 
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
@@ -230,6 +230,16 @@ class MacosChatScreenProvider:
         running = running_kakaotalk()
         application = application_element(running.processIdentifier())
         yield find_kept_chat(running, application, chat_id)
+
+    def has_kept_chat(self, chat_id: int) -> bool:
+        """Whether a window of ours is recorded: one the user had open already is never ours"""
+        record = read_kept_window(chat_id)
+        return bool(record) and not record.get("is_closed_by_user")
+
+    def forget_closed_kept_chat(self, chat_id: int) -> None:
+        """A new grant: an earlier "the user closed it" no longer holds"""
+        if read_kept_window(chat_id).get("is_closed_by_user"):
+            forget_kept_window(chat_id)
 
     def close_ended_kept_chats(self, active_chat_ids: set[int]) -> None:
         """Windows this tool opened for rooms the assistant is no longer on in"""

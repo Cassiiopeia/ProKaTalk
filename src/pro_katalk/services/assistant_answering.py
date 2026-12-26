@@ -47,6 +47,7 @@ from pro_katalk.services.assistant_log import (
 )
 from pro_katalk.services.assistant_notice import announce_if_unknown
 from pro_katalk.services.assistant_privacy import find_private_parts, has_number_for_others
+from pro_katalk.services.assistant_windows import close_ended_windows
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import find_self_chat_id
@@ -140,7 +141,7 @@ def _record(chat_id: int, message: Message, result: str, is_working_note: bool, 
     update_grant(chat_id, change)
 
 
-def answer(
+def _answer(
     selector: str, log_id: int, text: str | None, is_quote: bool, screen_title: str | None,
     confirm_token: str | None, is_working_note: bool = False,
 ) -> CommandResult:
@@ -216,3 +217,15 @@ def answer(
         result.data["asked_because"] = reasons
         result.next_steps.insert(0, "Tell the user why this one asks (asked_because) and wait for their own yes")
     return result
+
+
+def answer(
+    selector: str, log_id: int, text: str | None, is_quote: bool, screen_title: str | None,
+    confirm_token: str | None, is_working_note: bool = False,
+) -> CommandResult:
+    """An answer can find the grant ended or the user's "stop": the kept window goes either way"""
+    close_ended_windows()
+    try:
+        return _answer(selector, log_id, text, is_quote, screen_title, confirm_token, is_working_note)
+    finally:
+        close_ended_windows()

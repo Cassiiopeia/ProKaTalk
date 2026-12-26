@@ -59,10 +59,10 @@ def not_deleted_here_condition(status_column: str = "status") -> str:
     return f"coalesce({status_column}, 0) != {DELETED_HERE_STATUS}"
 
 
-def sent_condition() -> str:
+def sent_condition(table: str = "") -> str:
     """SQL condition for who has answered: not deleted for everyone. One deleted on this computer only is still
     with the other side, so it counts, though its content is hidden. Takes DELETED_TYPE_FLAG as its parameter"""
-    return f"(type < ? OR coalesce(status, 0) = {DELETED_HERE_STATUS})"
+    return f"({table}type < ? OR coalesce({table}status, 0) = {DELETED_HERE_STATUS})"
 
 
 def cut_long_text(message_fields: dict, maximum_characters: int) -> dict:

@@ -100,3 +100,12 @@ def forget_kept_window(chat_id: int) -> None:
 def list_kept_chat_ids() -> list[int]:
     folder = resolve_work_folder(RECORD_FEATURE_NAME)
     return [int(path.stem.removeprefix("kept_room_")) for path in folder.glob("kept_room_*.json")]
+
+
+def mark_kept_window_closed(chat_id: int) -> None:
+    """The user closed it: the record stays, so this grant does not open one to keep again"""
+    _kept_path(chat_id).write_text(json.dumps({"is_closed_by_user": True}), encoding="utf-8")
+
+
+def is_window_still_there(record: dict, windows: list) -> bool:
+    return any(_window_number(window) == record.get("window_number") for window in windows)

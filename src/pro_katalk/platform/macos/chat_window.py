@@ -42,6 +42,8 @@ from pro_katalk.platform.macos.own_window_record import (
     forget_kept_window,
     is_kept_window,
     is_own_window,
+    is_window_still_there,
+    mark_kept_window_closed,
     read_kept_window,
     remember_kept_window,
     remember_own_window,
@@ -344,6 +346,9 @@ def open_chat_window(
     running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False,
     kept_chat_id: int | None = None,
 ):
+    # The user closed the kept window once: their wish holds until the assistant is turned on again
+    if kept_chat_id is not None and read_kept_window(kept_chat_id).get("is_closed_by_user"):
+        should_keep_open, kept_chat_id = False, None
     already_open = windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
     if already_open and row.is_self and not (len(already_open) == 1 and is_own_window(running_application, already_open[0])):
@@ -376,26 +381,35 @@ def open_chat_window(
 
 
 def _kept_window(running_application, application, chat_id: int):
-    """(window, its empty message box), or None when it cannot be used without stepping on the user"""
+    """(window, its message box) of the window we keep for that room; None when it is not ours to touch.
+    A window that is gone was closed by the user, which is remembered"""
     record = read_kept_window(chat_id)
-    windows = windows_titled(application, record.get("title")) if record else []
+    if not record or record.get("is_closed_by_user"):
+        return None
+    windows = windows_titled(application, record.get("title"))
+    if not is_window_still_there(record, windows):
+        mark_kept_window_closed(chat_id)
+        return None
     if len(windows) != 1 or not is_kept_window(running_application, windows[0], record):
         return None
     input_field = _message_input(windows[0])
-    if input_field is None or read_attribute(input_field, "AXValue"):
-        return None
-    return windows[0], input_field
+    return None if input_field is None else (windows[0], input_field)
 
 
 def find_kept_chat(running_application, application, chat_id: int) -> MacosOpenedChat | None:
+    """None also while the user writes in it"""
     found = _kept_window(running_application, application, chat_id)
-    return None if found is None else MacosOpenedChat(running_application, application, *found)
+    if found is None or read_attribute(found[1], "AXValue"):
+        return None
+    return MacosOpenedChat(running_application, application, *found)
 
 
 def close_kept_chat(running_application, application, chat_id: int) -> None:
-    """A window the user moved or writes in is left to them"""
+    """A window the user moved is left to them; one they are writing in is closed by a later command"""
     found = _kept_window(running_application, application, chat_id)
     if found is not None:
+        if read_attribute(found[1], "AXValue"):
+            return
         _close_unless_uploading(found[0])
     forget_kept_window(chat_id)
 

@@ -207,6 +207,8 @@ def _release_after_output(result: CommandResult, locks: _RoomLocks) -> CommandRe
 
 def wait_for_call(selector: str | None, wait_seconds: int) -> CommandResult:
     """Watch the granted rooms > react to a call > gather what follows > hand it over"""
+    # Before anything can refuse: the time may have run out since the last wait
+    close_ended_windows()
     locks = _RoomLocks()
     try:
         result = _wait(selector, wait_seconds, locks)

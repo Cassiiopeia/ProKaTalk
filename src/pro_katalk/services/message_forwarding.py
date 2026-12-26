@@ -25,7 +25,6 @@ from pro_katalk.services.forward_selection import (
     pick_last_bundle,
     to_preview_items,
 )
-from pro_katalk.services.login import log_in_if_asked
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity, load_room_directory
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.share_target import choose_share_target
@@ -196,7 +195,6 @@ def _share_all(
 ) -> list[dict]:
     """One share per message, oldest first; a failure stops and names what went, what may have and what did not"""
     delivered: list[dict] = []
-    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if not getattr(screen, "can_share_messages", False):
             raise ProKaTalkError("forward_not_supported", "Forwarding works on macOS only; nothing was shared")

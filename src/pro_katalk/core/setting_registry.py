@@ -36,9 +36,6 @@ def never_loosens(before: object, after: object) -> bool:
     return False
 
 
-def loosens_when_turned_on(before: object, after: object) -> bool:
-    return bool(after) and not before
-
 
 def loosens_when_turned_off(before: object, after: object) -> bool:
     return bool(before) and not after
@@ -76,7 +73,6 @@ class Setting:
     scopes: tuple[str, ...] = (SCOPE_ALL,)
     platforms: tuple[str, ...] = BOTH_PLATFORMS
     loosens: Callable[[object, object], bool] | None = None  # required for every setting with a command
-    is_saved_login_needed: bool = False  # turning it on without a saved login does nothing yet
     # A setting said in the documents: the name of its way of saying it, and its place among them
     say_name: str = ""
     say_position: int = 0
@@ -127,13 +123,8 @@ SETTINGS: tuple[Setting, ...] = (
         shown_position=30,
     ),
     Setting(
-        "auto_login.is_enabled", KIND_BOOL, False, "Logging in again", "로그아웃되면 다시 로그인",
-        ("Log in again by yourself when KakaoTalk logs out",), ("카톡이 로그아웃되면 알아서 다시 로그인해",),
-        command="config auto-login <on|off>",
-        loosens=loosens_when_turned_on,
-        say_name="auto-login", say_position=125, unverified_platforms=BOTH_PLATFORMS,
-        is_saved_login_needed=True, simple_command_name="auto-login", simple_command_position=40,
-        saved_texts=("Logging in again by itself was turned on", "Logging in again by itself was turned off"),
+        "auto_login.is_enabled", KIND_BOOL, False,
+        "Log in again by itself when the login screen shows", "로그인 화면이 뜨면 스스로 다시 로그인",
     ),
     Setting(
         "auto_login.maximum_attempts_per_hour", KIND_INTEGER, 1,

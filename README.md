@@ -157,7 +157,6 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
-| Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
 | Reset my settings | Reset settings | ✅ | ✅ |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |

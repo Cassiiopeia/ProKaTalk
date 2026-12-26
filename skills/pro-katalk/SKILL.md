@@ -247,7 +247,6 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | "My own chat is called 'Memo'" / "내 채팅방 이름은 ‘메모’야" | Name of your own chat | `config self-chat <title>` | Windows |
 | "Use a heart as my reaction" / "리액션은 하트로 해" | Default reaction | `config reaction <key>` | macOS |
 | "Do not send files" / "파일 보내기는 하지 마" | File sending on Windows | `config windows-files <on\|off>` | Windows |
-| "Log in again by yourself when KakaoTalk logs out" / "카톡이 로그아웃되면 알아서 다시 로그인해" | Logging in again | `config auto-login <on\|off>` | macOS (unverified), Windows (unverified) |
 | "Reset my settings" / "설정 처음으로 돌려 줘" | Reset settings | `config reset` | macOS, Windows |
 | "Write as me from now on" / "이제 내가 쓴 것처럼 보내" | As an assistant or as you | `style set <level> mode <value>` | macOS, Windows |
 | "Call the assistant 'Sprout'" / "비서 이름은 ‘새싹’으로 해" | Assistant name | `style set <level> assistant_name <value>` | macOS, Windows |

@@ -17,7 +17,6 @@ from pro_katalk.services.confirmation_policy import (
     ACTIONS,
     load_confirmation_policy,
 )
-from pro_katalk.services.login import has_saved_login
 from pro_katalk.services.reaction_preferences import check_reaction_setting
 from pro_katalk.services.safety_loosening import check_loosening
 from pro_katalk.services.setting_values import read_setting
@@ -81,8 +80,6 @@ def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = 
     block[name] = value
     write_config(config)
     saved = _saved(setting.saved_texts[0 if value is not False else 1], {setting.name: value})
-    if setting.is_saved_login_needed and value and not has_saved_login():
-        saved.hints.append("No login is saved, so nothing happens yet: ask the user to run in a terminal: pro-katalk auth set")
     return saved
 
 

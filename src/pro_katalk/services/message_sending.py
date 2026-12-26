@@ -9,7 +9,6 @@ from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
 from pro_katalk.services.confirmation_policy import ACTION_SEND_FILE, ACTION_SEND_TEXT, load_confirmation_policy
-from pro_katalk.services.login import log_in_if_asked
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 from pro_katalk.services.sent_message_check import prepare_sent_message_check
@@ -63,7 +62,6 @@ def send_message(
     preferences = load_send_preferences()
     _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
 
-    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files and not preferences.should_try_windows_file_sending:
             raise ProKaTalkError(

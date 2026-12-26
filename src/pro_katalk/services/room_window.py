@@ -7,7 +7,6 @@ from pro_katalk.platform.platform_selection import current_platform_name, select
 from pro_katalk.services import room_reading
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_selection import PickedRoom, pick_room
-from pro_katalk.services.login import log_in_if_asked
 from pro_katalk.services.screen_lock import hold_screen_lock
 
 MAXIMUM_VIEW_PAGES = 10
@@ -31,7 +30,6 @@ def open_room(room_name: str) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return room_reading.open_room(room_name)
     preferences = load_send_preferences()
-    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_room(screen, room_name, preferences)
         _refuse_excluded(picked)
@@ -51,7 +49,6 @@ def view_room(room_name: str, pages: int) -> CommandResult:
         return room_reading.view_room(room_name, pages)
     preferences = load_send_preferences()
     folder = room_reading.prepare_temporary_folder()
-    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_room(screen, room_name, preferences)
         _refuse_excluded(picked)

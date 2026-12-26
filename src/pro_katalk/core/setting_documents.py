@@ -45,7 +45,8 @@ def setting_sayings() -> list[Saying]:
         (position, Saying(*fields)) for position, *fields in COMMAND_SAYINGS)]
     style_sayings = [
         Saying(STYLE_SAYING_PREFIX + field.name, field.title, field.title_korean, field.say, field.say_korean,
-               f"style set <level> {field.name} <value>", field.platforms)
+               f"style set <level> {field.name} <value>", field.platforms,
+               field.unverified_platforms)
         for field in STYLE_FIELDS if field.say
     ]
     return [saying for _, saying in sorted(placed, key=lambda pair: pair[0])] + style_sayings

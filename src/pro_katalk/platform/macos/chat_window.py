@@ -185,9 +185,12 @@ class MacosOpenedChat:
         if focused_element != self._input_field:
             raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")
 
-    def send_text(self, text: str) -> None:
+    def raise_if_draft_in_input(self) -> None:
         if read_attribute(self._input_field, "AXValue"):
             raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+
+    def send_text(self, text: str) -> None:
+        self.raise_if_draft_in_input()
         self._focus_input()
         if not write_attribute(self._input_field, "AXValue", text):
             raise _nothing_sent("text_not_entered", "The text could not be entered")

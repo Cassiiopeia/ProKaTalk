@@ -29,6 +29,7 @@ class StyleField:
     say: str = ""
     say_korean: str = ""
     platforms: tuple[str, ...] = (PLATFORM_MACOS, PLATFORM_WINDOWS)
+    unverified_platforms: tuple[str, ...] = ()  # code exists, never run on that system
 
 
 # A new value is added here only: config, commands and output follow this table
@@ -61,6 +62,12 @@ STYLE_FIELDS: tuple[StyleField, ...] = (
     StyleField("reaction", DEFAULT_REACTION, "reaction react gives without a name: a key from react --list", 100,
                title="Reaction per room or person", title_korean="방·사람별 리액션",
                say="Use a thumbs-up in this room", say_korean="이 방에서는 엄지로 눌러", platforms=(PLATFORM_MACOS,)),
+    # Empty: the general setting (config reply-reaction) decides
+    StyleField("reply_reaction", "", "react before an assistant reply here: on or off; empty follows config", 3,
+               choices=("on", "off"), is_hidden_in_me_mode=True,
+               title="Reaction before a reply per room or person", title_korean="방·사람별 답장 전 공감",
+               say="No reaction before replies to Mina", say_korean="민아한테는 공감 먼저 달지 마",
+               platforms=(PLATFORM_MACOS,), unverified_platforms=(PLATFORM_MACOS,)),
 )
 FIELD_BY_NAME = {field.name: field for field in STYLE_FIELDS}
 

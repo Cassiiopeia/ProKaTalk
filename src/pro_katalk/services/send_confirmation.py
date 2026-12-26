@@ -9,18 +9,20 @@ from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS
 PURPOSE = "send"
 
 
-def _shown(room_name: str, text: str | None, file_paths: list[str], room_key: int | None) -> list:
-    """What the token stands for: a changed room, text or file needs a new yes."""
+def _shown(
+    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, reaction: dict | None
+) -> list:
+    """What the token stands for: a changed room, text, file or reaction needs a new yes."""
     files = [[path, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] for path in file_paths]
-    return [room_name, room_key, text, files]
+    return [room_name, room_key, text, files, reaction]
 
 
 def request_confirmation(
     room_name: str, text: str | None, file_paths: list[str], room_key: int | None, room: dict | None,
-    is_always_confirm: bool,
+    is_always_confirm: bool, reaction: dict | None = None,
 ) -> CommandResult:
     """Nothing is sent: answer with what would be, and the token that sends it."""
-    token = issue_token(PURPOSE, _shown(room_name, text, file_paths, room_key))
+    token = issue_token(PURPOSE, _shown(room_name, text, file_paths, room_key, reaction))
     return CommandResult(
         is_ok=False,
         code="confirmation_required",
@@ -31,6 +33,8 @@ def request_confirmation(
             "room": room,
             "text": text,
             "files": file_paths,
+            # The reaction that goes on the answered message first, or why none does
+            "reaction": reaction,
             # The user wants to see every send to this room: their order alone is not the yes
             "is_always_confirm": is_always_confirm,
             "confirm_token": token,
@@ -49,10 +53,11 @@ def request_confirmation(
 
 
 def consume_confirmation(
-    token: str, room_name: str, text: str | None, file_paths: list[str], room_key: int | None
+    token: str, room_name: str, text: str | None, file_paths: list[str], room_key: int | None,
+    reaction: dict | None = None,
 ) -> None:
     """Accept a token once, for the same room and content, or raise."""
-    if not claim_token(PURPOSE, token, _shown(room_name, text, file_paths, room_key)):
+    if not claim_token(PURPOSE, token, _shown(room_name, text, file_paths, room_key, reaction)):
         raise ProKaTalkError(
             "confirmation_invalid",
             "The confirmation is unknown, used, expired or for something else; nothing was sent",

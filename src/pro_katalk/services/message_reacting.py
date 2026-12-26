@@ -194,26 +194,82 @@ def _wait_for_result(
         time.sleep(CONFIRM_POLL_SECONDS)
 
 
+@dataclass(frozen=True)
+class ReactionPlan:
+    """One exact reaction for one message, decided before anything is shown or moved"""
+
+    request: ReactRequest
+    chat_id: int
+    room_name: str | None
+    key: str
+    set_name: str
+    set_descriptions: list[str]
+    wanted_id: tuple | None
+    wanted_name: str
+
+
+def plan_reaction(database: ChatDatabase, chat_id: int, room_name: str | None, request: ReactRequest) -> ReactionPlan:
+    """The room's style reaction unless one was named; a yes is for this key, not for the words"""
+    style = resolve_chat_style(database, chat_id, load_speaking_styles())
+    query = request.reaction or style.reaction
+    cached = require_cached_catalog()
+    index = _resolve_wanted(cached, query, request.reaction is None)
+    key, set_name = build_keys(cached)[index], cached[index][0]
+    return ReactionPlan(
+        request, chat_id, room_name, key, set_name, _descriptions_of_set(cached, set_name),
+        _find_wanted_id(database, cached, key), bare_name(cached[index][1]),
+    )
+
+
+def press_in_open_chat(database: ChatDatabase, chat, plan: ReactionPlan) -> CommandResult:
+    """Check again > press > confirm, in a chat window that is already proven to be the room"""
+    request = plan.request
+    time.sleep(ROOM_SYNC_SECONDS)
+    _ensure_receiving(database)
+    # Read again: the room may have moved on, and opening it syncs its reactions
+    target = load_target(database, plan.chat_id, plan.room_name, request.log_id)
+    state = read_reaction_state(database, plan.chat_id, request.log_id)
+    answer = _answer_without_pressing(state, plan.wanted_id, request, plan.wanted_name)
+    if answer:
+        return answer
+
+    def should_still_press() -> bool:
+        return read_reaction_state(database, plan.chat_id, request.log_id).own == state.own
+
+    with chat.open_reaction_picker(target.history, target.index, request.screen_title is not None) as picker:
+        entries = picker.list_reactions()
+        save_catalog(entries)
+        if _descriptions_of_set(entries, plan.set_name) != plan.set_descriptions:
+            raise ProKaTalkError(
+                "reaction_list_changed",
+                "The reactions of this set changed since the list was read; no reaction was changed",
+                ["Run react again without --confirm and show the user the new preview"],
+            )
+        picker.press_reaction(build_keys(entries).index(plan.key), should_still_press)
+    confirmed_id = _wait_for_result(
+        database, plan.chat_id, request.log_id, state, plan.wanted_id, plan.wanted_name)
+    if confirmed_id is None:
+        return CommandResult(
+            is_ok=False,
+            code="reaction_not_confirmed",
+            summary="The reaction was pressed but the database does not show it as added",
+            data={"reaction": plan.key},
+            next_steps=["Ask the user to look at the message in KakaoTalk. Do not run react for it again"],
+        )
+    save_learned_id(plan.key, confirmed_id)
+    return _result("reacted", "The reaction was added", reaction=plan.key)
+
+
 def react_to_message(request: ReactRequest) -> CommandResult:
     """Resolve the key > answer if nothing is to press > the user's yes > open > check again > press > confirm"""
     database = open_database()
     send_preferences = load_send_preferences()
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
-    style = resolve_chat_style(database, chat_id, load_speaking_styles())
-    query = request.reaction or style.reaction
-    is_default = request.reaction is None
+    plan = plan_reaction(database, chat_id, room_name, request)
     state = read_reaction_state(database, chat_id, request.log_id)
-
-    # One exact key before anything is shown or moved: the yes is for this key, not for the words
-    cached = require_cached_catalog()
-    index = _resolve_wanted(cached, query, is_default)
-    key, set_name = build_keys(cached)[index], cached[index][0]
-    wanted_name = bare_name(cached[index][1])
-    set_descriptions = _descriptions_of_set(cached, set_name)
-    wanted_id = _find_wanted_id(database, cached, key)
     if state.own:
-        answer = _answer_without_pressing(state, wanted_id, request, wanted_name)
+        answer = _answer_without_pressing(state, plan.wanted_id, request, plan.wanted_name)
         if answer:
             return answer
 
@@ -225,41 +281,8 @@ def react_to_message(request: ReactRequest) -> CommandResult:
             is_title_shared=picked.shared_title_proof is not None, chat_id=chat_id,
         )
         if needs_confirmation or request.confirm_token is not None:
-            preview = _ask_first(request, key, set_descriptions, picked.row.name, target)
+            preview = _ask_first(request, plan.key, plan.set_descriptions, picked.row.name, target)
             if preview:
                 return preview
         with screen.open_chat(picked.row) as chat:
-            time.sleep(ROOM_SYNC_SECONDS)
-            _ensure_receiving(database)
-            # Read again: the room may have moved on, and opening it syncs its reactions
-            target = load_target(database, chat_id, room_name, request.log_id)
-            state = read_reaction_state(database, chat_id, request.log_id)
-            answer = _answer_without_pressing(state, wanted_id, request, wanted_name)
-            if answer:
-                return answer
-
-            def should_still_press() -> bool:
-                return read_reaction_state(database, chat_id, request.log_id).own == state.own
-
-            with chat.open_reaction_picker(target.history, target.index, request.screen_title is not None) as picker:
-                entries = picker.list_reactions()
-                save_catalog(entries)
-                if _descriptions_of_set(entries, set_name) != set_descriptions:
-                    raise ProKaTalkError(
-                        "reaction_list_changed",
-                        "The reactions of this set changed since the list was read; no reaction was changed",
-                        ["Run react again without --confirm and show the user the new preview"],
-                    )
-                picker.press_reaction(build_keys(entries).index(key), should_still_press)
-            confirmed_id = _wait_for_result(database, chat_id, request.log_id, state, wanted_id, wanted_name)
-
-    if confirmed_id is None:
-        return CommandResult(
-            is_ok=False,
-            code="reaction_not_confirmed",
-            summary="The reaction was pressed but the database does not show it as added",
-            data={"reaction": key},
-            next_steps=["Ask the user to look at the message in KakaoTalk. Do not run react for it again"],
-        )
-    save_learned_id(key, confirmed_id)
-    return _result("reacted", "The reaction was added", reaction=key)
+            return press_in_open_chat(database, chat, plan)

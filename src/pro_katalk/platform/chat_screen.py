@@ -110,6 +110,10 @@ class ReactionPicker(Protocol):
 
 
 class OpenedChat(Protocol):
+    def raise_if_draft_in_input(self) -> None:
+        """Unsent text in the message box would be lost: stop before anything goes to this chat"""
+        ...
+
     def send_text(self, text: str) -> None: ...
 
     def send_files(self, file_paths: list[str]) -> None: ...

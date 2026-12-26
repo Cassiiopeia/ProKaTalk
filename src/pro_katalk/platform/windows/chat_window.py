@@ -90,9 +90,12 @@ class WindowsOpenedChat:
     def _is_input_empty(self) -> bool:
         return self._desktop.control_text(self._input_handle) in screen_elements.MESSAGE_INPUT_PLACEHOLDERS
 
-    def send_text(self, text: str) -> None:
+    def raise_if_draft_in_input(self) -> None:
         if not self._is_input_empty():
             raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+
+    def send_text(self, text: str) -> None:
+        self.raise_if_draft_in_input()
         self.focus_input()
         line_text = text.replace("\r\n", "\n")
         self._desktop.set_control_text(self._input_handle, line_text.replace("\n", "\r\n"))
@@ -110,8 +113,7 @@ class WindowsOpenedChat:
 
     def send_files(self, file_paths: list[str]) -> None:
         """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it."""
-        if not self._is_input_empty():
-            raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+        self.raise_if_draft_in_input()
         self.focus_input()
         if not self._is_safe_to_type():
             raise _nothing_sent("chat_input_not_focused", "The message box of this chat lost the keyboard")

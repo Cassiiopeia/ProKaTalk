@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
   "assistant": {
-    "should_look_without_asking": false
+    "should_look_without_asking": false,
+    "should_react_before_reply": true
   },
   "auto_login": {
     "is_enabled": false,

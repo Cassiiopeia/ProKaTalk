@@ -148,6 +148,7 @@ Say it to your agent; no file to edit.
 |---|---|---|---|
 | Send photos without asking | Confirmation per kind of send | ✅ | unverified |
 | Always ask me for this room | Confirmation per room | ✅ | unverified |
+| Don't react before you answer | React to a message before answering it | unverified | — |
 | Brief me without asking | Briefing without asking | ✅ | ✅ |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
@@ -166,6 +167,7 @@ Say it to your agent; no file to edit.
 | End with '(sent by AI)' | Closing line | ✅ | ✅ |
 | Keep it short and polite | Tone note | ✅ | ✅ |
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
+| No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
 <!-- settings:end -->
 
 ## How it works

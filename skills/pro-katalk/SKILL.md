@@ -176,7 +176,9 @@ pro-katalk config reaction "미니 문방구/연필"       # change the default
 - To take a reaction away, the user taps it under the message in KakaoTalk; there is no command for it.
 - Only text messages and replies, among the newest 150 of the chat. The chat with yourself has no reactions (`reaction_not_in_menu`).
 
-**Only when asked.** Add a reaction only when the user asks for it on that message. Never on your own: a message that needs no answer ("good", "ㅇㅋ") is simply left alone, in either mode.
+**Only when asked, or with a reply.** Add a reaction on its own only when the user asks for it on that message. A message that needs no answer ("good", "ㅇㅋ") is left alone, in either mode.
+
+**Answering as the assistant:** give `send` the message you answer with `--reply-to <log_id>` (from `read` or `watch`). That message first gets the room's reaction, then the reply goes out; the preview shows it under `data.reaction`, and one yes covers both. No `--reply-to` when the user starts the talk themselves. No reaction goes on their own message, in the chat with yourself, when writing as the user, or when one is already there (`data.reaction.skipped`); the reply is sent anyway, and a failed reaction is not retried. Off: `config reply-reaction off`; for one person or room, `style set ... reply_reaction off` (see **Speaking style**). This is a reaction plus a normal message, not KakaoTalk's quoted reply.
 
 ## Is what you read up to date? (macOS)
 
@@ -238,6 +240,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 |---|---|---|---|
 | "Send photos without asking" / "사진은 묻지 말고 보내" | Confirmation per kind of send | `config confirm set <action> <ask\|auto\|default>` | macOS, Windows (unverified) |
 | "Always ask me for this room" / "이 방은 꼭 물어봐" | Confirmation per room | `config confirm set <action> <ask\|auto\|default> --room <room>` | macOS, Windows (unverified) |
+| "Don't react before you answer" / "답장할 때 공감은 달지 마" | React to a message before answering it | `config reply-reaction <on\|off>` | macOS (unverified) |
 | "Brief me without asking" / "챙길 것은 묻지 말고 바로 알려 줘" | Briefing without asking | `config briefing <on\|off>` | macOS, Windows |
 | "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <chat_id>` | macOS, Windows |
 | "Include the family room again" / "가족방 다시 봐도 돼" | Bring a room back | `config include <chat_id>` | macOS, Windows |
@@ -256,6 +259,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | "End with '(sent by AI)'" / "끝에 ‘(AI가 보냄)’을 넣어" | Closing line | `style set <level> closing <value>` | macOS, Windows |
 | "Keep it short and polite" / "짧고 정중하게 써" | Tone note | `style set <level> tone_note <value>` | macOS, Windows |
 | "Use a thumbs-up in this room" / "이 방에서는 엄지로 눌러" | Reaction per room or person | `style set <level> reaction <value>` | macOS |
+| "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set <level> reply_reaction <value>` | macOS (unverified) |
 <!-- settings:end -->
 
 Also: `config show` (all settings), `config confirm show` (what asks), `config reset` (start over, or a broken file answering `config_invalid`; keeps a copy), `config include <chat>` (read an excluded chat again), `config remove-chat-alias <name>`, `alias list` / `alias remove`. `config confirmation off` never covered forwarding; `config confirm set ... --room "<title, alias or me>"` changes one room.

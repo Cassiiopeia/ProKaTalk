@@ -12,6 +12,8 @@ def _add_arguments(parser) -> None:
     parser.add_argument("--file", action="append", default=[], help="photo, video or any file; repeat for several")
     parser.add_argument("--me", action="store_true", help="send to the self chat")
     parser.add_argument("--chat-id", type=int, help="send to the room with this id from `chats` (macOS), no room name")
+    parser.add_argument("--reply-to", type=int, metavar="LOG_ID",
+                        help="log_id of the message this answers: as the assistant, a reaction goes on it first")
     parser.add_argument("--dry-run", action="store_true", help="find the chat and stop before sending")
     parser.add_argument("--ask", action="store_true", help="never send without --confirm: get the token for a proposed reply")
     parser.add_argument("--confirm", metavar="TOKEN", help="token from confirmation_required, after the user said yes")
@@ -29,7 +31,8 @@ def _run(arguments) -> CommandResult:
     elif chat_name is None:
         raise ProKaTalkError("chat_missing", "Give the room name, --me or --chat-id", ["pro-katalk send --help"])
     return send_message(
-        chat_name, text, arguments.file, arguments.dry_run, arguments.confirm, arguments.ask, arguments.chat_id
+        chat_name, text, arguments.file, arguments.dry_run, arguments.confirm, arguments.ask, arguments.chat_id,
+        arguments.reply_to,
     )
 
 

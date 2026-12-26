@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.35.0  
-**Last updated:** 2026-12-26T06:36:52Z  
+**Current version:** 0.35.1  
+**Last updated:** 2026-12-26T10:57:58Z  
+
+---
+
+## [0.35.1] - 2026-12-26
+
+**PR:** #357  
+
+**Bug fixes**
+- A KakaoTalk that is open but not receiving is now told apart from a quiet day: it says when the app does not answer or has no network connection, and waiting for messages or for a call ends with the reason (macOS)
+- When every room is much quieter than usual for the time of day, waiting says so once and goes on
+- KakaoTalk is never quit or reopened without asking you
 
 ---
 

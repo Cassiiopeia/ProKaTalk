@@ -1,14 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T06:36:52Z",
-    "currentVersion": "0.35.0",
+    "lastUpdated": "2026-12-26T10:57:58Z",
+    "currentVersion": "0.35.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 68
+    "totalReleases": 69
   },
   "releases": [
+    {
+      "version": "0.35.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 357,
+      "raw_summary": "## Release notes\n\n* **Bug fixes**\n  * A KakaoTalk that is open but not receiving is now told apart from a quiet day: it says when the app does not answer or has no network connection, and waiting for messages or for a call ends with the reason (macOS)\n  * When every room is much quieter than usual for the time of day, waiting says so once and goes on\n  * KakaoTalk is never quit or reopened without asking you",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A KakaoTalk that is open but not receiving is now told apart from a quiet day: it says when the app does not answer or has no network connection, and waiting for messages or for a call ends with the reason (macOS)",
+            "When every room is much quieter than usual for the time of day, waiting says so once and goes on",
+            "KakaoTalk is never quit or reopened without asking you"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.35.0",
       "project_type": "python",

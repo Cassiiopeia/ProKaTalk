@@ -14,7 +14,7 @@
 ## Release notes
 
 **New features**
-- Choose what asks before it goes out: separately for text, files, forwarding and reactions, and for one room (`config confirm show`, `config confirm set   [--room ]`).
+- Choose what asks before it goes out: separately for text, files, forwarding and reactions, and for one room (`config confirm show`, `config confirm set <action> <ask|auto|default> [--room <room>]`).
 - A forward into a group of three or more people, or into a chat whose name another chat shares, asks first unless that very room was set to `auto`.
 - When the assistant answers someone (macOS), a reaction can go on their message first, then the reply. Turn it off in general or per room or person; nothing is added when you start the talk. Not yet tried in a real chat.
 

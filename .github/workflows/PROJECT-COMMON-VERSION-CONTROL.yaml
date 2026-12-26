@@ -40,7 +40,7 @@ concurrency:
 
 on:
   push:
-    branches: ["develop"]
+    branches: ["main"]
     paths-ignore:
       - 'CHANGELOG.md'
       - 'CHANGELOG.json'

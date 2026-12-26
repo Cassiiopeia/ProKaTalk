@@ -54,7 +54,7 @@ on:
   # Release PRs come from this repository, so pull_request has the same token and secrets.
   pull_request:
     types: [opened]
-    branches: ["develop"]
+    branches: ["main"]
 
 permissions:
   contents: write

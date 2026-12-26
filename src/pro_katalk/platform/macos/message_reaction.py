@@ -34,8 +34,9 @@ MENU_WAIT_SECONDS = 5.0
 UNPROVEN_ROWS_WAIT_SECONDS = 10.0
 PICKER_WAIT_SECONDS = 5.0
 PICKER_SEARCH_DEPTH = 7
-# A row this even on both sides is centered: a message leans to one side by far more
-CENTERED_TOLERANCE_PIXELS = 10
+# A bubble sits close to one side (own 18, others 60); the deleted notice keeps more than this from both, also
+# while messages are being selected and it moves over for the check boxes (124 each side becomes 140 and 108)
+MESSAGE_SIDE_MARGIN_PIXELS = 85
 # The picker sits this close under the cell of its message
 CELL_POPOVER_DEPTH = 3
 # The picker loads rows while scrolling
@@ -67,6 +68,20 @@ def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac a
     return ProKaTalkError(code, f"{summary}; no reaction was changed", [next_step])
 
 
+def is_deleted_notice(cell, text_area) -> bool:
+    """The row left where a message was deleted for everyone. The database keeps no message there, so it is not
+    compared with one. A message of the very same words stays a message: it leans to a side or shows a time"""
+    if str(read_attribute(text_area, "AXValue") or "") != screen_elements.DELETED_NOTICE_TEXT:
+        return False
+    if any(read_attribute(part, "AXRole") == "AXStaticText" for part in children_of(cell)):
+        return False
+    cell_frame, text_frame = frame_of(cell), frame_of(text_area)
+    if cell_frame is None or text_frame is None:
+        return False
+    left_gap = text_frame[0] - cell_frame[0]
+    return min(left_gap, cell_frame[2] - left_gap - text_frame[2]) > MESSAGE_SIDE_MARGIN_PIXELS
+
+
 def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
     """(cell, text, clock label or "", is own side, deletion notices below it) of the rows that show message text, top to bottom.
     newest_count: read from the bottom only that many, as reading a whole long window takes seconds"""
@@ -85,13 +100,12 @@ def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
             cell_frame, text_frame = frame_of(cell), frame_of(text_area)
             if cell_frame is None or text_frame is None:
                 continue
+            if is_deleted_notice(cell, text_area):
+                notice_count += 1
+                continue
             left_gap = text_frame[0] - cell_frame[0]
             right_gap = cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
             text = str(read_attribute(text_area, "AXValue") or "")
-            # The database keeps no text message there, so the notice must not be compared with one
-            if text == screen_elements.DELETED_NOTICE_TEXT and abs(left_gap - right_gap) <= CENTERED_TOLERANCE_PIXELS:
-                notice_count += 1
-                continue
             rows.append((cell, text, clock, left_gap > right_gap, notice_count))
             notice_count = 0
     return rows[::-1]

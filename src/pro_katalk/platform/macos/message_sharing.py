@@ -24,6 +24,7 @@ from pro_katalk.platform.macos.accessibility import (
     read_attribute,
     wait_until,
 )
+from pro_katalk.platform.macos.message_reaction import is_deleted_notice
 from pro_katalk.platform.macos.row_matching import do_rows_match, has_shifted_reading
 from pro_katalk.platform.macos.share_picker import (
     MENU_WAIT_SECONDS,
@@ -71,29 +72,39 @@ def _classify_cell(cell) -> tuple | None:
 
 
 def _shared_rows(history_area, row_limit: int) -> list[tuple]:
-    """(kind, photo count, text, clock, is own, element) of the newest rows, top to bottom. Read from the bottom
-    and only as far as needed: a long history takes many calls per row"""
+    """(kind, photo count, text, clock, is own, element, deletion notices below it) of the newest rows, top to
+    bottom. Read from the bottom and only as far as needed: a long history takes many calls per row"""
     table = find_child(history_area, "AXTable") if history_area else None
     rows = []
+    notice_count = 0
     for row in reversed(children_of(table, "AXRow") if table else []):
         for cell in reversed(children_of(row, "AXCell")):
             classified = _classify_cell(cell)
             if classified is None:
                 continue
             kind, count, text, clock, element = classified
+            if kind == SHARED_KIND_TEXT and is_deleted_notice(cell, element):
+                notice_count += 1
+                continue
             cell_frame, element_frame = frame_of(cell), frame_of(element)
             if cell_frame is None or element_frame is None:
                 continue
             is_own = element_frame[0] - cell_frame[0] > (
                 cell_frame[0] + cell_frame[2] - element_frame[0] - element_frame[2])
-            rows.append((kind, count, text, clock, is_own, element))
+            rows.append((kind, count, text, clock, is_own, element, notice_count))
+            notice_count = 0
         if len(rows) >= row_limit:
             break
     return rows[::-1]
 
 
 def _is_same_message(row: tuple, line: SharedLine) -> bool:
-    kind, count, text, clock, is_own, _ = row
+    # Other notice counts mean the screen and the database are not at the same moment
+    return _reads_alike(row, line) and row[6] == line.deleted_below
+
+
+def _reads_alike(row: tuple, line: SharedLine) -> bool:
+    kind, count, text, clock, is_own, _element, _notice_count = row
     return (
         kind == line.kind
         and count == line.photo_count
@@ -114,7 +125,8 @@ def find_shared_element(history_area, lines: list[SharedLine], target_index: int
     checked_count = min(newer_count + 1 + min(CONTEXT_ROWS, target_index), len(rows))
     if not do_rows_match(rows, lines[len(lines) - checked_count:], _is_same_message):
         return None
-    if has_shifted_reading(rows, lines, checked_count, _is_same_message, LAG_LIMIT):
+    # Without the notice counts: with them a shifted reading would look ruled out more often than it is
+    if has_shifted_reading(rows, lines, checked_count, _reads_alike, LAG_LIMIT):
         return None
     return rows[-1 - newer_count][5]
 

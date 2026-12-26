@@ -228,9 +228,14 @@ def delete_message_here(
             raise _stopped("delete_selection_unexpected", "Something else than this message is selected")
 
     try:
-        cell = _find_cell(history_area, history, target_index)
-        boxes = wait_until(lambda: children_of(cell, "AXCheckBox") or None, MENU_WAIT_SECONDS)
-        if not boxes or len(boxes) != 1 or checked_cells():
+        def find_selectable_cell():
+            """The cell as the selection draws it: one taken before that may show another message or none"""
+            found = find_message_cell(history_area, history, target_index)
+            return found if found is not None and children_of(found, "AXCheckBox") else None
+
+        cell = wait_until(find_selectable_cell, MENU_WAIT_SECONDS)
+        boxes = children_of(cell, "AXCheckBox") if cell is not None else []
+        if len(boxes) != 1 or checked_cells():
             raise _stopped("delete_selection_unexpected", "The message selection looks different than expected")
         press(boxes[0])
         wait_until(lambda: checked_cells() == [cell] or None, MENU_WAIT_SECONDS)

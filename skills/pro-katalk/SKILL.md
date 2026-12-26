@@ -225,6 +225,8 @@ A command whose action is set to `auto` answers `sent` / `forwarded` / `reacted`
 
 When a sent text comes back with `data.is_delivered` (macOS), the message is in the chat (`data.log_id`, `data.sent_at`): do not `read` again to check it. With `data.is_text_changed` it was sent but reads differently: tell the user, never send it again.
 
+**Several files:** photos go in one paste (one bubble), videos and other files each kind on their own, so the order can differ from the command. `data.files_state`: `sent` (in the chat), `uploading` (still going: do not quit KakaoTalk) or `unverified`. `files_not_confirmed` means `data.uncertain_files` were handed over but are not in the chat yet: do not send them again. `app_closed_while_sending` or `send_not_confirmed` carry `sent_files`, `uncertain_files`, `not_sent_files`: tell the user those three and never resend by yourself.
+
 ## Forwarding to another room (macOS)
 
 `forward` uses KakaoTalk's own share (message menu > share > room picker), so nothing is downloaded or uploaded again. Texts, photos, videos and files only; the Korean KakaoTalk UI is what was checked.

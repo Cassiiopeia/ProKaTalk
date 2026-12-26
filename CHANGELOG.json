@@ -1,14 +1,41 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T11:38:53Z",
-    "currentVersion": "0.29.6",
+    "lastUpdated": "2026-12-26T01:34:48Z",
+    "currentVersion": "0.30.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 62
+    "totalReleases": 63
   },
   "releases": [
+    {
+      "version": "0.30.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 320,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * `forward` shares texts, photos, videos and files from one room into another with KakaoTalk's own share, so nothing is downloaded or uploaded again (macOS, Korean KakaoTalk). One confirmation shows both rooms and the messages, and each message is checked in the target room.\n  * `attachments --save  --item all` saves every photo of one message.\n* **Good to know**\n  * `forward` uses the mouse for a moment: keep hands off the Mac while it runs.\n  * Known and filed: `attachments --save` takes the lower-quality version of a video (#314); sending photos and a video in one `send` can close KakaoTalk (#315).",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "`forward` shares texts, photos, videos and files from one room into another with KakaoTalk's own share, so nothing is downloaded or uploaded again (macOS, Korean KakaoTalk). One confirmation shows both rooms and the messages, and each message is checked in the target room.",
+            "`attachments --save <log_id> --item all` saves every photo of one message."
+          ]
+        },
+        "good_to_know": {
+          "title": "Good to know",
+          "items": [
+            "`forward` uses the mouse for a moment: keep hands off the Mac while it runs.",
+            "Known and filed: `attachments --save` takes the lower-quality version of a video (#314); sending photos and a video in one `send` can close KakaoTalk (#315)."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.29.6",
       "project_type": "python",

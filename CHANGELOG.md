@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.29.6  
-**Last updated:** 2026-12-25T11:38:53Z  
+**Current version:** 0.30.0  
+**Last updated:** 2026-12-26T01:34:48Z  
+
+---
+
+## [0.30.0] - 2026-12-26
+
+**PR:** #320  
+
+**New features**
+- `forward` shares texts, photos, videos and files from one room into another with KakaoTalk's own share, so nothing is downloaded or uploaded again (macOS, Korean KakaoTalk). One confirmation shows both rooms and the messages, and each message is checked in the target room.
+- `attachments --save <log_id> --item all` saves every photo of one message.
+
+**Good to know**
+- `forward` uses the mouse for a moment: keep hands off the Mac while it runs.
+- Known and filed: `attachments --save` takes the lower-quality version of a video (#314); sending photos and a video in one `send` can close KakaoTalk (#315).
 
 ---
 

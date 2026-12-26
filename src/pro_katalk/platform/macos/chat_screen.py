@@ -88,6 +88,7 @@ def _room_kind(row, label: str) -> str:
 class MacosChatScreen:
     can_list_unopened_rooms = True
     can_send_files = True
+    can_share_messages = True
     missing_room_next_step = "pro-katalk rooms --refresh finds names written in special letters"
 
     def __init__(self, running_application, application, main_window):

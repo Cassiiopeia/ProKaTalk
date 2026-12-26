@@ -43,6 +43,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("export", "Export to CSV and Excel", "CSV, 엑셀 내보내기", "export", STATUS_WORKS, STATUS_WORKS),
     _feature("aliases_and_exclusions", "Chat aliases, name cache and exclude list", "채팅방 별칭, 이름 캐시, 제외 목록", "chats", STATUS_WORKS, STATUS_WORKS),
     _feature("send", "Send text and files to a verified chat", "검증한 채팅방에 글과 파일 보내기", "send", STATUS_WORKS, STATUS_WORKS),
+    _feature("forward", "Forward messages to another room with KakaoTalk's share", "카카오톡 공유로 다른 방에 전달하기", "forward", STATUS_WORKS, STATUS_PLANNED),
     _feature("reactions", "Add a reaction to a message", "메시지에 리액션 달기", "react", STATUS_WORKS, STATUS_PLANNED),
     _feature("speaking_style", "Say how messages are written, per person or room (Windows: default style only): as an assistant or as you", "사람·방마다 말투 정하기 (Windows는 기본 말투만): 비서로 또는 나처럼", "style", STATUS_WORKS, STATUS_WORKS),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),

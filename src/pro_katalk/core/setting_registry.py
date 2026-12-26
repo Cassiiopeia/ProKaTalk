@@ -1,0 +1,245 @@
+"""Every setting of config.json, one entry each: the default config, validation, `config` commands, `config show`
+and the settings tables of the documents come from here. Adding a setting is one entry and the place that uses it.
+Safety checks (window proof, asking about rooms of one name, one-time tokens) are not settings."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
+from pro_katalk.core.reaction_catalog import DEFAULT_REACTION
+
+KIND_BOOL = "bool"
+KIND_CHOICE = "choice"
+KIND_INTEGER = "int"
+KIND_TEXT = "text"
+KIND_LIST = "list"
+KIND_MAP = "map"
+
+SCOPE_ALL = "all"
+SCOPE_ROOM = "room"
+SCOPE_PERSON = "person"
+
+MODE_ASK = "ask"
+MODE_AUTO = "auto"
+# KakaoTalk help for PC: "개당 최대 300MB" per file (https://cs.kakao.com/helps_html/1073209399?locale=ko)
+DEFAULT_MAXIMUM_FILE_MEGABYTES = 300
+
+BOTH_PLATFORMS = (PLATFORM_MACOS, PLATFORM_WINDOWS)
+# A new config.json leaves this setting out: absent means the default
+NOT_WRITTEN = object()
+# A new config.json holds the default itself
+SAME_AS_DEFAULT = object()
+
+
+# Which change makes the tool ask less, guard less or read more. Such a change takes the confirmation token
+def never_loosens(before: object, after: object) -> bool:
+    return False
+
+
+
+def loosens_when_turned_off(before: object, after: object) -> bool:
+    return bool(before) and not after
+
+
+def loosens_from_ask_to_auto(before: object, after: object) -> bool:
+    return before == MODE_ASK and after == MODE_AUTO
+
+
+def loosens_when_an_item_goes(before: object, after: object) -> bool:
+    return any(item not in after for item in before)
+
+
+def decided_by_its_command(before: object, after: object) -> bool:
+    """Depends on other settings or the room: the command of this setting works it out and takes the token"""
+    raise NotImplementedError("this setting has its own command for loosening")
+
+
+# The one action a new install may do unasked
+AUTO_ON_NEW_INSTALL_KEYS = ("confirm.react",)
+
+
+@dataclass(frozen=True)
+class Setting:
+    key: str  # path in config.json, parts joined by dots
+    kind: str
+    default: object  # what an absent value means
+    label: str
+    label_korean: str
+    examples: tuple[str, ...] = ()  # what a user says to change it
+    examples_korean: tuple[str, ...] = ()
+    command: str = ""  # how it is changed, as written after `pro-katalk`
+    new_install_value: object = SAME_AS_DEFAULT  # what `init` and `config reset` write
+    choices: tuple[str, ...] = ()
+    scopes: tuple[str, ...] = (SCOPE_ALL,)
+    platforms: tuple[str, ...] = BOTH_PLATFORMS
+    loosens: Callable[[object, object], bool] | None = None  # required for every setting with a command
+    # A setting said in the documents: the name of its way of saying it, and its place among them
+    say_name: str = ""
+    say_position: int = 0
+    unverified_platforms: tuple[str, ...] = ()  # code exists, never run on that system
+    say_platforms: tuple[str, ...] = ()  # where the sentence works, when wider than this stored value
+    is_strict: bool = True  # False: a wrong value counts as the default instead of stopping the command
+    is_blank_allowed: bool = True
+    # `config <name> <value>` handled by the generic setter, in this order
+    simple_command_name: str = ""
+    simple_command_position: int = 0
+    saved_texts: tuple[str, ...] = ()  # answer of the generic setter: on and off, or one text
+    shown_position: int = 0  # place in `config show`, 0 means not shown
+
+    def __post_init__(self):
+        """A wrong entry stops the program here instead of quietly asking less"""
+        if self.command and self.loosens is None:
+            raise ValueError(f"{self.key}: say which change loosens it (never_loosens when none does)")
+        if self.simple_command_name and self.loosens is decided_by_its_command:
+            raise ValueError(f"{self.key}: the generic command needs a rule it can ask")
+        if self.new_install_value == MODE_AUTO and self.key not in AUTO_ON_NEW_INSTALL_KEYS:
+            raise ValueError(f"{self.key}: only {AUTO_ON_NEW_INSTALL_KEYS} may be unasked on a new install")
+
+    @property
+    def name(self) -> str:
+        """Last part of the key: the name in command answers"""
+        return self.key.rsplit(".", 1)[-1]
+
+
+def _confirm_setting(action: str, label: str, label_korean: str, example: str, example_korean: str, **values) -> Setting:
+    return Setting(
+        f"confirm.{action}", KIND_CHOICE, MODE_ASK, label, label_korean, (example,), (example_korean,),
+        command=f"config confirm set {action} <ask|auto|default> [--room <room>]", choices=(MODE_ASK, MODE_AUTO),
+        scopes=(SCOPE_ALL, SCOPE_ROOM), loosens=loosens_from_ask_to_auto,
+        **{"new_install_value": NOT_WRITTEN, "platforms": (PLATFORM_MACOS,), **values},
+    )
+
+
+# The order is the order of a new config.json
+SETTINGS: tuple[Setting, ...] = (
+    Setting(
+        "assistant.should_look_without_asking", KIND_BOOL, False,
+        "Briefing without asking", "브리핑을 바로 보기",
+        ("Brief me without asking",), ("챙길 것은 묻지 말고 바로 알려 줘",),
+        command="config briefing <on|off>", say_name="briefing", say_position=40,
+        loosens=never_loosens,
+        is_strict=False, simple_command_name="briefing", simple_command_position=30,
+        saved_texts=("The briefing is now shown without asking first", "The briefing is now shown only after asking"),
+        shown_position=30,
+    ),
+    Setting(
+        "auto_login.is_enabled", KIND_BOOL, False,
+        "Log in again by itself when the login screen shows", "로그인 화면이 뜨면 스스로 다시 로그인",
+    ),
+    Setting(
+        "auto_login.maximum_attempts_per_hour", KIND_INTEGER, 1,
+        "Automatic login tries per hour", "시간당 자동 로그인 시도 수",
+    ),
+    Setting(
+        "chat_aliases", KIND_MAP, {},
+        "Room nickname", "방 별칭",
+        ("Call this room 'lunch'",), ("이 방을 ‘점심방’이라고 부를게",),
+        command="config chat-alias <name> <chat_id>", say_name="chat-alias", say_position=70,
+        loosens=never_loosens,
+        shown_position=70,
+    ),
+    Setting(
+        "excluded_chat_ids", KIND_LIST, [],
+        "Rooms to leave out", "보지 않을 방",
+        ("Leave the family room out",), ("가족방은 보지 마",),
+        command="config exclude <chat_id>", say_name="exclude", say_position=50,
+        loosens=loosens_when_an_item_goes,
+        platforms=(PLATFORM_MACOS,), say_platforms=BOTH_PLATFORMS, scopes=(SCOPE_ROOM,),
+        shown_position=80,
+    ),
+    Setting(
+        "excluded_room_titles", KIND_LIST, [], "Rooms that are never read (by title)", "읽지 않는 방(제목)",
+        ("Never read that room",), ("그 방은 읽지 마",), command="config exclude <room>",
+        loosens=loosens_when_an_item_goes,
+        platforms=(PLATFORM_WINDOWS,), scopes=(SCOPE_ROOM,),
+        shown_position=90,
+    ),
+    Setting("export.default_format", KIND_CHOICE, "csv", "Format of an export", "내보내기 형식", choices=("csv", "xlsx")),
+    _confirm_setting(
+        "react", "Ask before a reaction", "공감 달기 전에 묻기", "Don't ask before reactions", "공감은 묻지 말고 해",
+        new_install_value=MODE_AUTO,
+    ),
+    _confirm_setting("send-text", "Ask before sending text", "글 보내기 전에 묻기",
+                     "Stop asking before you send text", "글은 묻지 말고 보내",
+                     platforms=BOTH_PLATFORMS, unverified_platforms=(PLATFORM_WINDOWS,)),
+    _confirm_setting("send-file", "Ask before sending files", "파일 보내기 전에 묻기",
+                     "Always ask before sending files", "파일은 꼭 물어보고 보내",
+                     platforms=BOTH_PLATFORMS, unverified_platforms=(PLATFORM_WINDOWS,)),
+    _confirm_setting("forward", "Ask before forwarding", "전달하기 전에 묻기",
+                     "Always ask before forwarding", "전달은 꼭 물어봐"),
+    Setting("confirm.rooms", KIND_MAP, {}, "Confirmation settings of single rooms", "방별 확인 설정",
+            scopes=(SCOPE_ROOM,), platforms=(PLATFORM_MACOS,)),
+    Setting(
+        "react.default_reaction", KIND_TEXT, DEFAULT_REACTION,
+        "Default reaction", "기본 리액션",
+        ("Use a heart as my reaction",), ("리액션은 하트로 해",),
+        command="config reaction <key>", say_name="reaction", say_position=110,
+        loosens=never_loosens,
+        scopes=(SCOPE_ALL, SCOPE_ROOM, SCOPE_PERSON), platforms=(PLATFORM_MACOS,), is_blank_allowed=False,
+        shown_position=100,
+    ),
+    Setting(
+        "speaking_styles", KIND_MAP, {"default": {}, "people": {}, "rooms": {}},
+        "How messages are written, per person or room", "사람·방별 말투",
+        ("Write to Mina the way I would",), ("민아한테는 내 말투로 써 줘",), command="style set",
+        loosens=never_loosens,
+        scopes=(SCOPE_ALL, SCOPE_ROOM, SCOPE_PERSON), shown_position=110,
+    ),
+    Setting(
+        "send.self_chat_name", KIND_TEXT, "",
+        "Name of your own chat", "나와의 채팅 이름",
+        ("My own chat is called 'Memo'",), ("내 채팅방 이름은 ‘메모’야",),
+        command="config self-chat <title>", say_name="self-chat", say_position=100,
+        loosens=decided_by_its_command,
+        platforms=(PLATFORM_WINDOWS,), shown_position=20,
+    ),
+    Setting(
+        "send.maximum_file_megabytes", KIND_INTEGER, DEFAULT_MAXIMUM_FILE_MEGABYTES,
+        "Largest file to send", "보낼 파일 크기",
+        ("Send files up to 100 MB only",), ("파일은 100MB까지만 보내",),
+        command="config max-file-size <megabytes>", say_name="max-file-size", say_position=90,
+        loosens=never_loosens,
+        simple_command_name="max-file-size", simple_command_position=10,
+        saved_texts=("The largest file one send may carry was saved",), shown_position=40,
+    ),
+    Setting(
+        "send.should_try_windows_file_sending", KIND_BOOL, True,
+        "File sending on Windows", "Windows 파일 보내기",
+        ("Do not send files",), ("파일 보내기는 하지 마",),
+        command="config windows-files <on|off>", platforms=(PLATFORM_WINDOWS,), say_name="windows-files", say_position=120,
+        loosens=never_loosens,
+        simple_command_name="windows-files", simple_command_position=20,
+        saved_texts=("File sending on Windows was turned on", "File sending on Windows was turned off"),
+        shown_position=50,
+    ),
+    Setting(
+        "send.room_aliases", KIND_MAP, {}, "Room names that send text without asking", "묻지 않고 글을 보내는 방 이름",
+        ("From now on 'lunch' means that room",), ("앞으로 '점심'은 그 방이야",), command="alias add <name> <title>",
+        loosens=decided_by_its_command,
+        scopes=(SCOPE_ROOM,), shown_position=60,
+    ),
+    # Replaced by confirm.*; still read so an older config.json keeps asking as it did
+    Setting("send.requires_confirmation", KIND_BOOL, True, "The old on/off switch", "예전 확인 스위치",
+            command="config confirmation <on|off>", new_install_value=NOT_WRITTEN, loosens=loosens_when_turned_off),
+)
+SETTINGS_BY_KEY = {setting.key: setting for setting in SETTINGS}
+
+# Ways of saying it that are not one setting: (place, name, title, Korean title, sentence, Korean sentence, command,
+# systems, unverified systems)
+COMMAND_SAYINGS: tuple[tuple, ...] = (
+    (20, "confirm.action", "Confirmation per kind of send", "보내기 종류별 확인",
+     "Send photos without asking", "사진은 묻지 말고 보내",
+     "config confirm set <action> <ask|auto|default>", BOTH_PLATFORMS, (PLATFORM_WINDOWS,)),
+    (30, "confirm.room", "Confirmation per room", "방별 확인",
+     "Always ask me for this room", "이 방은 꼭 물어봐",
+     "config confirm set <action> <ask|auto|default> --room <room>", BOTH_PLATFORMS, (PLATFORM_WINDOWS,)),
+    (60, "include", "Bring a room back", "뺀 방 되돌리기",
+     "Include the family room again", "가족방 다시 봐도 돼",
+     "config include <chat_id>", BOTH_PLATFORMS),
+    (80, "remove-chat-alias", "Remove a nickname", "별칭 지우기",
+     "Forget the nickname 'lunch'", "‘점심방’ 별칭 지워 줘",
+     "config remove-chat-alias <name>", BOTH_PLATFORMS),
+    (130, "reset", "Reset settings", "설정 초기화",
+     "Reset my settings", "설정 처음으로 돌려 줘",
+     "config reset", BOTH_PLATFORMS),
+)

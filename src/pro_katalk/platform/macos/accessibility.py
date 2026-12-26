@@ -9,6 +9,8 @@ from pro_katalk.core.permission_request import build_permission_request
 from pro_katalk.platform.macos.kakaotalk_locations import find_host_application_name
 
 WAIT_STEP_SECONDS = 0.2
+# Time a field needs after being focused before keys or text reach it
+FOCUS_SETTLE_SECONDS = 0.3
 
 
 def read_attribute(element, name: str):

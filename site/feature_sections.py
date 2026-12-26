@@ -6,8 +6,9 @@ from html import escape
 from pathlib import Path
 
 from pro_katalk.cli.commands.config import ACTION_VALUES
-from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS, Feature
+from pro_katalk.core.feature_catalog import FEATURES, STATUS_UNVERIFIED, STATUS_WORKS, Feature
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
+from pro_katalk.core.setting_documents import STYLE_SAYING_PREFIX, setting_sayings
 from pro_katalk.core.speaking_style import STYLE_FIELDS
 from pro_katalk.services.feature_listing import ENGLISH, KOREAN
 
@@ -16,7 +17,8 @@ ROOT = SITE.parent
 READMES = {ENGLISH: ROOT / "README.md", KOREAN: ROOT / "docs" / "i18n" / "README.ko.md"}
 CHIPS = ((PLATFORM_MACOS, "Mac"), (PLATFORM_WINDOWS, "Windows"))
 FALLBACK_GROUP = "more"
-STYLE_PREFIX = "style."
+# The old on/off switch still works and is not advertised
+UNLISTED_ACTIONS = ("show", "confirmation")
 # config actions said in more than one way: each way has its own sentence
 ACTION_WAYS = {"confirm": ("action", "room")}
 FEATURE_HEADERS = {ENGLISH: "| Feature | macOS | Windows |", KOREAN: "| 기능 | macOS | Windows |"}
@@ -24,6 +26,7 @@ SETTING_HEADERS = {
     ENGLISH: "| Say this | What changes | macOS | Windows |",
     KOREAN: "| 이렇게 말하면 | 바뀌는 것 | macOS | Windows |",
 }
+UNVERIFIED_MARKS = {ENGLISH: "unverified", KOREAN: "미확인"}
 EXTRA_GROUP = {ENGLISH: "More", KOREAN: "그 밖에"}
 JUMP_LABEL = {ENGLISH: "Feature groups", KOREAN: "기능 묶음"}
 
@@ -33,31 +36,33 @@ def load_guide() -> dict:
 
 
 def listed_features() -> list[Feature]:
-    """Features a person can ask for now: they have a command and ran on at least one system."""
-    return [feature for feature in FEATURES if feature.command and STATUS_WORKS in feature.status_by_platform.values()]
+    """Features a person can ask for now: they have a command and code on at least one system."""
+    asked_for = {STATUS_WORKS, STATUS_UNVERIFIED}
+    return [feature for feature in FEATURES if feature.command and asked_for & set(feature.status_by_platform.values())]
 
 
 def setting_names() -> list[str]:
     actions = [
-        name for action in ACTION_VALUES if action != "show"
+        name for action in ACTION_VALUES if action not in UNLISTED_ACTIONS
         for name in ([f"{action}.{way}" for way in ACTION_WAYS[action]] if action in ACTION_WAYS else [action])
     ]
-    return actions + [STYLE_PREFIX + field.name for field in STYLE_FIELDS]
+    return actions + [STYLE_SAYING_PREFIX + field.name for field in STYLE_FIELDS]
 
 
-def setting_entries() -> dict[str, dict]:
-    """Every word about a setting, keyed by its name. The one place to change when settings get their own registry."""
-    return load_guide()["settings"]
+def setting_entries() -> dict:
+    """Every way of saying a setting, keyed by its name; the words live in the registry"""
+    return {saying.name: saying for saying in setting_sayings()}
 
 
 def check_guide(guide: dict) -> list[str]:
     """Words that are missing or left over: every setting needs a sentence to say, and no entry may outlive its key."""
     names, entries = setting_names(), setting_entries()
-    problems = [f"feature_guide.json has no words for the setting {name}" for name in names if name not in entries]
+    problems = [f"the setting registry has no words for {name}" for name in names if name not in entries]
     keys = {feature.key for feature in FEATURES}
     stale = [f"setting {name}" for name in entries if name not in names]
-    stale += [f"feature {key}" for key in guide["features"] if key not in keys]
-    problems += [f"feature_guide.json words what no longer exists: {entry}" for entry in stale]
+    problems += [f"the setting registry words what no longer exists: {entry}" for entry in stale]
+    problems += [f"feature_guide.json words what no longer exists: feature {key}"
+                 for key in guide["features"] if key not in keys]
     return problems
 
 
@@ -75,10 +80,6 @@ def _chips(platforms: list[str]) -> str:
 
 def _working_platforms(feature: Feature) -> list[str]:
     return [platform for platform, status in feature.status_by_platform.items() if status == STATUS_WORKS]
-
-
-def _setting_platforms(entry: dict) -> list[str]:
-    return [platform for platform, _ in CHIPS if entry["systems"] in ("both", platform)]
 
 
 def features_html(language: str) -> str:
@@ -100,17 +101,30 @@ def features_html(language: str) -> str:
     )
 
 
+def _saying_words(saying, language: str) -> tuple[str, str]:
+    """(title, sentence)"""
+    if language == KOREAN:
+        return saying.title_korean, saying.say_korean
+    return saying.title, saying.say
+
+
+def _working_systems(saying) -> list[str]:
+    return [platform for platform in saying.platforms if platform not in saying.unverified_platforms]
+
+
 def settings_html(language: str) -> str:
-    items = "".join(
-        f'<li><b>{escape(entry[language]["title"])}</b><p class="chips">{_chips(_setting_platforms(entry))}</p>'
-        f'<q class="say">{escape(entry[language]["say"])}</q></li>'
-        for entry in setting_entries().values()
-    )
+    items = ""
+    for saying in setting_entries().values():
+        title, say = _saying_words(saying, language)
+        items += (f'<li><b>{escape(title)}</b><p class="chips">{_chips(_working_systems(saying))}</p>'
+                  f'<q class="say">{escape(say)}</q></li>')
     return f'<ul class="settings land">{items}</ul>'
 
 
-def _marks(platforms: list[str]) -> str:
-    return " | ".join("✅" if platform in platforms else "—" for platform, _ in CHIPS)
+def _table_marks(language: str, working: list[str], unverified: list[str]) -> str:
+    return " | ".join(
+        UNVERIFIED_MARKS[language] if platform in unverified else "✅" if platform in working else "—"
+        for platform, _ in CHIPS)
 
 
 def features_markdown(language: str) -> str:
@@ -121,14 +135,17 @@ def features_markdown(language: str) -> str:
         also = guide["features"].get(feature.key, {}).get("also", [])
         commands = ", ".join(f"`{name}`" for name in [feature.command, *also])
         summary = feature.summary_korean if language == KOREAN else feature.summary
-        rows.append(f"| {commands}: {summary} | {_marks(_working_platforms(feature))} |")
+        unverified = [name for name, status in feature.status_by_platform.items() if status == STATUS_UNVERIFIED]
+        rows.append(f"| {commands}: {summary} | {_table_marks(language, _working_platforms(feature), unverified)} |")
     return "\n".join(rows)
 
 
 def settings_markdown(language: str) -> str:
     rows = [SETTING_HEADERS[language], "|---|---|---|---|"]
-    for entry in setting_entries().values():
-        rows.append(f"| {entry[language]['say']} | {entry[language]['title']} | {_marks(_setting_platforms(entry))} |")
+    for saying in setting_entries().values():
+        title, say = _saying_words(saying, language)
+        marks = _table_marks(language, saying.platforms, saying.unverified_platforms)
+        rows.append(f"| {say} | {title} | {marks} |")
     return "\n".join(rows)
 
 

@@ -1,38 +1,25 @@
-"""Default config.json: settings only, never secrets (the saved login goes to the OS keychain)."""
+"""Default config.json, built from the setting registry: settings only, never secrets (the saved login goes to the
+OS keychain)."""
 
-from pro_katalk.core.reaction_catalog import DEFAULT_REACTION
+import copy
+
+from pro_katalk.core.setting_registry import NOT_WRITTEN, SAME_AS_DEFAULT, SETTINGS
 
 CONFIG_SCHEMA_VERSION = 1
 
-DEFAULT_CONFIG: dict = {
-    "schema_version": CONFIG_SCHEMA_VERSION,
-    # Briefing without asking first; off until the user says so (config briefing on)
-    "assistant": {"should_look_without_asking": False},
-    # Log in again by itself when KakaoTalk shows the login screen (needs a saved login)
-    "auto_login": {"is_enabled": False, "maximum_attempts_per_hour": 1},
-    # Short name -> chat id, so "dev team" can be used instead of the real room name
-    "chat_aliases": {},
-    # Chat ids that reading, searching and exporting skip
-    "excluded_chat_ids": [],
-    # Windows only: room titles that reading and exporting skip (no chat ids there)
-    "excluded_room_titles": [],
-    "export": {"default_format": "csv"},
-    # Whether an action asks first, by action (config confirm show|set); what is not set asks
-    "confirm": {"react": "auto", "rooms": {}},
-    "react": {
-        # Change with: config reaction
-        "default_reaction": DEFAULT_REACTION,
-    },
-    # Who is speaking and how: values by field name (style show lists them); empty means built-in
-    "speaking_styles": {"default": {}, "people": {}, "rooms": {}},
-    "send": {
-        # Windows only: the title of your own chat window, for send --me
-        "self_chat_name": "",
-        # Largest file one send may carry, in MB (KakaoTalk help for PC: 300 MB per file); change with: config max-file-size
-        "maximum_file_megabytes": 300,
-        # Windows only: files go through the app's send window; turn it off with config windows-files off
-        "should_try_windows_file_sending": True,
-        # What the user calls a room -> {"title": exact room title, "should_always_confirm": false}
-        "room_aliases": {},
-    },
-}
+
+def _build_default_config() -> dict:
+    config: dict = {"schema_version": CONFIG_SCHEMA_VERSION}
+    for setting in SETTINGS:
+        if setting.new_install_value is NOT_WRITTEN:
+            continue
+        value = setting.default if setting.new_install_value is SAME_AS_DEFAULT else setting.new_install_value
+        *parents, name = setting.key.split(".")
+        block = config
+        for parent in parents:
+            block = block.setdefault(parent, {})
+        block[name] = copy.deepcopy(value)
+    return config
+
+
+DEFAULT_CONFIG: dict = _build_default_config()

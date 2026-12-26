@@ -8,6 +8,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ChatRow
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import (
+    FOCUS_SETTLE_SECONDS,
     children_of,
     find_child,
     frame_of,
@@ -107,7 +108,7 @@ def _select_and_open_row(running_application, main_window, row: ChatRow, find_fr
     if error_code:
         raise _chat_not_opened(running_application, "The chat row could not be selected", {"ax_error": error_code})
     write_attribute(read_attribute(row.handle, "AXParent"), "AXFocused", True)
-    time.sleep(0.3)
+    time.sleep(FOCUS_SETTLE_SECONDS)
     press_key(running_application.processIdentifier(), KEY_CODE_RETURN)
 
 
@@ -179,7 +180,7 @@ class MacosOpenedChat:
         """Keystrokes go to KakaoTalk's focused field: check it is this chat right before typing."""
         raise_window(self._window)
         write_attribute(self._input_field, "AXFocused", True)
-        time.sleep(0.3)
+        time.sleep(FOCUS_SETTLE_SECONDS)
         focused_element = read_attribute(self._application, "AXFocusedUIElement")
         if focused_element != self._input_field:
             raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")

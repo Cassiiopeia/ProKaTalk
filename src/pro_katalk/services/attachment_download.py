@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.attachment_listing import ATTACHMENT_TYPE_CODES, _parse_attachment, link_expiry_milliseconds
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -26,7 +27,6 @@ KAKAOTALK_FILE_HOSTS = ("talk.kakaocdn.net", "dn-m.talk.kakao.com", "dn.talk.kak
 REQUEST_TIMEOUT_SECONDS = 30
 READ_CHUNK_BYTES = 64 * 1024
 BYTES_PER_MEGABYTE = 1024 * 1024
-OWNER_ONLY_FILE_MODE = 0o600
 # The server answers these once it dropped the file, even when the stored expiry date is still ahead
 GONE_HTTP_STATUS_CODES = (403, 404, 410)
 PARTIAL_FILE_SUFFIX = ".part"

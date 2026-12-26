@@ -6,6 +6,7 @@ import sys
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.file_modes import OWNER_ONLY_FOLDER_MODE
 from pro_katalk.core.pro_katalk_paths import (
     resolve_config_folder,
     resolve_home_folder,
@@ -15,9 +16,6 @@ from pro_katalk.core.pro_katalk_paths import (
 )
 from pro_katalk.services.config_file import CONFIG_FILE_NAME, write_config
 from pro_katalk.services.environment_diagnosis import diagnose_environment
-
-# Folder permissions: owner only, so saved secrets are not readable by other users (no effect on Windows)
-OWNER_ONLY_FOLDER_MODE = 0o700
 
 
 def initialize_home(is_dry_run: bool) -> CommandResult:

@@ -134,7 +134,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
-| `login`: Log in again when logged out, login saved in the OS keychain | ✅ | ✅ |
+| `login`: Log in again: asked for, one login with what is saved in the OS keychain | ✅ | ✅ |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.
@@ -146,16 +146,15 @@ Say it to your agent; no file to edit.
 <!-- settings:start -->
 | Say this | What changes | macOS | Windows |
 |---|---|---|---|
-| Stop asking me before sending | Confirmation before sending | ✅ | ✅ |
-| Send photos without asking | Confirmation per kind of send | ✅ | ✅ |
-| Always ask me for this room | Confirmation per room | ✅ | ✅ |
+| Send photos without asking | Confirmation per kind of send | ✅ | unverified |
+| Always ask me for this room | Confirmation per room | ✅ | unverified |
 | Brief me without asking | Briefing without asking | ✅ | ✅ |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
 | Call this room 'lunch' | Room nickname | ✅ | ✅ |
 | Forget the nickname 'lunch' | Remove a nickname | ✅ | ✅ |
 | Send files up to 100 MB only | Largest file to send | ✅ | ✅ |
-| My own chat is called 'Memo' | Name of your own chat | ✅ | ✅ |
+| My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
 | Reset my settings | Reset settings | ✅ | ✅ |

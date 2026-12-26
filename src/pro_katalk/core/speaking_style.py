@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.core.reaction_catalog import DEFAULT_REACTION
 
 MODE_ASSISTANT = "assistant"
@@ -22,22 +23,44 @@ class StyleField:
     is_template: bool = False
     choices: tuple[str, ...] = ()
     is_hidden_in_me_mode: bool = False  # part of the assistant only: never shown when writing as the user
+    # What the documents call it and what a user says to change it
+    title: str = ""
+    title_korean: str = ""
+    say: str = ""
+    say_korean: str = ""
+    platforms: tuple[str, ...] = (PLATFORM_MACOS, PLATFORM_WINDOWS)
 
 
 # A new value is added here only: config, commands and output follow this table
 STYLE_FIELDS: tuple[StyleField, ...] = (
     StyleField("mode", MODE_ASSISTANT, "assistant (clearly an AI) or me (the user's own way, nothing added)", 10,
-               choices=(MODE_ASSISTANT, MODE_ME)),
-    StyleField("assistant_name", "AI 비서", "what the assistant is called; empty for none", 50, is_hidden_in_me_mode=True),
-    StyleField("owner_name", "", "the user's name as templates use it", 50, is_hidden_in_me_mode=True),
+               choices=(MODE_ASSISTANT, MODE_ME),
+               title="As an assistant or as you", title_korean="비서로 쓰기 / 나처럼 쓰기",
+               say="Write as me from now on", say_korean="이제 내가 쓴 것처럼 보내"),
+    StyleField("assistant_name", "AI 비서", "what the assistant is called; empty for none", 50, is_hidden_in_me_mode=True,
+               title="Assistant name", title_korean="비서 이름",
+               say="Call the assistant 'Sprout'", say_korean="비서 이름은 ‘새싹’으로 해"),
+    StyleField("owner_name", "", "the user's name as templates use it", 50, is_hidden_in_me_mode=True,
+               title="Your name", title_korean="내 이름",
+               say="Use 'Alex' as my name", say_korean="내 이름은 ‘민수’로 써"),
     StyleField("opening", "{assistant_name}입니다!", "first line of an assistant message; empty for none", 200,
-               is_template=True, is_hidden_in_me_mode=True),
+               is_template=True, is_hidden_in_me_mode=True,
+               title="Opening line", title_korean="첫 인사",
+               say="Start with 'Replying for Alex'", say_korean="첫 줄에 ‘대신 답해요’를 넣어"),
     StyleField("message_mark", "", "put before an assistant message, such as an emoji; empty for none", 50,
-               is_template=True, is_hidden_in_me_mode=True),
+               is_template=True, is_hidden_in_me_mode=True,
+               title="Mark before a message", title_korean="앞에 붙이는 표시",
+               say="Put 🌱 before messages", say_korean="보낼 때 앞에 🌱를 붙여"),
     StyleField("closing", "", "last line of an assistant message; empty for none", 200,
-               is_template=True, is_hidden_in_me_mode=True),
-    StyleField("tone_note", "polite, short", "short note on tone, words to use or avoid", 500),
-    StyleField("reaction", DEFAULT_REACTION, "reaction react gives without a name: a key from react --list", 100),
+               is_template=True, is_hidden_in_me_mode=True,
+               title="Closing line", title_korean="끝 인사",
+               say="End with '(sent by AI)'", say_korean="끝에 ‘(AI가 보냄)’을 넣어"),
+    StyleField("tone_note", "polite, short", "short note on tone, words to use or avoid", 500,
+               title="Tone note", title_korean="말투 메모",
+               say="Keep it short and polite", say_korean="짧고 정중하게 써"),
+    StyleField("reaction", DEFAULT_REACTION, "reaction react gives without a name: a key from react --list", 100,
+               title="Reaction per room or person", title_korean="방·사람별 리액션",
+               say="Use a thumbs-up in this room", say_korean="이 방에서는 엄지로 눌러", platforms=(PLATFORM_MACOS,)),
 )
 FIELD_BY_NAME = {field.name: field for field in STYLE_FIELDS}
 

@@ -5,10 +5,10 @@ import os
 import time
 from pathlib import Path
 
+from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 
 RECORD_KEEP_SECONDS = 7 * 24 * 60 * 60
-OWNER_ONLY_FILE_MODE = 0o600
 
 
 def _record_path() -> Path:

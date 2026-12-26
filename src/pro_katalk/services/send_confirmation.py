@@ -38,8 +38,9 @@ def request_confirmation(
             f"Then run the same send command with --confirm {token}",
         ],
         hints=[
-            "Never add --confirm without the user's answer to this exact message, "
-            "and never turn confirmation off to get a send through"
+            "Add --confirm only with the user's yes to this exact message: their answer to this preview, or their "
+            "order in this request that already named this room and these exact contents (see the skill)",
+            "Never turn confirmation off to get a send through",
         ],
     )
 

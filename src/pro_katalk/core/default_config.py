@@ -17,6 +17,8 @@ DEFAULT_CONFIG: dict = {
     # Windows only: room titles that reading and exporting skip (no chat ids there)
     "excluded_room_titles": [],
     "export": {"default_format": "csv"},
+    # Whether an action asks first, by action (config confirm show|set); what is not set asks
+    "confirm": {"react": "auto", "rooms": {}},
     "react": {
         # Change with: config reaction
         "default_reaction": DEFAULT_REACTION,
@@ -24,8 +26,6 @@ DEFAULT_CONFIG: dict = {
     # Who is speaking and how: values by field name (style show lists them); empty means built-in
     "speaking_styles": {"default": {}, "people": {}, "rooms": {}},
     "send": {
-        # Ask the user before every send. Off only when the user asks (config confirmation off); the window check always runs
-        "requires_confirmation": True,
         # Windows only: the title of your own chat window, for send --me
         "self_chat_name": "",
         # Largest file one send may carry, in MB (KakaoTalk help for PC: 300 MB per file); change with: config max-file-size

@@ -13,6 +13,7 @@ from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import SendPreferences, load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import _open_chat_database, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room_by_chat_id
+from pro_katalk.services.confirmation_policy import ACTION_FORWARD, load_confirmation_policy
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.forward_record import find_already_shared, forget_shared, record_shared
 from pro_katalk.services.forward_selection import (
@@ -156,9 +157,8 @@ def _find_target(request: ForwardRequest, directory: RoomDirectory, preferences:
         raise ProKaTalkError("chat_excluded", "The target chat is on the exclude list; nothing was shared")
     is_self = room.kind == ROOM_KIND_SELF
     rivals = [] if is_self else [other for other in directory.find_named(room.name) if other.chat_id != room.chat_id]
-    is_always_confirm = preferences.should_always_confirm_room(room.name) or (
-        is_self and preferences.should_always_confirm_self())
-    should_confirm = request.is_ask_only or is_always_confirm or (preferences.requires_confirmation and alias is None)
+    should_confirm = request.is_ask_only or load_confirmation_policy().needs_confirmation(
+        ACTION_FORWARD, room.name, is_self, is_title_shared=bool(rivals))
     return Target(room, rivals, should_confirm)
 
 

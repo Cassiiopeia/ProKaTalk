@@ -4,9 +4,11 @@ from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
+from pro_katalk.services.confirmation_policy import ACTION_SEND_FILE, ACTION_SEND_TEXT, load_confirmation_policy
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 from pro_katalk.services.sent_message_check import prepare_sent_message_check
@@ -71,10 +73,14 @@ def send_message(
                   else pick_room_by_chat_id(screen, chat_id, preferences))
         row, identity = picked.row, picked.identity
         is_alias = picked.alias is not None
-        # always-confirm rooms ask even when confirmation is off
+        policy = load_confirmation_policy()
+        is_self_chat = row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF)
         # --ask: the draft of a proposed reply gets its token and is never sent without the user's yes
-        needs_confirmation = (
-            is_ask_only or picked.should_always_confirm or (preferences.requires_confirmation and not is_alias)
+        needs_confirmation = is_ask_only or picked.should_always_confirm or any(
+            policy.needs_confirmation(
+                action, row.name, is_self_chat, is_alias, picked.shared_title_proof is not None)
+            for action, is_included in ((ACTION_SEND_TEXT, bool(text)), (ACTION_SEND_FILE, bool(resolved_paths)))
+            if is_included
         )
         room = identity.to_shown_dict() if identity else None
         plan = {"chat": row.name, "file_count": len(resolved_paths), "has_text": bool(text), "is_alias": is_alias}

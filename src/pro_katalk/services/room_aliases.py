@@ -5,6 +5,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name, reduce_to_alias_key
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.config_file import read_config, write_config
+from pro_katalk.services.confirmation_policy import ACTION_SEND_TEXT, MODE_ASK, load_confirmation_policy
 from pro_katalk.services.safety_loosening import check_loosening
 
 
@@ -54,7 +55,7 @@ def add_room_alias(
 ) -> CommandResult:
     if not reduce_to_alias_key(alias) or bool(title) == is_self_chat:
         raise ProKaTalkError("alias_incomplete", "Give the alias and either the room title or --me", ["pro-katalk alias --help"])
-    preferences = load_send_preferences()  # a broken file stops here instead of being rewritten
+    load_send_preferences()  # a broken file stops here instead of being rewritten
     config = read_config()
     entries = config.setdefault("send", {}).setdefault("room_aliases", {})
     stored_name = _stored_name(entries, alias)
@@ -66,7 +67,8 @@ def add_room_alias(
             data={"alias": stored_name, "title": entries[stored_name].get("title", "(your own chat)")},
         )
     refusal = _check_alias_loosening(
-        entries, stored_name, alias, title, is_self_chat, should_always_confirm, preferences.requires_confirmation,
+        entries, stored_name, alias, title, is_self_chat, should_always_confirm,
+        load_confirmation_policy().default_mode(ACTION_SEND_TEXT) == MODE_ASK,
         confirm_token,
     )
     if refusal is not None:

@@ -5,12 +5,14 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
-from pro_katalk.services import settings
+from pro_katalk.services import confirmation_settings, settings
 
 # action -> the values it takes
 ACTION_VALUES = {
     "show": [],
     "confirmation": ["on|off"],
+    # show, or set <action> <ask|auto|default>
+    "confirm": ["show|set", "action", "ask|auto|default"],
     "self-chat": ["title"],
     "max-file-size": ["megabytes"],
     "windows-files": ["on|off"],
@@ -28,12 +30,17 @@ def _add_arguments(parser) -> None:
     parser.add_argument("action", choices=list(ACTION_VALUES))
     parser.add_argument("values", nargs="*", help="what the action changes")
     parser.add_argument("--confirm", metavar="TOKEN", help="the user's yes to a change that loosens safety")
+    parser.add_argument("--room", help="confirm set: only for this room (title, alias or me)")
 
 
 def _run(arguments) -> CommandResult:
     action, values = arguments.action, arguments.values
     usage = " ".join(["pro-katalk config", action, *(f"<{name}>" for name in ACTION_VALUES[action])])
     is_on_off_action = action in ("confirmation", "windows-files", "briefing")
+    if action == "confirm":
+        return _run_confirm(arguments)
+    if arguments.room is not None:
+        raise ProKaTalkError("setting_invalid", "--room belongs to config confirm set", ["pro-katalk config --help"])
     if len(values) != len(ACTION_VALUES[action]) or (is_on_off_action and values[0] not in ("on", "off")):
         raise ProKaTalkError("setting_invalid", "Wrong values for this setting", [usage])
     if action == "reaction" and current_platform_name() == PLATFORM_WINDOWS:
@@ -43,7 +50,7 @@ def _run(arguments) -> CommandResult:
     if action == "reaction":
         return settings.set_default_reaction(values[0])
     if action == "confirmation":
-        return settings.set_send_confirmation(values[0] == "on", arguments.confirm)
+        return confirmation_settings.set_every_confirmation(values[0] == "on", arguments.confirm)
     if action == "briefing":
         return settings.set_briefing_without_asking(values[0] == "on")
     if action == "self-chat":
@@ -61,6 +68,18 @@ def _run(arguments) -> CommandResult:
     if action == "remove-chat-alias":
         return settings.remove_chat_alias(values[0])
     return settings.reset_settings(arguments.confirm)
+
+
+def _run_confirm(arguments) -> CommandResult:
+    values = arguments.values
+    if values == ["show"] and arguments.room is None:
+        return confirmation_settings.show_confirmations()
+    if len(values) == 3 and values[0] == "set":
+        return confirmation_settings.set_confirmation(values[1], values[2], arguments.room, arguments.confirm)
+    raise ProKaTalkError(
+        "setting_invalid", "Wrong values for this setting",
+        ["pro-katalk config confirm show", "pro-katalk config confirm set <action> <ask|auto|default> [--room <room>]"],
+    )
 
 
 COMMAND = CommandSpec(name="config", summary="Show and change settings", run=_run, add_arguments=_add_arguments)

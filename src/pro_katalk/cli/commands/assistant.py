@@ -9,11 +9,11 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.assistant_grants import CALLERS_ME, MODE_CALLED, MODES, REACT_MINE, REACT_TARGETS
-from pro_katalk.services.assistant_room import show_status, turn_off, turn_on
+from pro_katalk.services.assistant_room import show_log, show_status, turn_off, turn_on
 from pro_katalk.services.assistant_waiting import DEFAULT_WAIT_SECONDS, wait_for_call
 
 END_OF_DAY = "24:00"
-SUB_COMMANDS = ("on", "off", "status", "wait")
+SUB_COMMANDS = ("on", "off", "status", "wait", "log")
 
 
 def _parse_end(text: str) -> int:
@@ -55,6 +55,8 @@ def _run(arguments) -> CommandResult:
         return turn_off(arguments.chat)
     if action == "status":
         return show_status()
+    if action == "log":
+        return show_log()
     return wait_for_call(arguments.chat, arguments.timeout)
 
 

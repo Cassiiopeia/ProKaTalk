@@ -301,6 +301,15 @@ SETTINGS: tuple[Setting, ...] = (
         saved_texts=("The call limit for other people was saved",), shown_position=125,
     ),
     Setting(
+        "assistant.answer_within_minutes", KIND_INTEGER, 10,
+        "How old a call may be and still be answered without asking (minutes)", "묻지 않고 답하는 부름의 나이(분)",
+        ("Answer calls up to 30 minutes old",), ("30분 안에 부른 것까지는 바로 답해",),
+        command="config answer-within-minutes <minutes>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="answer-within-minutes", say_position=136,
+        simple_command_name="answer-within-minutes", simple_command_position=65,
+        saved_texts=("The age limit of a call was saved",), shown_position=126,
+    ),
+    Setting(
         "assistant.follow_up_minutes", KIND_INTEGER, 3,
         "Minutes a follow-up is heard without the calling word", "부르는 말 없이 이어 말해도 듣는 시간(분)",
         ("Keep listening for 5 minutes after you answer",), ("답한 뒤 5분은 그냥 말해도 들어",),

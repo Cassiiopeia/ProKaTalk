@@ -170,6 +170,7 @@ Say it to your agent; no file to edit.
 | Keep listening for 5 minutes after you answer | Minutes a follow-up is heard without the calling word | ✅ | — |
 | Tell them you are checking if it takes long | Say 'checking' when an answer takes over a minute | ✅ | — |
 | Let others call you 3 times in ten minutes | Calls of one other person heard in 10 minutes | ✅ | — |
+| Answer calls up to 30 minutes old | How old a call may be and still be answered without asking (minutes) | ✅ | — |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
 | Use 'Alex' as my name | Your name | ✅ | ✅ |

@@ -1,12 +1,13 @@
 """Send text or files: pick exactly one chat by name, or send nothing and name the close ones."""
 
+import contextlib
 from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
-from pro_katalk.services.assistant_grants import recall_screen_title, remember_screen_title
+from pro_katalk.services.assistant_grants import recall_screen_title, remember_screen_title, update_grant
 from pro_katalk.services.automatic_login import log_in_if_asked
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -219,6 +220,10 @@ def send_message(
                     delivery = _send_files_then_text(chat, resolved_paths, text, identity)
             except Exception as error:
                 raise _with_done_reaction(error, plan.get("reaction")) from error
+    if identity and delivery.get("log_id") is not None:
+        # The text has left: a busy record must not be answered as a failed send
+        with contextlib.suppress(ProKaTalkError, OSError):
+            update_grant(identity.chat_id, lambda grant: grant.sent_log_ids.append(delivery["log_id"]))
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
     summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
     if quote and not plan["quote"]["is_quote_confirmed"]:

@@ -14,6 +14,7 @@ from pro_katalk.services.assistant_grants import (
     REACT_OTHERS,
     Grant,
 )
+from pro_katalk.services.assistant_limits import read_capped
 from pro_katalk.services.chat_directory import ChatDirectory
 from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import describe_room_style, load_speaking_styles, read_room_facts
@@ -23,6 +24,10 @@ KIND_FOLLOW_UP = "follow_up"
 KIND_MESSAGE = "message"  # mode all: something somebody else wrote, with no calling word
 SECONDS_PER_MINUTE = 60
 CALL_LIMIT_WINDOW_SECONDS = 10 * SECONDS_PER_MINUTE
+# The first word of the tool's own notice to the user's chat
+NOTICE_PREFIX = "[pro-katalk]"
+# Said by the user with a calling word, in the room itself: the tool turns the assistant off, no agent needed
+STOP_PHRASES = ("그만 봐", "그만봐", "비서 꺼", "assistant off")
 
 
 @dataclass(frozen=True)
@@ -41,7 +46,7 @@ def read_openings(database: ChatDatabase, chat_id: int) -> tuple[str, ...]:
 
 
 def is_from_assistant(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
-    return message.log_id in grant.sent_log_ids or message.text.startswith(openings or ("\0",))
+    return message.log_id in grant.sent_log_ids or message.text.startswith((NOTICE_PREFIX, *openings))
 
 
 def is_allowed_caller(grant: Grant, message: Message) -> bool:
@@ -58,7 +63,7 @@ def is_over_call_limit(grant: Grant, message: Message) -> bool:
         at for at in grant.call_times_by_sender.get(str(message.author_id), [])
         if message.sent_at - at < CALL_LIMIT_WINDOW_SECONDS
     ]
-    return len(recent) >= read_setting("assistant.calls_per_person")
+    return len(recent) >= read_capped("assistant.calls_per_person")
 
 
 def is_from_others_in_all_mode(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
@@ -80,9 +85,17 @@ def is_calling(grant: Grant, message: Message, openings: tuple[str, ...]) -> boo
     )
 
 
+def is_asking_to_stop(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
+    return (
+        message.is_own
+        and is_calling(grant, message, openings)
+        and any(phrase in message.text for phrase in STOP_PHRASES)
+    )
+
+
 def is_following_up(grant: Grant, message: Message, openings: tuple[str, ...]) -> bool:
     """The user going on without the calling word, a few minutes after an answer"""
-    window_seconds = read_setting("assistant.follow_up_minutes") * SECONDS_PER_MINUTE
+    window_seconds = read_capped("assistant.follow_up_minutes") * SECONDS_PER_MINUTE
     return (
         grant.last_answer_at > 0
         and message.is_own

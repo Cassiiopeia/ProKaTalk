@@ -9,6 +9,7 @@
     "call_reaction": "auto",
     "answers_per_call": 3,
     "calls_per_person": 5,
+    "answer_within_minutes": 10,
     "follow_up_minutes": 3,
     "should_say_it_is_working": false
   },

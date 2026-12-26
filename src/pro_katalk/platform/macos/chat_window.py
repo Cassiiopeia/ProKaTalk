@@ -28,6 +28,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     press_key,
 )
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
+from pro_katalk.platform.macos.message_sharing import open_share_picker
 from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
@@ -46,6 +47,8 @@ HISTORY_ROW_DEPTH = 5
 AX_ERROR_INVALID_ELEMENT = -25202
 
 
+# Time for the window of the room that was shared to
+SHARE_WINDOW_SETTLE_SECONDS = 1.5
 # Pause between the two reads that have to agree
 HISTORY_SETTLE_SECONDS = 0.7
 
@@ -219,6 +222,23 @@ class MacosOpenedChat:
     def open_reaction_picker(self, history, target_index: int, is_room_unproven: bool):
         raise_window(self._window)
         return open_reaction_picker(self._window, _history_area(self._window), history, target_index, is_room_unproven)
+
+    @contextmanager
+    def open_share_picker(self, lines, target_index: int):
+        """The share picker of one message; KakaoTalk stays in front, and only windows this opened are closed"""
+        windows_before = list(read_attribute(self._application, "AXWindows") or [])
+        with brought_to_front(self._running_application):
+            picker = open_share_picker(
+                self._running_application, self._window, _history_area(self._window), lines, target_index)
+            try:
+                yield picker
+            finally:
+                picker.close()
+                # Sharing to another room opens its window
+                time.sleep(SHARE_WINDOW_SETTLE_SECONDS)
+                for window in read_attribute(self._application, "AXWindows") or []:
+                    if window not in windows_before:
+                        _close_unless_uploading(window)
 
     def send_files(self, file_paths: list[str]) -> None:
         # One fixed start for both counts: an older failure leaving a sliding window would hide a new one

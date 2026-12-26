@@ -85,6 +85,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | "What is the notice in that room?" / "What was posted on the board?" | `notices`, `posts` |
 | "Who is in the room?" / "Find the links shared this week" | `members`, `links` |
 | "Tell them I'm in" | `send`, after you say yes |
+| "Share those photos with Mom" | `forward`, after you say yes (macOS) |
 | "From now on 'lunch' means that room" | `alias add` |
 | "Mark that one as seen" | `react`, after you say yes |
 | "Write to Mina the way I would" | `style set` |
@@ -121,6 +122,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
 | `attachments`: Photos and files in chats | ✅ | — |
+| `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `export`: Export to CSV and Excel | ✅ | ✅ |
 | `chats`: Chat aliases, name cache and exclude list | ✅ | ✅ |
 | `send`: Send text and files to a verified chat | ✅ | ✅ |

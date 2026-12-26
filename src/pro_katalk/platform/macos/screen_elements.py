@@ -19,6 +19,22 @@ FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 �
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
 # Message menu item that opens the reaction picker: the exact title only (neighbors delete and hide messages)
 REACTION_MENU_TITLE = "리액션"
+# Message menu item that opens the share picker: the exact title only ("공유…" is the macOS share menu)
+SHARE_MENU_TITLE = "공유"
+# Share picker: a popover with this title, tabs, a search field, one row per chat
+SHARE_PICKER_TITLES = ("공유 대상 선택",)
+SHARE_CHATS_TAB_LABEL = "채팅"
+SHARE_CONFIRM_TITLES = ("확인",)
+SHARE_CANCEL_TITLES = ("취소",)
+SHARE_SELF_BADGE = "badge me"
+# Check mark of a picker row while it is not chosen; a chosen one carries another image name
+SHARE_CHECK_PREFIX = "common btn "
+SHARE_UNCHECKED_IMAGE = "common btn checkoff"
+# How message rows describe their attachment (Korean KakaoTalk UI, checked on 26.10.0)
+PHOTO_DESCRIPTION_PATTERN = r"사진( \d+/(\d+))?"
+VIDEO_DESCRIPTION = "동영상"
+FILE_DESCRIPTION = "파일"
+RETRY_UPLOAD_DESCRIPTION = "다시 시도"
 # Picker section that repeats reactions of the other sets
 RECENT_REACTION_SET_LABELS = ("최근 사용", "Recently Used")
 # Text shown on a history row whose upload did not finish

@@ -204,6 +204,26 @@ def download_attachment(
     )
 
 
+def download_all_items(
+    chat_selector: str, log_id: int, destination: str, database: ChatDatabase | None = None
+) -> CommandResult:
+    """Every photo of a multi-photo message in order, or the one item of any other; stops at the first failure"""
+    database = database or _open_chat_database()
+    type_code, attachment = _find_attachment(chat_selector, log_id, database)
+    item_count = len(attachment.get("imageUrls") or []) if type_code == 27 else 1
+    saved = []
+    for item_number in range(1, item_count + 1):
+        try:
+            saved.append(download_attachment(chat_selector, log_id, item_number, destination, database).data)
+        except ProKaTalkError as error:
+            error.data["saved"] = saved
+            error.data["failed_item"] = item_number
+            raise
+    return CommandResult(
+        is_ok=True, code="attachment_saved", summary=f"{len(saved)} item(s) saved", data={"items": saved}
+    )
+
+
 def _remove_leftovers(part_path: Path, target_path: Path) -> None:
     for path in (part_path, target_path):
         with contextlib.suppress(OSError):

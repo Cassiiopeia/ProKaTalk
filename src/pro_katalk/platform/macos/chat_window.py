@@ -353,19 +353,22 @@ def open_chat_window(
         yield MacosOpenedChat(running_application, application, windows[0], input_field)
     finally:
         # Close only what this command opened, unless the caller asked for the room to stay
-        if not already_open and not should_keep_open:
-            _close_unless_uploading(windows[0])
+        if not already_open and not should_keep_open and _close_unless_uploading(windows[0]):
+            # An open right after a close would find the window still going away
+            wait_until(lambda: not windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
 
 
-def _close_unless_uploading(window) -> None:
-    """KakaoTalk asks before closing a window that is still uploading: answer no and leave it open."""
+def _close_unless_uploading(window) -> bool:
+    """KakaoTalk asks before closing a window that is still uploading: answer no and leave it open.
+    True when the window is on its way out."""
     close_button = read_attribute(window, "AXCloseButton")
     if close_button is None:
-        return
+        return False
     press(close_button)
     question = wait_until(lambda: find_child(window, "AXSheet"), CLOSE_QUESTION_WAIT_SECONDS)
     if question is None:
-        return
+        return True
     for button in children_of(question, "AXButton"):
         if read_attribute(button, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES:
             press(button)
+    return False

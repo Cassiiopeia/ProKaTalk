@@ -30,6 +30,8 @@ from pro_katalk.platform.macos.accessibility import (
 from pro_katalk.platform.macos.row_matching import do_rows_match, has_shifted_reading
 
 MENU_WAIT_SECONDS = 5.0
+# With --title the rows are the proof: a window just opened gets longer to draw them
+UNPROVEN_ROWS_WAIT_SECONDS = 10.0
 PICKER_WAIT_SECONDS = 5.0
 PICKER_SEARCH_DEPTH = 7
 # The picker loads rows while scrolling
@@ -282,7 +284,8 @@ def open_reaction_picker(window, history_area, history: list[MessageLine], targe
     checked_texts = {line.text for line in history[-max(MINIMUM_PROOF_ROWS, len(history) - target_index) :]}
     cell = None
     if not is_room_unproven or len(checked_texts) >= MINIMUM_PROOF_TEXTS:
-        cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), MENU_WAIT_SECONDS)
+        wait_seconds = UNPROVEN_ROWS_WAIT_SECONDS if is_room_unproven else MENU_WAIT_SECONDS
+        cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), wait_seconds)
     if cell is None and is_room_unproven:
         raise _refused(
             "title_proof_too_weak",

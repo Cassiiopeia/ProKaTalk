@@ -2,7 +2,15 @@
   "schema_version": 1,
   "assistant": {
     "should_look_without_asking": false,
-    "should_react_before_reply": true
+    "should_react_before_reply": true,
+    "call_words": [
+      "비서"
+    ],
+    "call_reaction": "auto",
+    "answers_per_call": 3,
+    "calls_per_person": 5,
+    "follow_up_minutes": 3,
+    "should_say_it_is_working": false
   },
   "auto_login": {
     "is_turned_on": false

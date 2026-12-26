@@ -1,5 +1,6 @@
 """Which of two rooms of one title an open window is: rows only the wanted room has ever had, or nothing."""
 
+import time
 from datetime import datetime
 
 from pro_katalk.core.chat_models import TEXT_MESSAGE_TYPES, not_deleted_here_condition
@@ -18,6 +19,9 @@ from pro_katalk.platform.chat_screen import (
 HISTORY_LIMIT = 150
 # Rows on screen that no other chat of the title has, needed before anything is sent
 MINIMUM_OWN_ROWS = 3
+# A window just opened may not have drawn its rows yet: looked again this long before refusing
+ROOM_DRAW_WAIT_SECONDS = 5.0
+ROOM_DRAW_POLL_SECONDS = 0.5
 
 
 def load_text_history(database: ChatDatabase, chat_id: int, limit: int = HISTORY_LIMIT) -> list[tuple[int, MessageLine]]:
@@ -113,8 +117,11 @@ class ScreenTitleProof(SharedTitleProof):
         super().__init__(open_database, chat_id, [])
 
     def verify(self, chat: OpenedChat) -> None:
-        shown = chat.shown_messages()
-        if not is_window_of(shown, self._histories()[0]):
+        deadline = time.monotonic() + ROOM_DRAW_WAIT_SECONDS
+        while not is_window_of(chat.shown_messages(), self._histories()[0]):
+            if time.monotonic() < deadline:
+                time.sleep(ROOM_DRAW_POLL_SECONDS)
+                continue
             raise ProKaTalkError(
                 "chat_id_not_proven",
                 "The open window could not be proven to be this chat id; nothing was sent",

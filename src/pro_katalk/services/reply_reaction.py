@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from pro_katalk.core.assistant_calls import is_call
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.services.chat_directory import open_database
@@ -28,7 +29,7 @@ class ReplyReaction:
 
 
 def plan_reply_reaction(log_id: int, identity: RoomIdentity | None) -> ReplyReaction:
-    """Only as the assistant, only on another person's text that has none of the user's reactions yet"""
+    """Only as the assistant, on another person's text or the user's call, with none of the user's reactions yet"""
 
     def skip(reason: str) -> ReplyReaction:
         return ReplyReaction(log_id, None, skipped=reason)
@@ -50,7 +51,8 @@ def plan_reply_reaction(log_id: int, identity: RoomIdentity | None) -> ReplyReac
             return skip("turned_off")
         target = load_target(database, identity.chat_id, identity.name, log_id)
         line = target.history[target.index]
-        if line.is_own:
+        # The user's own message counts only when it calls the assistant
+        if line.is_own and not is_call(line.text, read_setting("assistant.call_words")):
             return skip("own_message")
         if read_reaction_state(database, identity.chat_id, log_id).own != set():
             return skip("reaction_there_or_unknown")

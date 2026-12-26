@@ -18,7 +18,7 @@ EVERY_WATCH = ""
 ENDED_NEXT_STEP = "Tell the user the watch ended and what came in; do not start another without their word"
 
 
-def _parse_duration(text: str) -> int:
+def parse_duration(text: str) -> int:
     unit = text[-1:].lower()
     number = text[:-1] if unit in SECONDS_PER_UNIT else text
     if not number.isdecimal() or int(number) <= 0:
@@ -26,7 +26,7 @@ def _parse_duration(text: str) -> int:
     return int(number) * SECONDS_PER_UNIT.get(unit, 1)
 
 
-def _parse_until(text: str) -> int:
+def parse_until(text: str) -> int:
     """HH:MM (today, or tomorrow once that time has passed) or an ISO time in the future; local time"""
     now = datetime.now().astimezone()
     try:
@@ -53,8 +53,8 @@ def _add_arguments(parser) -> None:
     target.add_argument("--status", action="store_true", help="what is being watched now, and until when")
     target.add_argument("--stop", nargs="?", const=EVERY_WATCH, metavar="WATCH_ID", help="end one watch, or every one")
     end = parser.add_mutually_exclusive_group()
-    end.add_argument("--timeout", type=_parse_duration, help="watch for this long: 90s, 30m, 2h (default 30m)")
-    end.add_argument("--until", type=_parse_until, help="watch until a local time: 18:30 or an ISO time")
+    end.add_argument("--timeout", type=parse_duration, help="watch for this long: 90s, 30m, 2h (default 30m)")
+    end.add_argument("--until", type=parse_until, help="watch until a local time: 18:30 or an ISO time")
     parser.add_argument("--include-own", action="store_true", help="your own messages too")
     parser.add_argument("--include-muted", action="store_true", help="with --all: muted rooms and channels too")
 

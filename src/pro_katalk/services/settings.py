@@ -76,7 +76,7 @@ def _say_ineffective_old_values() -> list[str]:
 def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = None) -> CommandResult:
     """An on/off or whole-number setting: checked by its kind; a loosening change takes the user's yes"""
     if setting.kind == KIND_INTEGER and (not text.isdecimal() or int(text) < 1):
-        raise ProKaTalkError("setting_invalid", "The limit is a whole number of megabytes, 1 or more", ["pro-katalk config show"])
+        raise ProKaTalkError("setting_invalid", "Give a whole number, 1 or more", ["pro-katalk config show"])
     value = text == "on" if setting.kind == KIND_BOOL else int(text)
     config = _read_valid_config()
     before = read_setting(setting.key)

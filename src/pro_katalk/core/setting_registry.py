@@ -52,6 +52,14 @@ def loosens_when_an_item_goes(before: object, after: object) -> bool:
     return any(item not in after for item in before)
 
 
+def loosens_when_it_grows(before: object, after: object) -> bool:
+    return after > before
+
+
+def loosens_when_an_item_is_added(before: object, after: object) -> bool:
+    return any(item not in before for item in after)
+
+
 def decided_by_its_command(before: object, after: object) -> bool:
     """Depends on other settings or the room: the command of this setting works it out and takes the token"""
     raise NotImplementedError("this setting has its own command for loosening")
@@ -259,6 +267,58 @@ SETTINGS: tuple[Setting, ...] = (
     # Replaced by confirm.*; still read so an older config.json keeps asking as it did
     Setting("send.requires_confirmation", KIND_BOOL, True, "The old on/off switch", "예전 확인 스위치",
             command="config confirmation <on|off>", new_install_value=NOT_WRITTEN, loosens=loosens_when_turned_off),
+    Setting(
+        "assistant.call_words", KIND_LIST, ["비서"],
+        "Words that call the assistant", "비서를 부르는 말",
+        ("Answer when I say 'assistant'",), ("내가 '비서'라고 부르면 답해",),
+        command="config call-words <word,word>", loosens=loosens_when_an_item_is_added,
+        platforms=(PLATFORM_MACOS,), say_name="call-words", say_position=130, shown_position=120,
+    ),
+    Setting(
+        "assistant.call_reaction", KIND_TEXT, "auto",
+        "Reaction the moment the assistant is called", "부르면 바로 다는 공감",
+        ("Put a check on my call right away", "No reaction when I call you"),
+        ("부르면 바로 체크 달아", "부를 때 공감은 달지 마"),
+        command="config call-reaction <key|auto|off>", loosens=never_loosens, is_blank_allowed=False,
+        platforms=(PLATFORM_MACOS,), say_name="call-reaction", say_position=131, shown_position=121,
+    ),
+    Setting(
+        "assistant.answers_per_call", KIND_INTEGER, 3,
+        "Unasked answers to one call", "부름 하나에 바로 보내는 답의 수",
+        ("Answer one call up to 5 times",), ("한 번 부르면 답은 5개까지",),
+        command="config answers-per-call <number>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="answers-per-call", say_position=132,
+        simple_command_name="answers-per-call", simple_command_position=50,
+        saved_texts=("The number of answers to one call was saved",), shown_position=122,
+    ),
+    Setting(
+        "assistant.calls_per_person", KIND_INTEGER, 5,
+        "Calls of one other person heard in 10 minutes", "다른 사람 한 명이 10분 안에 부를 수 있는 횟수",
+        ("Let others call you 3 times in ten minutes",), ("다른 사람은 10분에 3번까지만 부를 수 있게 해",),
+        command="config calls-per-person <number>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="calls-per-person", say_position=135,
+        simple_command_name="calls-per-person", simple_command_position=55,
+        saved_texts=("The call limit for other people was saved",), shown_position=125,
+    ),
+    Setting(
+        "assistant.follow_up_minutes", KIND_INTEGER, 3,
+        "Minutes a follow-up is heard without the calling word", "부르는 말 없이 이어 말해도 듣는 시간(분)",
+        ("Keep listening for 5 minutes after you answer",), ("답한 뒤 5분은 그냥 말해도 들어",),
+        command="config follow-up-minutes <minutes>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="follow-up-minutes", say_position=133,
+        simple_command_name="follow-up-minutes", simple_command_position=60,
+        saved_texts=("The follow-up time was saved",), shown_position=123,
+    ),
+    Setting(
+        "assistant.should_say_it_is_working", KIND_BOOL, False,
+        "Say 'checking' when an answer takes over a minute", "답이 1분 넘게 걸리면 '확인하고 있어요' 보내기",
+        ("Tell them you are checking if it takes long",), ("오래 걸리면 확인하고 있다고 말해",),
+        command="config working-note <on|off>", loosens=loosens_when_turned_on,
+        platforms=(PLATFORM_MACOS,), say_name="working-note", say_position=134,
+        simple_command_name="working-note", simple_command_position=70,
+        saved_texts=("A long answer is now announced first", "A long answer is no longer announced"),
+        shown_position=124,
+    ),
 )
 SETTINGS_BY_KEY = {setting.key: setting for setting in SETTINGS}
 

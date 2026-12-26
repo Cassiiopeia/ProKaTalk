@@ -1,5 +1,6 @@
 """One open chat window: prove it is the requested chat, then type or paste into it."""
 
+import os
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -289,6 +290,15 @@ class MacosOpenedChat:
                 for window in read_attribute(self._application, "AXWindows") or []:
                     if window not in windows_before and read_attribute(window, "AXTitle") == target_name:
                         _close_unless_uploading(window)
+
+    def is_app_running(self) -> bool:
+        try:
+            os.kill(self._process_identifier, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
 
     def send_files(self, file_paths: list[str]) -> None:
         # One fixed start for both counts: an older failure leaving a sliding window would hide a new one

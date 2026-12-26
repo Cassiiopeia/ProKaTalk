@@ -116,6 +116,9 @@ class WindowsOpenedChat:
         if not _is_true_within(self._is_input_empty, SEND_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])
 
+    def is_app_running(self) -> bool:
+        return any(handle == self._window_handle for handle, _ in list_chat_windows(self._desktop))
+
     def send_files(self, file_paths: list[str]) -> None:
         """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it."""
         self.raise_if_draft_in_input()

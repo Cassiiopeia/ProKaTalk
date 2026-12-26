@@ -16,6 +16,7 @@ from pro_katalk.services.confirmation_policy import (
     ACTION_SEND_TEXT,
     load_confirmation_policy,
 )
+from pro_katalk.services.file_sending import STATE_SENT, send_files_by_kind
 from pro_katalk.services.quote_reply import check_quoted, plan_quote
 from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
 from pro_katalk.services.screen_lock import hold_screen_lock
@@ -38,21 +39,22 @@ def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTa
 
 def _send_files_then_text(chat, file_paths: list[str], text: str | None, identity) -> dict:
     """Files > text > find the text in the database; the answer is what was found there"""
+    delivery = {}
     if file_paths:
         try:
-            chat.send_files(file_paths)
+            delivery["files_state"] = send_files_by_kind(chat, file_paths, identity.chat_id if identity else None)
         except ProKaTalkError as error:
             if text:
                 error.data["text_state"] = "not_sent"
                 error.next_steps.append("The text was not sent")
             raise
     if not text:
-        return {}
+        return delivery
     # Taken before Enter, so only a newer message counts as proof
     check = prepare_sent_message_check(identity.chat_id) if identity else None
     try:
         chat.send_text(text)
-        return check.find(text) if check else {}
+        return {**delivery, **(check.find(text) if check else {})}
     except Exception as error:
         if not file_paths:
             raise
@@ -196,7 +198,8 @@ def send_message(
             except Exception as error:
                 raise _with_done_reaction(error, plan.get("reaction")) from error
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
-    summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
+    is_proven = delivery.get("is_delivered") or delivery.get("files_state") == STATE_SENT
+    summary = "Sent: the message is in the chat" if is_proven else "Handed to KakaoTalk"
     if quote and not plan["quote"]["is_quote_confirmed"]:
         return CommandResult(
             is_ok=False, code="quote_not_confirmed",

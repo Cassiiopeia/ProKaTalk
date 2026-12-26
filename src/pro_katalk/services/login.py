@@ -18,6 +18,8 @@ EMAIL_ENTRY = "kakaotalk-email"
 PASSWORD_ENTRY = "kakaotalk-password"
 # Repeated failures can lock the account: after a try that did not succeed, the next one waits an hour
 SECONDS_BETWEEN_ATTEMPTS = 3600
+# Logins that worked, automatic or asked, within any such hour: a loop of kicks and logins must end
+MAX_SUCCESSFUL_LOGINS_PER_HOUR = 3
 ATTEMPT_FILE_NAME = "last_attempt.json"
 # Present from the "another device logged in" notice until the chat list is seen again: automatic login waits
 OTHER_DEVICE_SEEN_FILE_NAME = "other_device_notice_seen"
@@ -81,25 +83,47 @@ def _read_last_attempt() -> dict:
     return record if isinstance(record, dict) else {}
 
 
-def _write_last_attempt(at: float, is_password_rejected: bool = False) -> None:
+def _write_attempt_record(record: dict) -> None:
     path = resolve_work_folder("login") / ATTEMPT_FILE_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"at": int(at), "is_password_rejected": is_password_rejected}), encoding="utf-8")
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+
+def _write_last_attempt(at: float, is_password_rejected: bool = False) -> None:
+    record = _read_last_attempt()
+    record.update(at=int(at), is_password_rejected=is_password_rejected)
+    _write_attempt_record(record)
+
+
+def _recent_successes(record: dict) -> list[int]:
+    return [at for at in record.get("succeeded_at", []) if time.time() - at < SECONDS_BETWEEN_ATTEMPTS]
+
+
+def _attempted_recently_error(summary: str, free_at: float) -> ProKaTalkError:
+    return ProKaTalkError(
+        "login_attempted_recently",
+        f"{summary}; the next one is possible at {time.strftime('%H:%M', time.localtime(free_at))}",
+        ["Log in by hand in KakaoTalk, or try again after that time"],
+    )
 
 
 def _record_attempt() -> None:
     last_attempt = _read_last_attempt()
     if last_attempt.get("is_password_rejected"):
         raise wrong_password_error()
-    if time.time() - last_attempt.get("at", 0) < SECONDS_BETWEEN_ATTEMPTS:
-        raise ProKaTalkError(
-            "login_attempted_recently", "A login was already tried within the hour", ["Log in by hand in KakaoTalk"]
-        )
+    successes = _recent_successes(last_attempt)
+    if len(successes) >= MAX_SUCCESSFUL_LOGINS_PER_HOUR:
+        raise _attempted_recently_error(
+            f"{len(successes)} logins already worked within the hour", min(successes) + SECONDS_BETWEEN_ATTEMPTS)
+    at = last_attempt.get("at", 0)
+    if time.time() - at < SECONDS_BETWEEN_ATTEMPTS:
+        raise _attempted_recently_error("A login was already tried within the hour", at + SECONDS_BETWEEN_ATTEMPTS)
     _write_last_attempt(time.time())
 
 
-def _forget_last_attempt() -> None:
-    (resolve_work_folder("login") / ATTEMPT_FILE_NAME).unlink(missing_ok=True)
+def _record_success() -> None:
+    """The try that worked no longer blocks the next one; only its time is kept, for the hourly count"""
+    _write_attempt_record({"succeeded_at": [*_recent_successes(_read_last_attempt()), int(time.time())]})
 
 
 def has_saved_login() -> bool:
@@ -189,6 +213,5 @@ def _log_in_once(is_automatic: bool) -> CommandResult:
             next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")
         raise ProKaTalkError("login_failed", "KakaoTalk did not reach the chat list", next_steps)
     forget_other_device_notice()
-    # A login that worked is no risk to the account: quitting KakaoTalk soon after must not block the next one
-    _forget_last_attempt()
+    _record_success()
     return CommandResult(is_ok=True, code="logged_in", summary="Logged in with the saved login")

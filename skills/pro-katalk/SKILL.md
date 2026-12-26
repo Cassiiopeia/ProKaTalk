@@ -277,7 +277,7 @@ A send by a registered alias goes out at once when exactly one room has its titl
 
 ## Logging in again by itself
 
-`config auto-login on` (asks first; needs a saved login) makes a command that is about to use the app log in once when KakaoTalk shows the login screen. It does nothing when the screen is locked (`screen_locked`), when another device logged in (`logged_out_by_other_device`), or while the computer is in use (`user_is_active`): pass the message on and do not work around it. A dry run never logs in; a call that would only ask for the user's yes does not either (`login_needed_before_asking`). After another device logged in, automatic login stays quiet until the user has logged in again. Before turning it on say data.change.warning. When it did log in, the answer carries `data.is_logged_in_automatically`: tell the user. After a try that did not succeed, the next one waits an hour, as with `login`.
+`config auto-login on` (asks first; needs a saved login) makes a command that is about to use the app log in once when KakaoTalk shows the login screen. It does nothing when the screen is locked (`screen_locked`), when another device logged in (`logged_out_by_other_device`), or while the computer is in use (`user_is_active`): pass the message on and do not work around it. A dry run never logs in; a call that would only ask for the user's yes does not either (`login_needed_before_asking`). After another device logged in, automatic login stays quiet until the user has logged in again. Before turning it on say data.change.warning. When it did log in, the answer carries `data.is_logged_in_automatically`: tell the user. After a try that did not succeed, the next one waits an hour, and at most 3 logins an hour succeed, as with `login`.
 
 ## Settings
 
@@ -397,7 +397,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `other_device_login_dialog` | Confirming signs the other device out: ask the user, never press it yourself |
 | `login_dialog_open` | A KakaoTalk dialog is waiting on the login screen: ask the user to read and answer it (it may log out another device), never press it yourself |
 | `login_wrong_password` | KakaoTalk rejected the account or password: ask the user to run `pro-katalk auth set`; do not retry, the account can be locked |
-| `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered`, `login_attempted_recently` | After a try that did not succeed, the next one waits an hour to protect the account: do not retry in a loop, ask the user to finish by hand |
+| `login_failed`, `login_form_not_found`, `login_button_disabled`, `login_field_not_focused`, `login_not_entered`, `login_attempted_recently` | To protect the account, a try that did not succeed makes the next one wait an hour, and at most 3 logins an hour succeed (the answer says when the next is possible): do not retry in a loop, ask the user to finish by hand |
 | `kakaotalk_folder_blocked`, `accessibility_not_granted` | Follow **Ask the user for a permission** (sending still works without Full Disk Access) |
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
 | `confirmation_required`, `confirmation_invalid`, `change_confirmation_required` | Show the room and content (or `data.change`), ask, then `--confirm <token>`; an invalid token means run again without it |

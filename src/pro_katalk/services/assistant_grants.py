@@ -60,6 +60,7 @@ class Grant:
     sent_log_ids: list[int] = field(default_factory=list)  # the assistant's own messages: never a call
     follow_up_log_ids: list[int] = field(default_factory=list)  # handed out by wait as follow-ups
     limit_told_ids: list[int] = field(default_factory=list)  # people whose limit the agent was told of once
+    keep_window: bool = False  # the room's window stays open for a quicker reaction: new messages show as read
 
     def listens_from(self, is_own: bool) -> int:
         """Messages from this moment count. Never further back than a grant may last"""
@@ -141,6 +142,7 @@ def _parse_grant(entry) -> Grant | None:
         and grant.callers in (CALLERS_ME, CALLERS_PEOPLE, CALLERS_ANYONE)
         and grant.react_to in REACT_TARGETS
         and grant.mode in MODES
+        and isinstance(grant.keep_window, bool)
         and isinstance(grant.call_times_by_sender, dict)
         and all(isinstance(times, list) and all(_is_number(at) for at in times)
                 for times in grant.call_times_by_sender.values())
@@ -151,7 +153,7 @@ def _parse_grant(entry) -> Grant | None:
 def fingerprint(grant: Grant) -> str:
     """The parts the user approved; wait and answer change the others"""
     approved = [grant.chat_id, grant.started_at, grant.until, grant.callers, sorted(grant.caller_ids), grant.react_to,
-                grant.mode]
+                grant.mode, *([True] if grant.keep_window else [])]
     return hashlib.sha256(json.dumps(approved).encode("utf-8")).hexdigest()
 
 

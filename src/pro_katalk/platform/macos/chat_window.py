@@ -37,7 +37,14 @@ from pro_katalk.platform.macos.message_changing import (
 )
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.message_sharing import open_share_picker
-from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
+from pro_katalk.platform.macos.own_window_record import (
+    forget_kept_window,
+    is_kept_window,
+    is_own_window,
+    read_kept_window,
+    remember_kept_window,
+    remember_own_window,
+)
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
 WINDOW_WAIT_SECONDS = 5.0
@@ -328,7 +335,8 @@ class MacosOpenedChat:
 
 @contextmanager
 def open_chat_window(
-    running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False
+    running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False,
+    kept_chat_id: int | None = None,
 ):
     already_open = windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
@@ -349,6 +357,9 @@ def open_chat_window(
         raise _nothing_sent("input_not_found", "The message input was not found")
     if row.is_self and should_keep_open and not already_open:
         remember_own_window(running_application, windows[0])
+    # Only a window this command opened: one the user had open stays theirs
+    if kept_chat_id is not None and not already_open:
+        remember_kept_window(running_application, windows[0], kept_chat_id, row.name)
     try:
         yield MacosOpenedChat(running_application, application, windows[0], input_field)
     finally:
@@ -356,6 +367,31 @@ def open_chat_window(
         if not already_open and not should_keep_open and _close_unless_uploading(windows[0]):
             # An open right after a close would find the window still going away
             wait_until(lambda: not windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
+
+
+def _kept_window(running_application, application, chat_id: int):
+    """(window, its empty message box), or None when it cannot be used without stepping on the user"""
+    record = read_kept_window(chat_id)
+    windows = windows_titled(application, record.get("title")) if record else []
+    if len(windows) != 1 or not is_kept_window(running_application, windows[0], record):
+        return None
+    input_field = _message_input(windows[0])
+    if input_field is None or read_attribute(input_field, "AXValue"):
+        return None
+    return windows[0], input_field
+
+
+def find_kept_chat(running_application, application, chat_id: int) -> MacosOpenedChat | None:
+    found = _kept_window(running_application, application, chat_id)
+    return None if found is None else MacosOpenedChat(running_application, application, *found)
+
+
+def close_kept_chat(running_application, application, chat_id: int) -> None:
+    """A window the user moved or writes in is left to them"""
+    found = _kept_window(running_application, application, chat_id)
+    if found is not None:
+        _close_unless_uploading(found[0])
+    forget_kept_window(chat_id)
 
 
 def _close_unless_uploading(window) -> bool:

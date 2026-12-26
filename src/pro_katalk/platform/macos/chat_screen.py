@@ -16,7 +16,12 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.chat_window import open_chat_window, windows_titled
+from pro_katalk.platform.macos.chat_window import (
+    close_kept_chat,
+    find_kept_chat,
+    open_chat_window,
+    windows_titled,
+)
 from pro_katalk.platform.macos.kakaotalk_application import (
     WINDOW_WAIT_SECONDS,
     find_main_window,
@@ -24,6 +29,7 @@ from pro_katalk.platform.macos.kakaotalk_application import (
     other_device_login_error,
     running_kakaotalk,
 )
+from pro_katalk.platform.macos.own_window_record import list_kept_chat_ids
 
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
@@ -202,7 +208,7 @@ class MacosChatScreen:
         same_name_rows = [found for found in self.search_chat_rows(self._last_query) if found.name == row.name]
         return same_name_rows[0] if len(same_name_rows) == 1 else None
 
-    def open_chat(self, row: ChatRow, should_keep_open: bool = False):
+    def open_chat(self, row: ChatRow, should_keep_open: bool = False, kept_chat_id: int | None = None):
         return open_chat_window(
             self._running_application,
             self._application,
@@ -210,10 +216,31 @@ class MacosChatScreen:
             row,
             lambda: self._find_row_again(row),
             should_keep_open,
+            kept_chat_id,
         )
 
 
 class MacosChatScreenProvider:
+    @contextmanager
+    def kept_chat(self, chat_id: int):
+        """The window kept open for that room, used without touching the chat list; None when it is not ours to use
+        now (closed, moved, another of the same name, or the user is writing in it)"""
+        _ensure_screen_unlocked()
+        ensure_accessibility_permission()
+        running = running_kakaotalk()
+        application = application_element(running.processIdentifier())
+        yield find_kept_chat(running, application, chat_id)
+
+    def close_ended_kept_chats(self, active_chat_ids: set[int]) -> None:
+        """Windows this tool opened for rooms the assistant is no longer on in"""
+        ended = [chat_id for chat_id in list_kept_chat_ids() if chat_id not in active_chat_ids]
+        if not ended:
+            return
+        running = running_kakaotalk()
+        application = application_element(running.processIdentifier())
+        for chat_id in ended:
+            close_kept_chat(running, application, chat_id)
+
     @contextmanager
     def connect(self):
         _ensure_screen_unlocked()

@@ -1,4 +1,5 @@
-"""Which own-chat window this tool opened and left: a title cannot tell it from a friend's of the same name."""
+"""Which windows this tool opened and left: a title cannot tell them from ones the user or a friend of the same
+name has. The own chat, and rooms kept open for the assistant."""
 
 import json
 
@@ -6,6 +7,7 @@ import objc
 
 from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
+from pro_katalk.platform.macos.accessibility import frame_of
 
 RECORD_FEATURE_NAME = "window"
 RECORD_FILE_NAME = "own_chat_window.json"
@@ -59,3 +61,42 @@ def is_own_window(running_application, window) -> bool:
         return False
     identity = _identity(running_application, window)
     return identity is not None and identity == recorded
+
+
+def _kept_path(chat_id: int):
+    return resolve_work_folder(RECORD_FEATURE_NAME) / f"kept_room_{chat_id}.json"
+
+
+def remember_kept_window(running_application, window, chat_id: int, title: str) -> None:
+    identity, frame = _identity(running_application, window), frame_of(window)
+    if identity is None or frame is None:
+        return
+    path = _kept_path(chat_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch(mode=OWNER_ONLY_FILE_MODE, exist_ok=True)
+    path.write_text(json.dumps({**identity, "frame": list(frame), "title": title}), encoding="utf-8")
+
+
+def read_kept_window(chat_id: int) -> dict:
+    try:
+        record = json.loads(_kept_path(chat_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return record if isinstance(record, dict) else {}
+
+
+def is_kept_window(running_application, window, record: dict) -> bool:
+    """The very window this tool opened, still where it was left: moved or resized means the user took it over"""
+    identity, frame = _identity(running_application, window), frame_of(window)
+    if identity is None or frame is None or not record:
+        return False
+    return {**identity, "frame": list(frame)} == {key: record.get(key) for key in (*identity, "frame")}
+
+
+def forget_kept_window(chat_id: int) -> None:
+    _kept_path(chat_id).unlink(missing_ok=True)
+
+
+def list_kept_chat_ids() -> list[int]:
+    folder = resolve_work_folder(RECORD_FEATURE_NAME)
+    return [int(path.stem.removeprefix("kept_room_")) for path in folder.glob("kept_room_*.json")]

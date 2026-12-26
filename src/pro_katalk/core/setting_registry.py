@@ -36,6 +36,9 @@ def never_loosens(before: object, after: object) -> bool:
     return False
 
 
+def loosens_when_turned_on(before: object, after: object) -> bool:
+    return bool(after) and not before
+
 
 def loosens_when_turned_off(before: object, after: object) -> bool:
     return bool(before) and not after
@@ -73,6 +76,7 @@ class Setting:
     scopes: tuple[str, ...] = (SCOPE_ALL,)
     platforms: tuple[str, ...] = BOTH_PLATFORMS
     loosens: Callable[[object, object], bool] | None = None  # required for every setting with a command
+    is_saved_login_needed: bool = False  # turning it on without a saved login does nothing yet
     # A setting said in the documents: the name of its way of saying it, and its place among them
     say_name: str = ""
     say_position: int = 0
@@ -85,6 +89,10 @@ class Setting:
     simple_command_position: int = 0
     saved_texts: tuple[str, ...] = ()  # answer of the generic setter: on and off, or one text
     shown_position: int = 0  # place in `config show`, 0 means not shown
+    shown_name: str = ""  # when the last part of the key says too little in command answers
+    turn_on_warning: str = ""  # said when turning it on asks for the user's yes, and in the documents
+    turn_on_warning_korean: str = ""
+    replaces_key: str = ""  # an older key that never took effect: removed when this one is set by its command
 
     def __post_init__(self):
         """A wrong entry stops the program here instead of quietly asking less"""
@@ -97,8 +105,8 @@ class Setting:
 
     @property
     def name(self) -> str:
-        """Last part of the key: the name in command answers"""
-        return self.key.rsplit(".", 1)[-1]
+        """The name in command answers: shown_name, else the last part of the key"""
+        return self.shown_name or self.key.rsplit(".", 1)[-1]
 
 
 def _confirm_setting(action: str, label: str, label_korean: str, example: str, example_korean: str, **values) -> Setting:
@@ -138,12 +146,21 @@ SETTINGS: tuple[Setting, ...] = (
         shown_position=35,
     ),
     Setting(
-        "auto_login.is_enabled", KIND_BOOL, False,
-        "Log in again by itself when the login screen shows", "로그인 화면이 뜨면 스스로 다시 로그인",
+        "auto_login.is_turned_on", KIND_BOOL, False, "Logging in again", "로그아웃되면 다시 로그인",
+        ("Log in again by yourself when KakaoTalk logs out",), ("카톡이 로그아웃되면 알아서 다시 로그인해",),
+        command="config auto-login <on|off>",
+        loosens=loosens_when_turned_on,
+        say_name="auto-login", say_position=125, unverified_platforms=BOTH_PLATFORMS,
+        shown_position=45, shown_name="is_auto_login_enabled", replaces_key="auto_login.is_enabled",
+        turn_on_warning="If KakaoTalk is in use on another computer, that one may be logged out",
+        turn_on_warning_korean="다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요",
+        is_saved_login_needed=True, simple_command_name="auto-login", simple_command_position=40,
+        saved_texts=("Logging in again by itself was turned on", "Logging in again by itself was turned off"),
     ),
+    # Did nothing until the key above replaced it, so a true here was never a yes to logging in
     Setting(
-        "auto_login.maximum_attempts_per_hour", KIND_INTEGER, 1,
-        "Automatic login tries per hour", "시간당 자동 로그인 시도 수",
+        "auto_login.is_enabled", KIND_BOOL, False, "Old logging-in switch without effect", "효과 없는 옛 자동 로그인 값",
+        new_install_value=NOT_WRITTEN,
     ),
     Setting(
         "chat_aliases", KIND_MAP, {},

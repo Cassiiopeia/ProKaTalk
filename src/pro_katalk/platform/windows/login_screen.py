@@ -11,7 +11,7 @@ from pro_katalk.platform.login_dialogs import (
     LoginAnswerWatch,
     classify_login_dialog,
 )
-from pro_katalk.platform.windows import screen_elements
+from pro_katalk.platform.windows import screen_elements, user_session
 
 # The server round trip after Enter
 LOGIN_RESULT_WAIT_SECONDS = 30.0
@@ -64,6 +64,15 @@ class WindowsLoginScreen:
     def is_app_running(self) -> bool:
         # Unused for now: Windows answers come from the app's screen, so there is no stale database
         return bool(self._desktop.list_kakaotalk_windows())
+
+    def is_screen_locked(self) -> bool:
+        return user_session.is_screen_locked()
+
+    def seconds_since_user_input(self) -> float:
+        return user_session.seconds_since_user_input()
+
+    def is_logged_out_notice_shown(self) -> bool:
+        return LOGGED_OUT_NOTICE in self._dialog_kinds()
 
     def is_login_screen_shown(self) -> bool:
         return self._login_form() is not None

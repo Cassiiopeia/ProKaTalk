@@ -5,8 +5,7 @@
     "should_react_before_reply": true
   },
   "auto_login": {
-    "is_enabled": false,
-    "maximum_attempts_per_hour": 1
+    "is_turned_on": false
   },
   "chat_aliases": {},
   "excluded_chat_ids": [],

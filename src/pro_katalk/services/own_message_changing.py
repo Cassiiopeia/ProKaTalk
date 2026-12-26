@@ -7,6 +7,7 @@ from pro_katalk.core.chat_models import DELETED_HERE_STATUS
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.automatic_login import log_in_if_asked
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.confirmation_policy import ACTION_DELETE, ACTION_EDIT, load_confirmation_policy
@@ -101,6 +102,7 @@ def _change(
         return _row(database, target.chat_id, log_id)[:2] == (text, sent_at)
 
     preferences = load_send_preferences()
+    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, target.chat_id, target.room_name_for_screen, None, preferences)
         with screen.open_chat(picked.row) as chat:

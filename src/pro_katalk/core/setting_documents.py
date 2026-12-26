@@ -31,6 +31,8 @@ class Saying:
     command: str
     platforms: tuple[str, ...]
     unverified_platforms: tuple[str, ...] = ()
+    warning: str = ""  # said before turning it on
+    warning_korean: str = ""
 
 
 def setting_sayings() -> list[Saying]:
@@ -38,7 +40,8 @@ def setting_sayings() -> list[Saying]:
     placed = [
         (setting.say_position, Saying(
             setting.say_name, setting.label, setting.label_korean, setting.examples[0], setting.examples_korean[0],
-            setting.command, setting.say_platforms or setting.platforms, setting.unverified_platforms))
+            setting.command, setting.say_platforms or setting.platforms, setting.unverified_platforms,
+            setting.turn_on_warning, setting.turn_on_warning_korean))
         for setting in SETTINGS if setting.say_name and setting.examples
     ]
     placed += [(position, saying) for position, saying in (
@@ -64,7 +67,8 @@ def skill_table() -> str:
             for platform in saying.platforms)
         cells = (f'"{saying.say}" / "{saying.say_korean}"', saying.title, f"`{saying.command}`", systems)
         rows.append("| " + " | ".join(_cell(cell) for cell in cells) + " |")
-    return "\n".join(rows) + "\n"
+    notes = [f'- "{saying.title}": {saying.warning} / {saying.warning_korean}' for saying in setting_sayings() if saying.warning]
+    return "\n".join(rows) + "\n" + ("\n" + "\n".join(notes) + "\n" if notes else "")
 
 
 def render_document(path: str, current_text: str) -> str:

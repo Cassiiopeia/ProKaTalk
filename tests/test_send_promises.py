@@ -198,6 +198,12 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
     monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
 
     class Screen:
+        def is_screen_locked(self):
+            return False
+
+        def is_logged_out_notice_shown(self):
+            return False
+
         def is_login_screen_shown(self):
             return True
 

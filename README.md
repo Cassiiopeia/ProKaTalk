@@ -161,6 +161,7 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
+| Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
 | Reset my settings | Reset settings | ✅ | ✅ |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
@@ -171,6 +172,8 @@ Say it to your agent; no file to edit.
 | Keep it short and polite | Tone note | ✅ | ✅ |
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
 | No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
+
+- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out
 <!-- settings:end -->
 
 ## How it works

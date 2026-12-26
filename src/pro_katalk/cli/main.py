@@ -12,6 +12,7 @@ from pro_katalk.core.command_result import EXIT_CODE_USAGE_ERROR, CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.feature_catalog import find_feature_for_command, is_unavailable_on
 from pro_katalk.platform.platform_selection import current_platform_name
+from pro_katalk.services.automatic_login import with_login_note
 
 PACKAGE_NAME = "pro-katalk"
 
@@ -104,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_CODE_USAGE_ERROR
     except SystemExit as usage_exit:
         return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
-    result = _run_command(available_commands[arguments.command_name], arguments)
+    result = with_login_note(_run_command(available_commands[arguments.command_name], arguments))
     _write_result(result, arguments.brief)
     return result.exit_code
 

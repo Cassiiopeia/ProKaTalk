@@ -39,10 +39,10 @@ from pro_katalk.platform.macos.message_changing import (
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.message_sharing import open_share_picker
 from pro_katalk.platform.macos.own_window_record import (
+    find_recorded_window,
     forget_kept_window,
     is_kept_window,
     is_own_window,
-    is_window_still_there,
     mark_kept_window_closed,
     read_kept_window,
     remember_kept_window,
@@ -67,6 +67,8 @@ AX_ERROR_INVALID_ELEMENT = -25202
 
 # Time for the window of the room that was shared to
 SHARE_WINDOW_SETTLE_SECONDS = 1.5
+# Before a kept window is taken for closed
+WINDOW_LIST_REREAD_SECONDS = 0.5
 # Pause between the two reads that have to agree
 HISTORY_SETTLE_SECONDS = 0.7
 
@@ -380,37 +382,49 @@ def open_chat_window(
             wait_until(lambda: not windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
 
 
-def _kept_window(running_application, application, chat_id: int):
-    """(window, its message box) of the window we keep for that room; None when it is not ours to touch.
-    A window that is gone was closed by the user, which is remembered"""
-    record = read_kept_window(chat_id)
-    if not record or record.get("is_closed_by_user"):
-        return None
-    windows = windows_titled(application, record.get("title"))
-    if not is_window_still_there(record, windows):
-        mark_kept_window_closed(chat_id)
-        return None
-    if len(windows) != 1 or not is_kept_window(running_application, windows[0], record):
-        return None
-    input_field = _message_input(windows[0])
-    return None if input_field is None else (windows[0], input_field)
+def find_recorded_kept_window(application, record: dict):
+    """The window we kept, looked for twice: one reading of the window list can miss it"""
+    for attempt in range(2):
+        if attempt:
+            time.sleep(WINDOW_LIST_REREAD_SECONDS)
+        window = find_recorded_window(record, read_attribute(application, "AXWindows") or [])
+        if window is not None:
+            return window
+    return None
 
 
 def find_kept_chat(running_application, application, chat_id: int) -> MacosOpenedChat | None:
-    """None also while the user writes in it"""
-    found = _kept_window(running_application, application, chat_id)
-    if found is None or read_attribute(found[1], "AXValue"):
+    """The window kept for that room, when it can be used without stepping on the user; None otherwise.
+    A window that is gone was closed by the user, which is remembered"""
+    record = read_kept_window(chat_id)
+    if not record:
         return None
-    return MacosOpenedChat(running_application, application, *found)
+    window = find_recorded_kept_window(application, record)
+    if window is None:
+        mark_kept_window_closed(chat_id)
+        return None
+    # There after all, so the user did not close it
+    mark_kept_window_closed(chat_id, False)
+    is_only_one = len(windows_titled(application, record.get("title"))) == 1
+    if not is_only_one or not is_kept_window(running_application, window, record):
+        return None
+    input_field = _message_input(window)
+    if input_field is None or read_attribute(input_field, "AXValue"):
+        return None
+    return MacosOpenedChat(running_application, application, window, input_field)
 
 
 def close_kept_chat(running_application, application, chat_id: int) -> None:
-    """A window the user moved is left to them; one they are writing in is closed by a later command"""
-    found = _kept_window(running_application, application, chat_id)
-    if found is not None:
-        if read_attribute(found[1], "AXValue"):
+    """The record goes only when the window is surely closed, or the user moved it and so took it over. Anything
+    in the way (typing, an upload, a screen that cannot be read just now) leaves it for a later command"""
+    record = read_kept_window(chat_id)
+    window = find_recorded_kept_window(application, record) if record else None
+    if window is not None and is_kept_window(running_application, window, record):
+        input_field = _message_input(window)
+        if input_field is None or read_attribute(input_field, "AXValue") or not _close_unless_uploading(window):
             return
-        _close_unless_uploading(found[0])
+    elif window is not None and frame_of(window) is None:
+        return
     forget_kept_window(chat_id)
 
 

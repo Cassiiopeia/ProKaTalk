@@ -19,6 +19,7 @@ from pro_katalk.platform.macos.accessibility import (
 from pro_katalk.platform.macos.chat_window import (
     close_kept_chat,
     find_kept_chat,
+    find_recorded_kept_window,
     open_chat_window,
     windows_titled,
 )
@@ -29,7 +30,12 @@ from pro_katalk.platform.macos.kakaotalk_application import (
     other_device_login_error,
     running_kakaotalk,
 )
-from pro_katalk.platform.macos.own_window_record import forget_kept_window, list_kept_chat_ids, read_kept_window
+from pro_katalk.platform.macos.own_window_record import (
+    forget_kept_window,
+    list_kept_chat_ids,
+    mark_kept_window_closed,
+    read_kept_window,
+)
 
 # Time for the list to redraw after the search text changes
 SEARCH_SETTLE_SECONDS = 1.5
@@ -238,8 +244,14 @@ class MacosChatScreenProvider:
 
     def forget_closed_kept_chat(self, chat_id: int) -> None:
         """A new grant: an earlier "the user closed it" no longer holds"""
-        if read_kept_window(chat_id).get("is_closed_by_user"):
+        record = read_kept_window(chat_id)
+        if not record.get("is_closed_by_user"):
+            return
+        application = application_element(running_kakaotalk().processIdentifier())
+        if find_recorded_kept_window(application, record) is None:
             forget_kept_window(chat_id)
+        else:
+            mark_kept_window_closed(chat_id, False)
 
     def close_ended_kept_chats(self, active_chat_ids: set[int]) -> None:
         """Windows this tool opened for rooms the assistant is no longer on in"""

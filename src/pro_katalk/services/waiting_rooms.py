@@ -4,8 +4,8 @@ import time
 
 from pro_katalk.core.chat_models import (
     CHAT_KIND_DIRECT,
+    DELETED_HERE_STATUS,
     DELETED_TYPE_FLAG,
-    DELETED_TYPE_LABEL,
     PENDING_LOG_ID,
     SYSTEM_EVENT_TYPE,
     cut_long_text,
@@ -48,15 +48,13 @@ def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
         # Who wrote last among what the other side has: not an unsent or a deleted message
         last = database.connection.execute(
             f"{MESSAGE_SQL} WHERE m.chatId = ? AND m.type != ? AND {sent_condition('m.')} AND m.logId != ? "
-            "ORDER BY m.logId DESC LIMIT 1",
-            (chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID),
+            # Theirs that the user deleted here counts as not there; an earlier question of theirs still waits
+            f"AND (coalesce(m.status, 0) != {DELETED_HERE_STATUS} OR m.authorId = ?) ORDER BY m.logId DESC LIMIT 1",
+            (chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID, database.own_user_id),
         ).fetchone()
         if last is None:
             continue
         message = _to_chat_message(last, database.own_user_id)
-        # Their last message was deleted here by the user: they have seen it, so the room is not brought up
-        if message.type_label == DELETED_TYPE_LABEL and not message.is_own_message:
-            continue
         target = awaiting_them if message.is_own_message else awaiting_me
         if limit > 0 and len(target) >= limit:
             continue

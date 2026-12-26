@@ -102,10 +102,14 @@ def list_kept_chat_ids() -> list[int]:
     return [int(path.stem.removeprefix("kept_room_")) for path in folder.glob("kept_room_*.json")]
 
 
-def mark_kept_window_closed(chat_id: int) -> None:
-    """The user closed it: the record stays, so this grant does not open one to keep again"""
-    _kept_path(chat_id).write_text(json.dumps({"is_closed_by_user": True}), encoding="utf-8")
+def mark_kept_window_closed(chat_id: int, is_closed: bool = True) -> None:
+    """The user closed it: this grant does not open one to keep again. The rest of the record stays, so a window
+    that only went unseen for a moment is still known and closed later"""
+    record = read_kept_window(chat_id)
+    if record and bool(record.get("is_closed_by_user")) != is_closed:
+        _kept_path(chat_id).write_text(json.dumps({**record, "is_closed_by_user": is_closed}), encoding="utf-8")
 
 
-def is_window_still_there(record: dict, windows: list) -> bool:
-    return any(_window_number(window) == record.get("window_number") for window in windows)
+def find_recorded_window(record: dict, windows: list):
+    """The window of the record by its id, whatever its title says now"""
+    return next((window for window in windows if _window_number(window) == record.get("window_number")), None)

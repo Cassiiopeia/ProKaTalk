@@ -19,25 +19,22 @@
       "pr_number": 332,
       "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n**New features**\n- Delete your own message by asking (macOS). It is deleted on this computer only: it stays on your phone and for everyone else. To remove it for others too, use KakaoTalk on your phone or PC.\n- Fix a text you already sent: `edit` changes your own message and checks the new text in the chat (macOS).\n- Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).\n- Each of these asks first. Deleting can be set to go unasked only for a single room you choose.\n\n**Bug fixes**\n- The 0.31.0 changelog line that had lost part of a command is complete again.\n- A reaction or forward now stops when identical messages in a row make it unclear which one is meant.\n- Unsent text in the message box is never erased unless this tool typed exactly that text itself.",
       "parsed_changes": {
-        "answer_one_particular_message___send___quote__sends_your_text_as_kakaotalk_s_quoted_reply__macos": {
-          "title": "Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).",
-          "items": []
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Delete your own message by asking (macOS). It is deleted on this computer only: it stays on your phone and for everyone else. To remove it for others too, use KakaoTalk on your phone or PC.",
+            "Fix a text you already sent: `edit` changes your own message and checks the new text in the chat (macOS).",
+            "Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).",
+            "Each of these asks first. Deleting can be set to go unasked only for a single room you choose."
+          ]
         },
-        "each_of_these_asks_first__deleting_can_be_set_to_go_unasked_only_for_a_single_room_you_choose": {
-          "title": "Each of these asks first. Deleting can be set to go unasked only for a single room you choose.",
-          "items": []
-        },
-        "the_0_31_0_changelog_line_that_had_lost_part_of_a_command_is_complete_again": {
-          "title": "The 0.31.0 changelog line that had lost part of a command is complete again.",
-          "items": []
-        },
-        "a_reaction_or_forward_now_stops_when_identical_messages_in_a_row_make_it_unclear_which_one_is_meant": {
-          "title": "A reaction or forward now stops when identical messages in a row make it unclear which one is meant.",
-          "items": []
-        },
-        "unsent_text_in_the_message_box_is_never_erased_unless_this_tool_typed_exactly_that_text_itself": {
-          "title": "Unsent text in the message box is never erased unless this tool typed exactly that text itself.",
-          "items": []
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "The 0.31.0 changelog line that had lost part of a command is complete again.",
+            "A reaction or forward now stops when identical messages in a row make it unclear which one is meant.",
+            "Unsent text in the message box is never erased unless this tool typed exactly that text itself."
+          ]
         }
       },
       "parse_method": "markdown"

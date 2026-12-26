@@ -9,15 +9,16 @@
 
 **PR:** #332  
 
-**Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).**
+**New features**
+- Delete your own message by asking (macOS). It is deleted on this computer only: it stays on your phone and for everyone else. To remove it for others too, use KakaoTalk on your phone or PC.
+- Fix a text you already sent: `edit` changes your own message and checks the new text in the chat (macOS).
+- Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).
+- Each of these asks first. Deleting can be set to go unasked only for a single room you choose.
 
-**Each of these asks first. Deleting can be set to go unasked only for a single room you choose.**
-
-**The 0.31.0 changelog line that had lost part of a command is complete again.**
-
-**A reaction or forward now stops when identical messages in a row make it unclear which one is meant.**
-
-**Unsent text in the message box is never erased unless this tool typed exactly that text itself.**
+**Bug fixes**
+- The 0.31.0 changelog line that had lost part of a command is complete again.
+- A reaction or forward now stops when identical messages in a row make it unclear which one is meant.
+- Unsent text in the message box is never erased unless this tool typed exactly that text itself.
 
 ---
 

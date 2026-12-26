@@ -131,7 +131,7 @@ SETTINGS: tuple[Setting, ...] = (
         ("Log in again by yourself when KakaoTalk logs out",), ("카톡이 로그아웃되면 알아서 다시 로그인해",),
         command="config auto-login <on|off>",
         loosens=loosens_when_turned_on,
-        say_name="auto-login", say_position=125,
+        say_name="auto-login", say_position=125, unverified_platforms=BOTH_PLATFORMS,
         is_saved_login_needed=True, simple_command_name="auto-login", simple_command_position=40,
         saved_texts=("Logging in again by itself was turned on", "Logging in again by itself was turned off"),
     ),

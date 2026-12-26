@@ -51,7 +51,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("room_reading", "Open a room and take pictures of its window", "방 열기와 방 화면 캡처", "view", STATUS_WORKS, STATUS_WORKS),
     _feature("room_media", "Download a room's photos, videos and files", "방의 사진, 동영상, 파일 내려받기", "media", STATUS_WORKS, STATUS_WORKS),
     _feature("room_names", "Cached room names from the app screen", "화면에서 읽은 방 이름 캐시", "rooms", STATUS_WORKS, STATUS_PLANNED),
-    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_WORKS, STATUS_WORKS),
+    _feature("auto_login", "Log in again when logged out, login saved in the OS keychain", "로그아웃 시 다시 로그인 (OS 키체인에 저장)", "login", STATUS_UNVERIFIED, STATUS_UNVERIFIED),
     _feature("app_controls", "Profile picture and other app controls", "프로필 사진 등 앱 조작", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
 )
 

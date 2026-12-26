@@ -134,7 +134,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
-| `login`: Log in again when logged out, login saved in the OS keychain | ✅ | ✅ |
+| `login`: Log in again when logged out, login saved in the OS keychain | unverified | unverified |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.
@@ -157,7 +157,7 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
-| Log in again by yourself when KakaoTalk logs out | Logging in again | ✅ | ✅ |
+| Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
 | Reset my settings | Reset settings | ✅ | ✅ |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |

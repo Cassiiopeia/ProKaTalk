@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 
 from pro_katalk.cli.commands.config import ACTION_VALUES
-from pro_katalk.core.feature_catalog import FEATURES, STATUS_WORKS, Feature
+from pro_katalk.core.feature_catalog import FEATURES, STATUS_UNVERIFIED, STATUS_WORKS, Feature
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.core.setting_documents import STYLE_SAYING_PREFIX, setting_sayings
 from pro_katalk.core.speaking_style import STYLE_FIELDS
@@ -36,8 +36,9 @@ def load_guide() -> dict:
 
 
 def listed_features() -> list[Feature]:
-    """Features a person can ask for now: they have a command and ran on at least one system."""
-    return [feature for feature in FEATURES if feature.command and STATUS_WORKS in feature.status_by_platform.values()]
+    """Features a person can ask for now: they have a command and code on at least one system."""
+    asked_for = {STATUS_WORKS, STATUS_UNVERIFIED}
+    return [feature for feature in FEATURES if feature.command and asked_for & set(feature.status_by_platform.values())]
 
 
 def setting_names() -> list[str]:
@@ -120,8 +121,10 @@ def settings_html(language: str) -> str:
     return f'<ul class="settings land">{items}</ul>'
 
 
-def _marks(platforms: list[str]) -> str:
-    return " | ".join("✅" if platform in platforms else "—" for platform, _ in CHIPS)
+def _table_marks(language: str, working: list[str], unverified: list[str]) -> str:
+    return " | ".join(
+        UNVERIFIED_MARKS[language] if platform in unverified else "✅" if platform in working else "—"
+        for platform, _ in CHIPS)
 
 
 def features_markdown(language: str) -> str:
@@ -132,7 +135,8 @@ def features_markdown(language: str) -> str:
         also = guide["features"].get(feature.key, {}).get("also", [])
         commands = ", ".join(f"`{name}`" for name in [feature.command, *also])
         summary = feature.summary_korean if language == KOREAN else feature.summary
-        rows.append(f"| {commands}: {summary} | {_marks(_working_platforms(feature))} |")
+        unverified = [name for name, status in feature.status_by_platform.items() if status == STATUS_UNVERIFIED]
+        rows.append(f"| {commands}: {summary} | {_table_marks(language, _working_platforms(feature), unverified)} |")
     return "\n".join(rows)
 
 
@@ -140,10 +144,7 @@ def settings_markdown(language: str) -> str:
     rows = [SETTING_HEADERS[language], "|---|---|---|---|"]
     for saying in setting_entries().values():
         title, say = _saying_words(saying, language)
-        marks = " | ".join(
-            UNVERIFIED_MARKS[language] if platform in saying.unverified_platforms
-            else "✅" if platform in saying.platforms else "—"
-            for platform, _ in CHIPS)
+        marks = _table_marks(language, saying.platforms, saying.unverified_platforms)
         rows.append(f"| {say} | {title} | {marks} |")
     return "\n".join(rows)
 

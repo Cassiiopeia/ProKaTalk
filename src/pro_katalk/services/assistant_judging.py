@@ -15,7 +15,7 @@ from pro_katalk.services.assistant_grants import (
     Grant,
 )
 from pro_katalk.services.assistant_limits import read_capped
-from pro_katalk.services.assistant_members import list_member_names, normalize_name
+from pro_katalk.services.assistant_members import normalize_name
 from pro_katalk.services.chat_directory import ChatDirectory
 from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import describe_room_style, load_speaking_styles, read_room_facts
@@ -50,8 +50,9 @@ class Voice:
     words: list[str]  # the assistant's name here, then the other calling words
 
 
-def read_voice(database: ChatDatabase, chat_id: int, is_keeping_member_names: bool = False) -> Voice:
-    """A word that is also a member's name calls nobody: a rename or a new member cannot slip past"""
+def read_voice(database: ChatDatabase, chat_id: int) -> Voice:
+    """A member's name takes no word away: what others call themselves later must not silence the user.
+    A collision is refused when turning on and when the assistant is renamed"""
     style = describe_room_style(read_room_facts(ChatDirectory(database), chat_id), load_speaking_styles())
     opening, mark = (style.get("opening") or "").strip(), (style.get("mark") or "").strip()
     name = (style.get("assistant_name") or "").strip()
@@ -62,9 +63,6 @@ def read_voice(database: ChatDatabase, chat_id: int, is_keeping_member_names: bo
     openings = tuple(dict.fromkeys(
         line for line in (opening, f"{mark} {opening}".strip())
         if line and normalize_name(line.strip("!?.,~ ")) not in bare_names))
-    if not is_keeping_member_names:
-        taken = list_member_names(database, chat_id)
-        words = [word for word in words if normalize_name(word) not in taken]
     return Voice(openings, words)
 
 
@@ -97,14 +95,14 @@ def is_from_others_in_all_mode(grant: Grant, message: Message, voice: Voice) -> 
     return (
         grant.mode == MODE_ALL
         and not message.is_own
-        and message.sent_at >= grant.started_at
+        and message.sent_at >= grant.listens_from
         and not is_from_assistant(grant, message, voice)
     )
 
 
 def judge_message(grant: Grant, message: Message, voice: Voice) -> str:
     """call or maybe: written after the grant began, by someone allowed to call, not the assistant's own words"""
-    if message.sent_at < grant.started_at or not is_allowed_caller(grant, message):
+    if message.sent_at < grant.listens_from or not is_allowed_caller(grant, message):
         return ""
     if is_from_assistant(grant, message, voice):
         return ""
@@ -118,8 +116,10 @@ def is_calling(grant: Grant, message: Message, voice: Voice) -> bool:
 def is_asking_to_stop(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         message.is_own
-        and bool(judge_message(grant, message, voice))
+        and message.sent_at >= grant.listens_from
+        and message.log_id not in grant.sent_log_ids
         and any(phrase in message.text for phrase in STOP_PHRASES)
+        and bool(judge_call(message.text, voice.words, read_setting("assistant.call_forms")))
     )
 
 
@@ -129,13 +129,13 @@ def is_following_up(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         grant.last_answer_at > 0
         and message.is_own
-        and grant.started_at <= message.sent_at <= grant.last_answer_at + window_seconds
+        and grant.listens_from <= message.sent_at <= grant.last_answer_at + window_seconds
         and not is_from_assistant(grant, message, voice)
     )
 
 
 def may_react_unasked(grant: Grant, message: Message, voice: Voice) -> bool:
-    if message.sent_at < grant.started_at or is_from_assistant(grant, message, voice):
+    if message.sent_at < grant.listens_from or is_from_assistant(grant, message, voice):
         return False
     if message.is_own:
         return grant.react_to in (REACT_MINE, REACT_BOTH) and is_calling(grant, message, voice)

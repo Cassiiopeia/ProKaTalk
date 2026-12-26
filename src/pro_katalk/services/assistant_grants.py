@@ -51,12 +51,20 @@ class Grant:
     react_to: str = REACT_MINE
     caller_ids: list[int] = field(default_factory=list)
     mode: str = MODE_CALLED
+    is_name_collision_told: bool = False  # the agent was told once that a member now has a calling word
+    heard_since: int = 0  # turned on again while running: what was not handed over yet is still heard
     call_times_by_sender: dict[str, list[int]] = field(default_factory=dict)  # other people's, for the limit
     seen_log_id: int = 0  # the newest message wait has looked at
     last_answer_at: int = 0  # a follow-up is heard for a while after this
     sent_log_ids: list[int] = field(default_factory=list)  # the assistant's own messages: never a call
     follow_up_log_ids: list[int] = field(default_factory=list)  # handed out by wait as follow-ups
     limit_told_ids: list[int] = field(default_factory=list)  # people whose limit the agent was told of once
+
+    @property
+    def listens_from(self) -> int:
+        """Messages from this moment count. Never further back than a grant may last"""
+        is_carried_over = 0 < self.started_at - self.heard_since <= LONGEST_GRANT_SECONDS
+        return self.heard_since if self.heard_since and is_carried_over else self.started_at
 
     def is_active(self, now: float) -> bool:
         return now < self.until
@@ -113,7 +121,7 @@ def _parse_grant(entry) -> Grant | None:
         grant = Grant(**entry)
     except TypeError:
         return None
-    numbers = (grant.chat_id, grant.started_at, grant.until, grant.seen_log_id, grant.last_answer_at)
+    numbers = (grant.chat_id, grant.started_at, grant.until, grant.seen_log_id, grant.last_answer_at, grant.heard_since)
     lists = (grant.caller_ids, grant.sent_log_ids, grant.follow_up_log_ids, grant.limit_told_ids)
     is_valid = (
         all(_is_number(number) for number in numbers)

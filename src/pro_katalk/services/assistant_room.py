@@ -63,7 +63,7 @@ def turn_on(
             ['Add --title "<exact title on screen>" (pro-katalk rooms "<part>")'],
         )
     room = title or room_name or ChatDirectory(database).room_name(chat_id)
-    voice = read_voice(database, chat_id, is_keeping_member_names=True)
+    voice = read_voice(database, chat_id)
     if not voice.words:
         raise ProKaTalkError(
             "assistant_no_name", "The assistant has no name and no calling word here; nothing was changed",
@@ -108,6 +108,9 @@ def turn_on(
         chat_id, started_at=now, until=until, callers=callers_kind, react_to=react_to, caller_ids=caller_ids,
         mode=mode, seen_log_id=newest,
     )
+    if before is not None:
+        # A wait cut off before it printed has not handed its call over: turning on again must not drop it
+        grant.seen_log_id, grant.heard_since = before.seen_log_id, before.listens_from
     save_grant(grant)
     write_log(EVENT_ON, chat_id, "on", until=until, callers=callers_kind, caller_ids=caller_ids, react_to=react_to,
               mode=mode, was_already_on=before is not None)

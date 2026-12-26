@@ -1,9 +1,9 @@
-"""One flow for what wait reads: take unread rows > say what each is > mark them read. Nothing is read twice or lost."""
+"""One flow for what wait reads: take unread rows > say what each is. Marked read only after they were handed over."""
 
 from pro_katalk.core.assistant_calls import CALL_MAYBE, CALL_SURE
 from pro_katalk.core.chat_models import PENDING_LOG_ID, TEXT_MESSAGE_TYPES
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.assistant_grants import ANSWER_LOCK_NAME, Grant, find_grant, hold_lock, update_grant
+from pro_katalk.services.assistant_grants import ANSWER_LOCK_NAME, Grant, hold_lock, update_grant
 from pro_katalk.services.assistant_judging import (
     KIND_CALL,
     KIND_FOLLOW_UP,
@@ -17,6 +17,7 @@ from pro_katalk.services.assistant_judging import (
     is_over_call_limit,
     judge_message,
 )
+from pro_katalk.services.assistant_log import find_answers
 from pro_katalk.services.chat_reading import MESSAGE_SQL
 
 # More than this waits for the next take
@@ -25,19 +26,18 @@ SCAN_LIMIT = 50
 CLAIM_WAIT_SECONDS = 120.0
 
 
-def take_rows(database: ChatDatabase, chat_id: int) -> list[tuple]:
-    """The unread rows, marked read in the same locked step: two waits never get one message"""
+def take_rows(database: ChatDatabase, chat_id: int, after_log_id: int) -> list[tuple]:
+    """The rows after that one. Nothing is marked here: read is marked once the answer of wait is printed"""
+    # Held so that an answer being sent has recorded its own message before it is read here
     with hold_lock(ANSWER_LOCK_NAME, CLAIM_WAIT_SECONDS):
-        grant = find_grant(chat_id)
-        if grant is None:
-            return []
-        rows = database.connection.execute(
+        return database.connection.execute(
             f"{MESSAGE_SQL} WHERE m.chatId = ? AND m.logId > ? AND m.logId != ? AND m.type IN {TEXT_MESSAGE_TYPES} "
-            f"ORDER BY m.logId LIMIT ?", (chat_id, grant.seen_log_id, PENDING_LOG_ID, SCAN_LIMIT),
+            f"ORDER BY m.logId LIMIT ?", (chat_id, after_log_id, PENDING_LOG_ID, SCAN_LIMIT),
         ).fetchall()
-        if rows:
-            update_grant(chat_id, lambda saved: setattr(saved, "seen_log_id", max(saved.seen_log_id, rows[-1][1])))
-        return rows
+
+
+def mark_read(chat_id: int, log_id: int) -> None:
+    update_grant(chat_id, lambda saved: setattr(saved, "seen_log_id", max(saved.seen_log_id, log_id)))
 
 
 def to_message(row: tuple, database: ChatDatabase) -> Message:
@@ -48,7 +48,11 @@ def classify(grant: Grant, voice: Voice, messages: list[Message]) -> dict[int, s
     """log id > kind, for the messages that are for the assistant. The grant given here counts the calls of others
     and notes whose limit was told: save it only for the messages that are handed over"""
     kinds: dict[int, str] = {}
+    # One handed over again after a cut off wait, and answered by now, is done
+    answered = {entry.get("log_id") for entry in find_answers(grant.chat_id)}
     for message in messages:
+        if message.log_id in answered:
+            continue
         level = judge_message(grant, message, voice)
         if level == CALL_SURE:
             kind = KIND_CALL

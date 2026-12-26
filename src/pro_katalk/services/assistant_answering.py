@@ -118,7 +118,7 @@ def _has_asked_to_stop(database, grant: Grant, voice: Voice) -> bool:
     """The user's "stop" in the room, read here too: no wait may be running to see it"""
     rows = database.connection.execute(
         "SELECT logId, message, sentAt FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND sentAt >= ?",
-        (grant.chat_id, database.own_user_id, grant.started_at),
+        (grant.chat_id, database.own_user_id, grant.listens_from),
     ).fetchall()
     return any(is_asking_to_stop(grant, Message(row[0], row[1] or "", True, row[2] or 0), voice) for row in rows)
 

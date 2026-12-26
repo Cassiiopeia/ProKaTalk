@@ -34,7 +34,10 @@ PATTERNS = (
 DATE_PATTERN = r"(?<!\d)20\d\d[-./ ]\d{1,2}[-./ ]\d{1,2}(?!\d)"
 DIGIT_GAPS = r"(?<=\d)[\s\-.·_/(),~∼〜・‧•|*]+(?=\d)"
 # An amount, a time or a count: not part of somebody's number. A group chained to digits before it stays
-AMOUNT_PATTERN = r"(?<![\d\-.])(?<!\d )\d[\d,]*\s?(?:원|만원|만|억|천|시간|시|분|월|일|년|%|개|명|호|번)(?![0-9])"
+AMOUNT_PATTERN = r"(?<![\d\-.])(?<!\d )(\d[\d,]*)\s?(?:원|만원|만|억|천|시간|시|분|월|일|년|%|개|명|호|번)(?![0-9])"
+# An amount is written with commas in threes, or is short: a long run of digits is a number whatever follows it
+GROUPED_AMOUNT_PATTERN = r"[1-9]\d{0,2}(?:,\d{3})+"
+LONGEST_PLAIN_AMOUNT_DIGITS = 8
 SPOKEN_DIGITS = "공영일이삼사오육칠팔구"
 SPOKEN_VALUES = "00123456789"
 # This many spelled digits in a row read as a number, not as words
@@ -57,9 +60,16 @@ def _plain(text: str) -> str:
 
 def _drop_other_numbers(text: str) -> str:
     """Versions, machine addresses and written-out times out of the way"""
-    for pattern in (VERSION_PATTERN, DATE_PATTERN, COMPACT_DATE_PATTERN, AMOUNT_PATTERN):
+    for pattern in (VERSION_PATTERN, DATE_PATTERN, COMPACT_DATE_PATTERN):
         text = re.sub(pattern, " number ", text)
-    return text
+    return re.sub(AMOUNT_PATTERN, _drop_amount, text)
+
+
+def _drop_amount(found: re.Match) -> str:
+    number = found.group(1)
+    is_amount = re.fullmatch(GROUPED_AMOUNT_PATTERN, number) or (
+        "," not in number and len(number) <= LONGEST_PLAIN_AMOUNT_DIGITS)
+    return " number " if is_amount else found.group(0)
 
 
 def _fold_digits(text: str) -> str:

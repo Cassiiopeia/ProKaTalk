@@ -2,12 +2,23 @@
 
 import copy
 import time
+from dataclasses import replace
+from functools import partial
 
 from pro_katalk.core.chat_models import cut_long_text
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.chat_database_provider import ChatDatabase
-from pro_katalk.services.assistant_grants import Grant, delete_grants, find_grant, load_grants, recall_screen_title, update_grant
+from pro_katalk.services.assistant_grants import (
+    FEATURE_FOLDER,
+    Grant,
+    delete_grants,
+    find_grant,
+    load_grants,
+    recall_screen_title,
+    update_grant,
+)
 from pro_katalk.services.assistant_judging import (
     KIND_CALL,
     KIND_FOLLOW_UP,
@@ -21,7 +32,8 @@ from pro_katalk.services.assistant_judging import (
     read_voice,
 )
 from pro_katalk.services.assistant_log import EVENT_OFF, EVENT_REACTION, write_log
-from pro_katalk.services.assistant_reading import SCAN_LIMIT, classify, take_rows, to_message
+from pro_katalk.services.assistant_members import find_taken_words
+from pro_katalk.services.assistant_reading import SCAN_LIMIT, classify, mark_read, take_rows, to_message
 from pro_katalk.services.assistant_room import format_moment
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
@@ -29,6 +41,7 @@ from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP
 from pro_katalk.services.message_reacting import ReactRequest, react_to_message
 from pro_katalk.services.reaction_target import resolve_screen_room
+from pro_katalk.services.screen_lock import lock_without_waiting
 from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.watch_running import (
     BURST_LONGEST_SECONDS,
@@ -110,7 +123,7 @@ def _collect_following(database: ChatDatabase, chat_id: int, rows: list[tuple], 
     started_at = changed_at = time.monotonic()
     rows = list(rows)
     while True:
-        more = take_rows(database, chat_id)
+        more = take_rows(database, chat_id, rows[-1][1])
         if more:
             rows += more
             changed_at = time.monotonic()
@@ -172,16 +185,23 @@ def _report(database: ChatDatabase, chat_id: int, rows: list[tuple], reaction: d
     messages = [to_message(row, database) for row in rows]
     counted = copy.deepcopy(grant)
     kinds = classify(counted, voice, messages)
+    if not kinds:
+        mark_read(chat_id, rows[-1][1])
+        return None
     primary = _pick_first(messages, kinds)
     kind = kinds[primary.log_id]
     first = next(index for index, message in enumerate(messages) if message.log_id in kinds)
 
+    # Turning on refused this, so somebody renamed since: said once, nothing changes by it
+    taken_words = [] if grant.is_name_collision_told else find_taken_words(database, chat_id, voice.words)
+
     def change(saved: Grant) -> None:
+        saved.is_name_collision_told = saved.is_name_collision_told or bool(taken_words)
+        saved.seen_log_id = max(saved.seen_log_id, rows[-1][1])
         saved.call_times_by_sender = counted.call_times_by_sender
         saved.limit_told_ids = counted.limit_told_ids
         saved.follow_up_log_ids.extend(log_id for log_id, what in kinds.items() if what == KIND_FOLLOW_UP)
 
-    update_grant(chat_id, change)
     context = database.connection.execute(
         f"{MESSAGE_SQL} WHERE m.chatId = ? AND m.logId < ? ORDER BY m.logId DESC LIMIT ?",
         (chat_id, rows[first][1], CONTEXT_MESSAGE_COUNT),
@@ -221,11 +241,17 @@ def _report(database: ChatDatabase, chat_id: int, rows: list[tuple], reaction: d
         data["sender_id"] = primary.author_id
         data["allowed_actions"] = ALLOWED_FOR_OTHERS
         data["never_for_others"] = NEVER_FOR_OTHERS
+    hints = _say_hints(primary, kind, bool(from_others))
+    if taken_words:
+        data["name_taken_words"] = taken_words
+        hints.append("Somebody in the room now has a calling word as their name: tell the user once")
     code, summary = REPORT_CODES[kind]
     return CommandResult(
         is_ok=True, code=code, summary=summary, data=data,
         next_steps=[f'pro-katalk answer {chat_id} {primary.log_id} "<answer>"'],
-        hints=_say_hints(primary, kind, bool(from_others)),
+        hints=hints,
+        # Cut off before this runs: the next wait hands the same messages over again
+        after_output=partial(update_grant, chat_id, change),
     )
 
 
@@ -261,8 +287,58 @@ def _select_grants(chat_id: int | None) -> list[Grant]:
     ]
 
 
+class _RoomLocks:
+    """One wait per room: what is not marked read yet must not be handed to a second one.
+    The system drops them when the process ends, so a cut off wait never blocks the next"""
+
+    def __init__(self):
+        self.handles = {}
+
+    def take(self, chat_id: int) -> bool:
+        if chat_id not in self.handles:
+            folder = resolve_work_folder(FEATURE_FOLDER)
+            folder.mkdir(parents=True, exist_ok=True)
+            handle = open(folder / f"wait_{chat_id}.lock", "ab")
+            try:
+                lock_without_waiting(handle)
+            except OSError:
+                handle.close()
+                return False
+            self.handles[chat_id] = handle
+        return True
+
+    def release(self) -> None:
+        while self.handles:
+            self.handles.popitem()[1].close()
+
+
+def _release_after_output(result: CommandResult, locks: _RoomLocks) -> CommandResult:
+    """The rooms stay held until what was handed over is marked read"""
+    mark = result.after_output
+    if mark is None:
+        locks.release()
+        return result
+
+    def mark_then_release() -> None:
+        try:
+            mark()
+        finally:
+            locks.release()
+
+    return replace(result, after_output=mark_then_release)
+
+
 def wait_for_call(selector: str | None, wait_seconds: int) -> CommandResult:
     """Watch the granted rooms > react to a call > gather what follows > hand it over"""
+    locks = _RoomLocks()
+    try:
+        return _release_after_output(_wait(selector, wait_seconds, locks), locks)
+    except BaseException:
+        locks.release()
+        raise
+
+
+def _wait(selector: str | None, wait_seconds: int, locks: _RoomLocks) -> CommandResult:
     database = open_database()
     chat_id = None
     if selector is not None:
@@ -271,9 +347,15 @@ def wait_for_call(selector: str | None, wait_seconds: int) -> CommandResult:
         raise ProKaTalkError(
             "assistant_not_on", "The assistant is not on in that room, or its time is over",
             ['pro-katalk assistant on <chat> --until <HH:MM>'])
+    if not any([locks.take(grant.chat_id) for grant in _select_grants(chat_id)]):
+        raise ProKaTalkError(
+            "assistant_already_waiting", "Another assistant wait is already watching; nothing was done",
+            ["Keep that one running"])
     ends_at = time.monotonic() + wait_seconds
     next_sign_in_check_at = time.monotonic()
     seen_signature = None
+    # How far each room was looked at in this run; saved only for what needs no handing over
+    looked_up_to: dict[int, int] = {}
     while True:
         # Read every turn: an off or an end is seen within a second
         grants = _select_grants(chat_id)
@@ -285,12 +367,17 @@ def wait_for_call(selector: str | None, wait_seconds: int) -> CommandResult:
         if signature != seen_signature:
             seen_signature = signature
             for grant in grants:
-                rows = take_rows(database, grant.chat_id)
+                if not locks.take(grant.chat_id):
+                    continue
+                after_log_id = max(grant.seen_log_id, looked_up_to.get(grant.chat_id, 0))
+                rows = take_rows(database, grant.chat_id, after_log_id)
                 if not rows:
                     continue
                 result = _handle(database, grant.chat_id, rows)
                 if result:
                     return result
+                looked_up_to[grant.chat_id] = rows[-1][1]
+                mark_read(grant.chat_id, rows[-1][1])
                 # More rows than one take holds: look again without waiting for a change
                 if len(rows) == SCAN_LIMIT:
                     seen_signature = None

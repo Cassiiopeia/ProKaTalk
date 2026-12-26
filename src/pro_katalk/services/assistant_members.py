@@ -39,6 +39,12 @@ def list_member_names(database: ChatDatabase, chat_id: int) -> set[str]:
     return {form for names in rows for name in names if name for form in _list_forms(name)}
 
 
+def find_taken_words(database: ChatDatabase, chat_id: int, words: list[str]) -> list[str]:
+    """Calling words somebody in the room also has"""
+    taken = list_member_names(database, chat_id)
+    return [word for word in words if normalize_name(word) in taken]
+
+
 def refuse_name_of_a_member(database: ChatDatabase, chat_id: int, names: list[str]) -> None:
     """A name somebody in the room also has would be a call for either"""
     taken = list_member_names(database, chat_id)

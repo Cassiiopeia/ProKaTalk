@@ -46,8 +46,9 @@ def _load_own_target(database, chat_selector: str, log_id: int, action: str) -> 
 
 def _is_deleted_for_everyone(database, chat_id: int, log_id: int) -> bool:
     row = database.connection.execute(
-        "SELECT type FROM NTChatMessage WHERE chatId = ? AND logId = ?", (chat_id, log_id)).fetchone()
-    return bool(row and row[0] & DELETED_FOR_EVERYONE_TYPE_FLAG)
+        "SELECT type, status FROM NTChatMessage WHERE chatId = ? AND logId = ?", (chat_id, log_id)).fetchone()
+    # One deleted here meanwhile carries the same bit (the hiding view): that is not for everyone
+    return bool(row and row[0] & DELETED_FOR_EVERYONE_TYPE_FLAG and row[1] != DELETED_HERE_STATUS)
 
 
 def _wait_until_stored(is_stored) -> bool:

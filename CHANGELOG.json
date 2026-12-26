@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T18:48:16Z",
-    "currentVersion": "0.36.0",
+    "lastUpdated": "2026-12-26T19:06:32Z",
+    "currentVersion": "0.36.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 71
+    "totalReleases": 72
   },
   "releases": [
+    {
+      "version": "0.36.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 376,
+      "raw_summary": "## Release notes\n\n**Bug fixes**\n- A message you deleted only on this computer no longer shows its text in `read`, `search` and other commands. It reads as `(deleted message)`\n- The installed skill and plugin now state the same version as the release",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A message you deleted only on this computer no longer shows its text in `read`, `search` and other commands. It reads as `(deleted message)`",
+            "The installed skill and plugin now state the same version as the release"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.36.0",
       "project_type": "python",

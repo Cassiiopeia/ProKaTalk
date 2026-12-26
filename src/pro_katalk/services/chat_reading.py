@@ -24,6 +24,7 @@ from pro_katalk.core.system_events import describe_system_event
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
+from pro_katalk.services.deleted_here import hide_deleted_here
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
@@ -55,7 +56,9 @@ LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = m.
 
 
 def _open_chat_database() -> ChatDatabase:
-    return select_chat_database_provider().open_chat_database()
+    database = select_chat_database_provider().open_chat_database()
+    hide_deleted_here(database.connection)
+    return database
 
 
 def _classify_chat_kind(link_id: int, direct_member_user_id: int) -> str:

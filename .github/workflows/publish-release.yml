@@ -1,0 +1,58 @@
+# A release pull request only leaves a tag, pushed with GITHUB_TOKEN, so nothing follows it (#346).
+# This makes the GitHub release from CHANGELOG.md and starts both publish workflows at that tag.
+# Kept apart from the template's release workflow, so a template update never drops it.
+
+name: publish-release
+
+on:
+  workflow_run:
+    workflows: ["RELEASE CHANGELOG"]
+    types: [completed]
+  # By hand when a run failed; it does nothing when the release already exists
+  workflow_dispatch:
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write  # create the release
+  actions: write   # start the publish workflows
+
+jobs:
+  release:
+    name: GitHub release and packages
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Create the release and start publishing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # pyproject.toml is the only version source
+          VERSION=$(sed -nE 's/^version = "([^"]+)"/\1/p' pyproject.toml)
+          TAG="v$VERSION"
+          if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            echo "::notice::No tag $TAG: nothing was released"
+            exit 0
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::The release $TAG exists already"
+            exit 0
+          fi
+          # The body of this version in CHANGELOG.md, up to the next version
+          awk -v heading="[$VERSION]" '
+            /^## / { is_wanted = ($2 == heading); next }
+            is_wanted && $0 != "---"
+          ' CHANGELOG.md > notes.md
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
+          # A release made with GITHUB_TOKEN raises no event: start both by hand, as the tag
+          for workflow in publish-npm.yml publish-pypi.yml; do
+            gh workflow run "$workflow" --ref "$TAG" -f ref="$TAG"
+          done

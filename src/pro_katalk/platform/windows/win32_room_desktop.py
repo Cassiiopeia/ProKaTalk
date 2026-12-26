@@ -10,6 +10,7 @@ import win32gui
 import win32ui
 from PIL import Image
 
+from pro_katalk.platform.windows.picture_text import read_picture_text
 from pro_katalk.platform.windows.win32_desktop import Win32Desktop
 
 PRINT_WINDOW_FULL_CONTENT = 2
@@ -83,6 +84,10 @@ class Win32RoomDesktop(Win32Desktop):
             source.DeleteDC()
             win32gui.ReleaseDC(window_handle, window_context)
 
+    def picture_text(self, window_handle: int) -> str:
+        """Words drawn in the window, for dialogs that have no text to ask for; "" when unreadable."""
+        return read_picture_text(self.capture_window(window_handle))
+
     def post_click(self, window_handle: int, x: int, y: int, hold_seconds: float = INPUT_SETTLE_SECONDS) -> None:
         """Click a point of the window without moving the user's mouse."""
         window_left, window_top = win32gui.GetWindowRect(window_handle)[:2]
@@ -143,15 +148,15 @@ class Win32RoomDesktop(Win32Desktop):
     def press_escape(self) -> None:
         self._press(win32con.VK_ESCAPE)
 
+    def has_control(self, window_handle: int, class_name: str, control_id: int) -> bool:
+        controls = self.list_child_controls(window_handle, class_name, visible_only=False)
+        return any(win32gui.GetDlgCtrlID(control) == control_id for control in controls)
+
     def save_in_dialog(self, dialog_handle: int, file_name_control_id: int, save_button_id: int, path: Path) -> bool:
         """Type the path into the standard save dialog and press its save button."""
         fields: list[int] = []
 
         def visit(control_handle: int, _) -> bool:
-    def has_control(self, window_handle: int, class_name: str, control_id: int) -> bool:
-        controls = self.list_child_controls(window_handle, class_name, visible_only=False)
-        return any(win32gui.GetDlgCtrlID(control) == control_id for control in controls)
-
             if win32gui.GetClassName(control_handle) == "Edit" and win32gui.GetDlgCtrlID(control_handle) == file_name_control_id:
                 fields.append(control_handle)
             return True

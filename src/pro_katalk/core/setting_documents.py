@@ -38,7 +38,7 @@ def setting_sayings() -> list[Saying]:
     placed = [
         (setting.say_position, Saying(
             setting.say_name, setting.label, setting.label_korean, setting.examples[0], setting.examples_korean[0],
-            setting.command, setting.platforms, setting.unverified_platforms))
+            setting.command, setting.say_platforms or setting.platforms, setting.unverified_platforms))
         for setting in SETTINGS if setting.say_name and setting.examples
     ]
     placed += [(position, saying) for position, saying in (

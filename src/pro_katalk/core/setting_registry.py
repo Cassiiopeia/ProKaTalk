@@ -81,6 +81,7 @@ class Setting:
     say_name: str = ""
     say_position: int = 0
     unverified_platforms: tuple[str, ...] = ()  # code exists, never run on that system
+    say_platforms: tuple[str, ...] = ()  # where the sentence works, when wider than this stored value
     is_strict: bool = True  # False: a wrong value counts as the default instead of stopping the command
     is_blank_allowed: bool = True
     # `config <name> <value>` handled by the generic setter, in this order
@@ -152,7 +153,7 @@ SETTINGS: tuple[Setting, ...] = (
         ("Leave the family room out",), ("가족방은 보지 마",),
         command="config exclude <chat_id>", say_name="exclude", say_position=50,
         loosens=loosens_when_an_item_goes,
-        platforms=(PLATFORM_MACOS,), scopes=(SCOPE_ROOM,),
+        platforms=(PLATFORM_MACOS,), say_platforms=BOTH_PLATFORMS, scopes=(SCOPE_ROOM,),
         shown_position=80,
     ),
     Setting(

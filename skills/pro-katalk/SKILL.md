@@ -239,7 +239,7 @@ The user never edits `config.json`, and neither do you: every change goes throug
 | "Send photos without asking" / "사진은 묻지 말고 보내" | Confirmation per kind of send | `config confirm set <action> <ask\|auto\|default>` | macOS, Windows (unverified) |
 | "Always ask me for this room" / "이 방은 꼭 물어봐" | Confirmation per room | `config confirm set <action> <ask\|auto\|default> --room <room>` | macOS, Windows (unverified) |
 | "Brief me without asking" / "챙길 것은 묻지 말고 바로 알려 줘" | Briefing without asking | `config briefing <on\|off>` | macOS, Windows |
-| "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <chat_id>` | macOS |
+| "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <chat_id>` | macOS, Windows |
 | "Include the family room again" / "가족방 다시 봐도 돼" | Bring a room back | `config include <chat_id>` | macOS, Windows |
 | "Call this room 'lunch'" / "이 방을 ‘점심방’이라고 부를게" | Room nickname | `config chat-alias <name> <chat_id>` | macOS, Windows |
 | "Forget the nickname 'lunch'" / "‘점심방’ 별칭 지워 줘" | Remove a nickname | `config remove-chat-alias <name>` | macOS, Windows |

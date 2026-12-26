@@ -149,7 +149,7 @@ Say it to your agent; no file to edit.
 | Send photos without asking | Confirmation per kind of send | ✅ | unverified |
 | Always ask me for this room | Confirmation per room | ✅ | unverified |
 | Brief me without asking | Briefing without asking | ✅ | ✅ |
-| Leave the family room out | Rooms to leave out | ✅ | — |
+| Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
 | Call this room 'lunch' | Room nickname | ✅ | ✅ |
 | Forget the nickname 'lunch' | Remove a nickname | ✅ | ✅ |

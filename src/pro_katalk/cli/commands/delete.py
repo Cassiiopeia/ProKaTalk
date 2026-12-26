@@ -23,4 +23,5 @@ def _run(arguments) -> CommandResult:
     return delete_own_message(arguments.chat, arguments.log_id, arguments.confirm, arguments.dry_run)
 
 
-COMMAND = CommandSpec(name="delete", summary="Delete one of your own messages on this computer only", run=_run, add_arguments=_add_arguments)
+COMMAND = CommandSpec(
+    name="delete", summary="Delete one of your own messages on this computer only", run=_run, add_arguments=_add_arguments)

@@ -117,13 +117,14 @@ def find_recorded_window(record: dict, windows: list):
 
 
 def is_surely_gone(running_application, record: dict) -> bool:
-    """KakaoTalk started again, or the system lists no window of that id any more. A window missing from the app's
+    """KakaoTalk started again, or the system lists no window of that id owned by it any more. A window missing from the app's
     own window list proves nothing: one on another desktop can be missing there"""
     launched = running_application.launchDate()
     if (launched is None or record.get("process_identifier") != running_application.processIdentifier()
             or record.get("launched_at") != launched.timeIntervalSince1970()):
         return launched is not None
     windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID)
+    ours = (record.get("window_number"), running_application.processIdentifier())
     return windows is not None and all(
-        window.get("kCGWindowNumber") != record.get("window_number") for window in windows)
+        (window.get("kCGWindowNumber"), window.get("kCGWindowOwnerPID")) != ours for window in windows)
 

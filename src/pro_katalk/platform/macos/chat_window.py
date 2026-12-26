@@ -387,6 +387,11 @@ def _recorded_window(application, record: dict):
     return find_recorded_window(record, read_attribute(application, "AXWindows") or [])
 
 
+def is_usable_kept_window(running_application, application, record: dict) -> bool:
+    window = _recorded_window(application, record)
+    return window is not None and is_kept_window(running_application, window, record)
+
+
 def find_kept_chat(running_application, application, chat_id: int) -> MacosOpenedChat | None:
     """The window kept for that room, when it can be used without stepping on the user; None otherwise.
     A window that surely is gone was closed by the user, which is remembered"""

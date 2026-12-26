@@ -1,0 +1,617 @@
+{
+  "groups": {
+    "read": {
+      "ko": "읽기",
+      "en": "Read"
+    },
+    "find": {
+      "ko": "찾기",
+      "en": "Find"
+    },
+    "send": {
+      "ko": "보내기",
+      "en": "Send"
+    },
+    "share": {
+      "ko": "저장·공유",
+      "en": "Save and share"
+    },
+    "assistant": {
+      "ko": "비서",
+      "en": "Assistant"
+    },
+    "settings": {
+      "ko": "설정·연결",
+      "en": "Setup"
+    }
+  },
+  "features": {
+    "read_messages": {
+      "group": "read",
+      "ko": {
+        "title": "메시지 읽기",
+        "line": "지난 대화까지 읽고 정리해요.",
+        "say": "팀 점심방 오늘 무슨 얘기 했어?"
+      },
+      "en": {
+        "title": "Read messages",
+        "line": "Reads and sums up a chat, older messages included.",
+        "say": "What came up in Team Lunch today?"
+      }
+    },
+    "digest": {
+      "group": "read",
+      "ko": {
+        "title": "안 읽은 메시지",
+        "line": "안 읽은 방을 모아 답할 것부터 알려 줘요.",
+        "say": "안 읽은 카톡 훑어보고 답할 것부터 알려 줘"
+      },
+      "en": {
+        "title": "Unread messages",
+        "line": "Goes through unread rooms and starts with what needs you.",
+        "say": "What did I miss?"
+      }
+    },
+    "read_chats": {
+      "group": "read",
+      "ko": {
+        "title": "채팅방 목록",
+        "line": "최근 대화방과 오픈채팅을 보여 줘요.",
+        "say": "최근 대화방 목록 보여 줘"
+      },
+      "en": {
+        "title": "Chat list",
+        "line": "Lists recent rooms and open chats.",
+        "say": "Show me my recent chats"
+      }
+    },
+    "board": {
+      "group": "read",
+      "ko": {
+        "title": "공지·게시판·투표",
+        "line": "방 공지, 톡게시판 글과 투표를 읽어 줘요.",
+        "say": "주말 모임방 공지랑 투표 뭐 있어?"
+      },
+      "en": {
+        "title": "Notices, posts and polls",
+        "line": "Reads room notices, Talk board posts and polls.",
+        "say": "What is the notice in that room?"
+      },
+      "also": [
+        "posts"
+      ]
+    },
+    "room_records": {
+      "group": "read",
+      "ko": {
+        "title": "참여자·통화·일정",
+        "line": "방에 누가 있는지, 통화 기록과 일정을 알려 줘요.",
+        "say": "주말 모임방에 누가 있어?"
+      },
+      "en": {
+        "title": "Members, calls, events",
+        "line": "Who is in a room, call history and schedules.",
+        "say": "Who is in the room?"
+      },
+      "also": [
+        "calls",
+        "events"
+      ]
+    },
+    "attachments": {
+      "group": "read",
+      "ko": {
+        "title": "대화 속 사진·파일",
+        "line": "대화에 오간 사진과 파일을 모아 보여 줘요.",
+        "say": "서윤이 보낸 사진 보여 줘"
+      },
+      "en": {
+        "title": "Photos and files in chats",
+        "line": "Lists the photos and files shared in a chat.",
+        "say": "Show me the photos from that room"
+      }
+    },
+    "room_reading": {
+      "group": "read",
+      "ko": {
+        "title": "방 화면 보기",
+        "line": "방을 열어 화면 그대로 찍어 보여 줘요.",
+        "say": "그 방 화면 그대로 보여 줘"
+      },
+      "en": {
+        "title": "See the room's window",
+        "line": "Opens a room and takes pictures of what is on screen.",
+        "say": "Show me that room as it looks"
+      },
+      "also": [
+        "open"
+      ]
+    },
+    "room_names": {
+      "group": "read",
+      "ko": {
+        "title": "방 이름 기억하기",
+        "line": "화면에서 읽은 방 이름을 모아 둬요.",
+        "say": "내 방 이름들 알려 줘"
+      },
+      "en": {
+        "title": "Room names",
+        "line": "Keeps the room names read from the app.",
+        "say": "What rooms do you know?"
+      }
+    },
+    "search": {
+      "group": "find",
+      "ko": {
+        "title": "메시지 검색",
+        "line": "언제 무슨 말이 오갔는지 찾아 줘요.",
+        "say": "주말 모임방에서 언제 보기로 했는지 찾아 줘"
+      },
+      "en": {
+        "title": "Search messages",
+        "line": "Finds what was said and when.",
+        "say": "When did we agree to meet?"
+      }
+    },
+    "links_and_mentions": {
+      "group": "find",
+      "ko": {
+        "title": "링크·나를 부른 말",
+        "line": "공유된 링크와 나를 언급한 메시지를 모아요.",
+        "say": "이번 주에 올라온 링크 모아 줘"
+      },
+      "en": {
+        "title": "Links and mentions",
+        "line": "Collects shared links and messages that mention you.",
+        "say": "Find the links shared this week"
+      },
+      "also": [
+        "mentions"
+      ]
+    },
+    "send": {
+      "group": "send",
+      "ko": {
+        "title": "글·파일 보내기",
+        "line": "보낼 방을 확인하고 글, 사진, 파일을 보내요.",
+        "say": "주말 모임에 ‘10분 늦어요’ 보내 줘"
+      },
+      "en": {
+        "title": "Send text and files",
+        "line": "Checks the room, then sends text, photos and files.",
+        "say": "Tell them I'm in"
+      }
+    },
+    "reactions": {
+      "group": "send",
+      "ko": {
+        "title": "리액션 달기",
+        "line": "메시지에 리액션을 달아요.",
+        "say": "그 메시지에 리액션 달아 줘"
+      },
+      "en": {
+        "title": "React to a message",
+        "line": "Adds a reaction to a message.",
+        "say": "Mark that one as seen"
+      }
+    },
+    "room_aliases": {
+      "group": "send",
+      "ko": {
+        "title": "별칭으로 바로 보내기",
+        "line": "방에 별칭을 붙이면 바로 보내요.",
+        "say": "앞으로 ‘점심방’은 팀 점심방이야"
+      },
+      "en": {
+        "title": "Send by nickname",
+        "line": "Give a room a nickname and send straight to it.",
+        "say": "From now on 'lunch' means that room"
+      }
+    },
+    "room_media": {
+      "group": "share",
+      "ko": {
+        "title": "사진·파일 내려받기",
+        "line": "방의 사진, 동영상, 파일을 내 컴퓨터에 저장해요.",
+        "say": "민아가 보낸 파일 다운로드 폴더에 저장해 줘"
+      },
+      "en": {
+        "title": "Save photos and files",
+        "line": "Saves a room's photos, videos and files to this computer.",
+        "say": "Save the file Mina sent"
+      }
+    },
+    "forward": {
+      "group": "share",
+      "ko": {
+        "title": "다른 방에 전달하기",
+        "line": "카카오톡 공유로 메시지를 다른 방에 넘겨요.",
+        "say": "서윤이 보낸 사진을 팀 점심방에 전달해 줘"
+      },
+      "en": {
+        "title": "Forward to another room",
+        "line": "Passes a message to another room with KakaoTalk's share.",
+        "say": "Forward Seoyun's photo to Team Lunch"
+      }
+    },
+    "export": {
+      "group": "share",
+      "ko": {
+        "title": "CSV·엑셀로 내보내기",
+        "line": "대화를 표 파일로 만들어 줘요.",
+        "say": "주말 모임 대화를 엑셀로 뽑아 줘"
+      },
+      "en": {
+        "title": "Export to CSV and Excel",
+        "line": "Turns a chat into a spreadsheet file.",
+        "say": "Export that chat to Excel"
+      }
+    },
+    "briefing": {
+      "group": "assistant",
+      "ko": {
+        "title": "오늘 챙길 것",
+        "line": "지금 챙겨야 할 것만 짧게 알려 줘요.",
+        "say": "오늘 내가 챙겨야 할 거 있어?"
+      },
+      "en": {
+        "title": "Daily briefing",
+        "line": "A short list of what needs you now.",
+        "say": "What do I need to deal with today?"
+      }
+    },
+    "watch": {
+      "group": "assistant",
+      "ko": {
+        "title": "답 기다리기",
+        "line": "새 메시지를 지켜보고, 답 못 한 방도 알려 줘요.",
+        "say": "민아한테 답 오면 알려 줘"
+      },
+      "en": {
+        "title": "Wait for replies",
+        "line": "Watches for new messages and shows who you have not answered.",
+        "say": "Tell me when Mina answers"
+      },
+      "also": [
+        "waiting"
+      ]
+    },
+    "speaking_style": {
+      "group": "assistant",
+      "ko": {
+        "title": "말투 정하기",
+        "line": "사람·방마다 비서처럼, 또는 나처럼 써요.",
+        "say": "민아한테는 내 말투로 써 줘"
+      },
+      "en": {
+        "title": "Speaking style",
+        "line": "Writes as an assistant or the way you do, per person or room.",
+        "say": "Write to Mina the way I would"
+      }
+    },
+    "settings": {
+      "group": "settings",
+      "ko": {
+        "title": "말로 설정 바꾸기",
+        "line": "파일을 열지 않고 말로 바꿔요.",
+        "say": "지금 설정 보여 줘"
+      },
+      "en": {
+        "title": "Change settings by asking",
+        "line": "No files to edit: just ask.",
+        "say": "Show my settings"
+      }
+    },
+    "aliases_and_exclusions": {
+      "group": "settings",
+      "ko": {
+        "title": "방 별칭·제외 방",
+        "line": "자주 쓰는 이름을 붙이고, 보지 않을 방은 빼요.",
+        "say": "가족방은 보지 마"
+      },
+      "en": {
+        "title": "Nicknames and excluded rooms",
+        "line": "Name rooms, and leave some out.",
+        "say": "Do not look at the family room"
+      }
+    },
+    "auto_login": {
+      "group": "settings",
+      "ko": {
+        "title": "자동 다시 로그인",
+        "line": "로그아웃되면 다시 로그인해요.",
+        "say": "카톡 로그아웃됐어, 다시 로그인해 줘"
+      },
+      "en": {
+        "title": "Log in again",
+        "line": "Logs back in when you have been logged out.",
+        "say": "KakaoTalk logged out, log me back in"
+      }
+    },
+    "account_recovery": {
+      "group": "settings",
+      "ko": {
+        "title": "내 계정 연결",
+        "line": "처음 한 번, 내 대화를 읽을 준비를 해요.",
+        "say": "카카오 계정 연결해 줘"
+      },
+      "en": {
+        "title": "Connect your account",
+        "line": "Sets up reading your chats, once.",
+        "say": "Connect my KakaoTalk account"
+      }
+    },
+    "init": {
+      "group": "settings",
+      "ko": {
+        "title": "처음 설치",
+        "line": "설치하고 이 컴퓨터를 점검해요.",
+        "say": "프로카톡 설치해 줘"
+      },
+      "en": {
+        "title": "First setup",
+        "line": "Sets up and checks this computer.",
+        "say": "Set up ProKaTalk"
+      }
+    },
+    "doctor": {
+      "group": "settings",
+      "ko": {
+        "title": "상태 점검",
+        "line": "안 될 때 무엇이 빠졌는지 알려 줘요.",
+        "say": "카톡 연결 확인해 줘"
+      },
+      "en": {
+        "title": "Health check",
+        "line": "Tells you what is missing.",
+        "say": "Check the KakaoTalk connection"
+      }
+    },
+    "features": {
+      "group": "settings",
+      "ko": {
+        "title": "되는 기능 보기",
+        "line": "내 컴퓨터에서 되는 기능을 알려 줘요.",
+        "say": "뭐 할 수 있어?"
+      },
+      "en": {
+        "title": "What works here",
+        "line": "Lists what works on this computer.",
+        "say": "What can you do?"
+      }
+    }
+  },
+  "settings": {
+    "confirmation": {
+      "systems": "both",
+      "ko": {
+        "say": "이제 보낼 때 안 물어봐도 돼",
+        "title": "보내기 전 확인"
+      },
+      "en": {
+        "say": "Stop asking me before sending",
+        "title": "Confirmation before sending"
+      }
+    },
+    "confirm.action": {
+      "systems": "both",
+      "ko": {
+        "say": "사진은 묻지 말고 보내",
+        "title": "보내기 종류별 확인"
+      },
+      "en": {
+        "say": "Send photos without asking",
+        "title": "Confirmation per kind of send"
+      }
+    },
+    "confirm.room": {
+      "systems": "both",
+      "ko": {
+        "say": "이 방은 꼭 물어봐",
+        "title": "방별 확인"
+      },
+      "en": {
+        "say": "Always ask me for this room",
+        "title": "Confirmation per room"
+      }
+    },
+    "briefing": {
+      "systems": "both",
+      "ko": {
+        "say": "챙길 것은 묻지 말고 바로 알려 줘",
+        "title": "브리핑을 바로 보기"
+      },
+      "en": {
+        "say": "Brief me without asking",
+        "title": "Briefing without asking"
+      }
+    },
+    "exclude": {
+      "systems": "both",
+      "ko": {
+        "say": "가족방은 보지 마",
+        "title": "보지 않을 방"
+      },
+      "en": {
+        "say": "Leave the family room out",
+        "title": "Rooms to leave out"
+      }
+    },
+    "include": {
+      "systems": "both",
+      "ko": {
+        "say": "가족방 다시 봐도 돼",
+        "title": "뺀 방 되돌리기"
+      },
+      "en": {
+        "say": "Include the family room again",
+        "title": "Bring a room back"
+      }
+    },
+    "chat-alias": {
+      "systems": "both",
+      "ko": {
+        "say": "이 방을 ‘점심방’이라고 부를게",
+        "title": "방 별칭"
+      },
+      "en": {
+        "say": "Call this room 'lunch'",
+        "title": "Room nickname"
+      }
+    },
+    "remove-chat-alias": {
+      "systems": "both",
+      "ko": {
+        "say": "‘점심방’ 별칭 지워 줘",
+        "title": "별칭 지우기"
+      },
+      "en": {
+        "say": "Forget the nickname 'lunch'",
+        "title": "Remove a nickname"
+      }
+    },
+    "max-file-size": {
+      "systems": "both",
+      "ko": {
+        "say": "파일은 100MB까지만 보내",
+        "title": "보낼 파일 크기"
+      },
+      "en": {
+        "say": "Send files up to 100 MB only",
+        "title": "Largest file to send"
+      }
+    },
+    "self-chat": {
+      "systems": "both",
+      "ko": {
+        "say": "내 채팅방 이름은 ‘메모’야",
+        "title": "나와의 채팅 이름"
+      },
+      "en": {
+        "say": "My own chat is called 'Memo'",
+        "title": "Name of your own chat"
+      }
+    },
+    "reaction": {
+      "systems": "macos",
+      "ko": {
+        "say": "리액션은 하트로 해",
+        "title": "기본 리액션"
+      },
+      "en": {
+        "say": "Use a heart as my reaction",
+        "title": "Default reaction"
+      }
+    },
+    "windows-files": {
+      "systems": "windows",
+      "ko": {
+        "say": "파일 보내기는 하지 마",
+        "title": "Windows 파일 보내기"
+      },
+      "en": {
+        "say": "Do not send files",
+        "title": "File sending on Windows"
+      }
+    },
+    "reset": {
+      "systems": "both",
+      "ko": {
+        "say": "설정 처음으로 돌려 줘",
+        "title": "설정 초기화"
+      },
+      "en": {
+        "say": "Reset my settings",
+        "title": "Reset settings"
+      }
+    },
+    "style.mode": {
+      "systems": "both",
+      "ko": {
+        "say": "이제 내가 쓴 것처럼 보내",
+        "title": "비서로 쓰기 / 나처럼 쓰기"
+      },
+      "en": {
+        "say": "Write as me from now on",
+        "title": "As an assistant or as you"
+      }
+    },
+    "style.assistant_name": {
+      "systems": "both",
+      "ko": {
+        "say": "비서 이름은 ‘새싹’으로 해",
+        "title": "비서 이름"
+      },
+      "en": {
+        "say": "Call the assistant 'Sprout'",
+        "title": "Assistant name"
+      }
+    },
+    "style.owner_name": {
+      "systems": "both",
+      "ko": {
+        "say": "내 이름은 ‘민수’로 써",
+        "title": "내 이름"
+      },
+      "en": {
+        "say": "Use 'Alex' as my name",
+        "title": "Your name"
+      }
+    },
+    "style.opening": {
+      "systems": "both",
+      "ko": {
+        "say": "첫 줄에 ‘대신 답해요’를 넣어",
+        "title": "첫 인사"
+      },
+      "en": {
+        "say": "Start with 'Replying for Alex'",
+        "title": "Opening line"
+      }
+    },
+    "style.message_mark": {
+      "systems": "both",
+      "ko": {
+        "say": "보낼 때 앞에 🌱를 붙여",
+        "title": "앞에 붙이는 표시"
+      },
+      "en": {
+        "say": "Put 🌱 before messages",
+        "title": "Mark before a message"
+      }
+    },
+    "style.closing": {
+      "systems": "both",
+      "ko": {
+        "say": "끝에 ‘(AI가 보냄)’을 넣어",
+        "title": "끝 인사"
+      },
+      "en": {
+        "say": "End with '(sent by AI)'",
+        "title": "Closing line"
+      }
+    },
+    "style.tone_note": {
+      "systems": "both",
+      "ko": {
+        "say": "짧고 정중하게 써",
+        "title": "말투 메모"
+      },
+      "en": {
+        "say": "Keep it short and polite",
+        "title": "Tone note"
+      }
+    },
+    "style.reaction": {
+      "systems": "macos",
+      "ko": {
+        "say": "이 방에서는 엄지로 눌러",
+        "title": "방·사람별 리액션"
+      },
+      "en": {
+        "say": "Use a thumbs-up in this room",
+        "title": "Reaction per room or person"
+      }
+    }
+  }
+}

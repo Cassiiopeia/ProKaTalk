@@ -6,6 +6,9 @@ on:
     branches: ["main"]
     paths:
       - "site/**"
+      - "src/pro_katalk/core/feature_catalog.py"
+      - "src/pro_katalk/core/speaking_style.py"
+      - "src/pro_katalk/cli/commands/config.py"
       - "assets/**"
       - "src/pro_katalk/core/feature_catalog.py"
       - "src/pro_katalk/services/feature_listing.py"

@@ -84,9 +84,9 @@
   "clip_note": "지어낸 대화로 본 비서 (macOS).",
   "clip_link": "21초 영상 보기",
   "clip_url": "https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021134_demo-ko.mp4",
-  "full_list_note": "어떤 요청은 아직 한쪽 운영체제에서만 돼요.",
-  "full_list_link": "전체 목록 보기",
-  "full_list_url": "https://github.com/Cassiiopeia/ProKaTalk/blob/develop/docs/i18n/README.ko.md#되는-것",
+  "full_list_note": "할 수 있는 일은 더 많아요.",
+  "full_list_link": "모든 기능 보기",
+  "full_list_url": "#all",
   "remote_title": "한 번 연결하면, 어디서든 카톡.",
   "remote_lead": "ProKaTalk은 카톡이 켜진 내 컴퓨터에서 돌아가요. 그 컴퓨터의 에이전트에 원격으로 접속해 두면 회의 중에도, 출근길에도 휴대폰으로 말만 하면 돼요.",
   "remote_note": "Windows에서는 작업하는 동안 카톡 창이 앞으로 나와요. 아무도 안 쓰는 PC가 제일 잘 일해요.",
@@ -142,5 +142,10 @@
   "source": "소스 코드",
   "issues": "문제 알리기",
   "releases": "릴리스",
-  "back_top": "맨 위로"
+  "back_top": "맨 위로",
+  "nav_all": "모든 기능",
+  "all_title": "모든 기능",
+  "all_lead": "말하는 대로 해 줘요. 아래 말을 그대로 건네면 돼요.",
+  "settings_title": "설정도 말로",
+  "settings_lead": "이렇게 말하면 바뀌어요."
 }

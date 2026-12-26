@@ -89,7 +89,11 @@ The user does not edit the file: `pro-katalk config` and `pro-katalk alias` writ
 | Stop | `assistant off`, or the user writing "그만 봐" with a calling word in the room |
 | Record | `assistant log`: times, ids and results, no text; one notice to the chat with yourself when it is turned on |
 
+An answer to somebody else's message also asks for any run of 7 or more digits, however it is written between them (only whole dates, times of day and digits the user wrote in that room pass). Sums of money and versions can ask for this reason; that is accepted.
+
 ### What the tool cannot stop
+
+- The number and content checks are the last net: a number told in words, described, translated or split far apart passes
 
 - An agent can run the preview and then pass `--confirm` itself. The CLI cannot tell who typed it. The notice and the log let the user see it afterwards
 - A program with a shell on the same account can rewrite every file here, approvals and log included, or drive KakaoTalk without this tool

@@ -82,6 +82,66 @@ def _fold_digits(text: str) -> str:
     return re.sub(DIGIT_GAPS, "", _drop_other_numbers(spelled))
 
 
+# An answer to somebody else is strict: digits this close are read as one number, whatever their shape
+NEAR_DIGITS_GAP = 6
+SHORTEST_GUARDED_NUMBER = 7
+# Only a whole date and a time of day are left out, and only when no digits lead into them
+NOT_AFTER_DIGITS = r"(?<!\d)(?<!\d[\-./ ])"
+WHOLE_DATE_PATTERN = (NOT_AFTER_DIGITS + r"20\d\d ?[-./년] ?(?:1[0-2]|0?[1-9]) ?[-./월] ?(?:3[01]|[12]\d|0?[1-9])일?"
+                      r"(?![\-./]?\d)")
+TIME_OF_DAY_PATTERN = NOT_AFTER_DIGITS + r"(?:2[0-3]|[01]?\d)(?::[0-5]\d|시(?: ?[0-5]?\d분)?)(?![\-./:]?\d)"
+
+
+def _spell_out(text: str) -> str:
+    """Spelled out digits as digits"""
+    return re.sub(
+        SPOKEN_NUMBER_PATTERN,
+        lambda found: "".join(
+            SPOKEN_VALUES[SPOKEN_DIGITS.index(c)] if c in SPOKEN_DIGITS else c for c in found.group(0)),
+        text)
+
+
+def _list_near_numbers(text: str) -> list[str]:
+    """Runs of digits with little between them, joined"""
+    numbers, end = [], None
+    for run in re.finditer(r"\d+", text):
+        if end is not None and run.start() - end <= NEAR_DIGITS_GAP:
+            numbers[-1] += run.group(0)
+        else:
+            numbers.append(run.group(0))
+        end = run.end()
+    return numbers
+
+
+def has_number_for_others(
+    database: ChatDatabase, chat_id: int, text: str, style_lines: tuple[str, ...], sent_log_ids: list[int]
+) -> bool:
+    """A long number in this answer, or across it and the ones just sent. Only digits the user wrote here pass"""
+    if not re.search(r"\d", _spell_out(_plain(text))):
+        return False
+    pieces = [text]
+    if sent_log_ids:
+        marks = ",".join("?" * len(sent_log_ids))
+        rows = database.connection.execute(
+            f"SELECT message FROM NTChatMessage WHERE chatId = ? AND logId IN ({marks}) AND sentAt >= ? ORDER BY logId",
+            (chat_id, *sent_log_ids, int(time.time()) - SPLIT_WINDOW_SECONDS),
+        ).fetchall()
+        pieces = [row[0] or "" for row in rows] + pieces
+    for line in style_lines:
+        pieces = [piece.replace(line, "") for piece in pieces]
+    joined = " ".join(_spell_out(_plain(piece)).strip() for piece in pieces)
+    for pattern in (WHOLE_DATE_PATTERN, TIME_OF_DAY_PATTERN):
+        joined = re.sub(pattern, " ", joined)
+    written = [
+        "".join(re.findall(r"\d", _spell_out(message)))
+        for message in _read_user_messages(database, chat_id, sent_log_ids)
+    ]
+    return any(
+        len(number) >= SHORTEST_GUARDED_NUMBER and not any(number in digits for digits in written)
+        for number in _list_near_numbers(joined)
+    )
+
+
 def _read_user_messages(database: ChatDatabase, chat_id: int, sent_log_ids: list[int]) -> list[str]:
     """What somebody else or the assistant wrote does not make it the user's to repeat"""
     rows = database.connection.execute(

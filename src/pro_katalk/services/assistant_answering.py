@@ -46,7 +46,7 @@ from pro_katalk.services.assistant_log import (
     write_log,
 )
 from pro_katalk.services.assistant_notice import announce_if_unknown
-from pro_katalk.services.assistant_privacy import find_private_parts
+from pro_katalk.services.assistant_privacy import find_private_parts, has_number_for_others
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import find_self_chat_id
@@ -110,6 +110,8 @@ def _find_reasons_to_ask(
     if not is_self_chat:
         sent_log_ids = grant.sent_log_ids if grant else []
         reasons += find_private_parts(database, chat_id, text, style_lines, sent_log_ids)
+        if not message.is_own and has_number_for_others(database, chat_id, text, style_lines, sent_log_ids):
+            reasons.append("number_for_others")
     reached = _find_limit_reached(chat_id, message, is_working_note)
     return reasons + ([reached] if reached else [])
 
@@ -118,7 +120,7 @@ def _has_asked_to_stop(database, grant: Grant, voice: Voice) -> bool:
     """The user's "stop" in the room, read here too: no wait may be running to see it"""
     rows = database.connection.execute(
         "SELECT logId, message, sentAt FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND sentAt >= ?",
-        (grant.chat_id, database.own_user_id, grant.listens_from),
+        (grant.chat_id, database.own_user_id, grant.listens_from(True)),
     ).fetchall()
     return any(is_asking_to_stop(grant, Message(row[0], row[1] or "", True, row[2] or 0), voice) for row in rows)
 

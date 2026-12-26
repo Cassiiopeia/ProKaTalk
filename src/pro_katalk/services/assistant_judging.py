@@ -95,14 +95,14 @@ def is_from_others_in_all_mode(grant: Grant, message: Message, voice: Voice) -> 
     return (
         grant.mode == MODE_ALL
         and not message.is_own
-        and message.sent_at >= grant.listens_from
+        and message.sent_at >= grant.listens_from(message.is_own)
         and not is_from_assistant(grant, message, voice)
     )
 
 
 def judge_message(grant: Grant, message: Message, voice: Voice) -> str:
     """call or maybe: written after the grant began, by someone allowed to call, not the assistant's own words"""
-    if message.sent_at < grant.listens_from or not is_allowed_caller(grant, message):
+    if message.sent_at < grant.listens_from(message.is_own) or not is_allowed_caller(grant, message):
         return ""
     if is_from_assistant(grant, message, voice):
         return ""
@@ -116,7 +116,7 @@ def is_calling(grant: Grant, message: Message, voice: Voice) -> bool:
 def is_asking_to_stop(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         message.is_own
-        and message.sent_at >= grant.listens_from
+        and message.sent_at >= grant.listens_from(message.is_own)
         and message.log_id not in grant.sent_log_ids
         and any(phrase in message.text for phrase in STOP_PHRASES)
         and bool(judge_call(message.text, voice.words, read_setting("assistant.call_forms")))
@@ -129,13 +129,13 @@ def is_following_up(grant: Grant, message: Message, voice: Voice) -> bool:
     return (
         grant.last_answer_at > 0
         and message.is_own
-        and grant.listens_from <= message.sent_at <= grant.last_answer_at + window_seconds
+        and grant.listens_from(True) <= message.sent_at <= grant.last_answer_at + window_seconds
         and not is_from_assistant(grant, message, voice)
     )
 
 
 def may_react_unasked(grant: Grant, message: Message, voice: Voice) -> bool:
-    if message.sent_at < grant.listens_from or is_from_assistant(grant, message, voice):
+    if message.sent_at < grant.listens_from(message.is_own) or is_from_assistant(grant, message, voice):
         return False
     if message.is_own:
         return grant.react_to in (REACT_MINE, REACT_BOTH) and is_calling(grant, message, voice)

@@ -387,7 +387,9 @@ def assistant(send, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(chat_selection, "load_room_directory", lambda: rooms)
     screen = RecordingScreen(["work"])
     monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
-    monkeypatch.setattr(message_sending, "prepare_sent_message_check", lambda chat_id: None)
+    # what was sent appears in the database, as KakaoTalk would write it
+    monkeypatch.setattr(message_sending, "prepare_sent_message_check", lambda chat_id: SimpleNamespace(
+        find=lambda text: {"is_delivered": True, "log_id": say(text)}))
     monkeypatch.setattr(message_sending, "_recall_title", lambda chat_id: None)
     monkeypatch.setattr(message_sending, "plan_reply_reaction", lambda *arguments: None)
     log_ids = iter(range(100, 999))
@@ -479,3 +481,16 @@ def test_a_name_somebody_else_takes_later_silences_neither_call_nor_stop(assista
     assert assistant.wait()["code"] == "called"
     assistant.say("Mori 그만 봐")
     assert assistant.wait()["code"] == "assistant_ended"
+
+
+def test_an_answer_to_somebody_else_asks_for_a_long_number_in_any_shape(assistant):
+    shapes = (
+        ("1,099,998,888원",), ("110,555,901,234원",), ("010번 9999번 8888번",), ("900101번 1234567번",), ("11055590원", "1234번"),
+        ("110.555.901.234",), ("010-2026-12-26",), ("110555원", "901234원"),
+    )
+    for texts in shapes:
+        assistant.database.execute("DELETE FROM NTChatMessage")
+        call = assistant.say("Mori, number", OTHER)
+        codes = [assistant.answer(call, text)["code"] for text in texts]
+        assert "confirmation_required" in codes, (texts, codes)
+

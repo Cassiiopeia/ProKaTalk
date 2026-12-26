@@ -110,7 +110,9 @@ def turn_on(
     )
     if before is not None:
         # A wait cut off before it printed has not handed its call over: turning on again must not drop it
-        grant.seen_log_id, grant.heard_since = before.seen_log_id, before.listens_from
+        grant.seen_log_id, grant.heard_since = before.seen_log_id, before.listens_from(True)
+        if not grant.is_wider_than(before):
+            grant.others_heard_since = before.listens_from(False)
     save_grant(grant)
     write_log(EVENT_ON, chat_id, "on", until=until, callers=callers_kind, caller_ids=caller_ids, react_to=react_to,
               mode=mode, was_already_on=before is not None)

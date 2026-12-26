@@ -131,7 +131,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `react`: Add a reaction to a message | ✅ | — |
 | `send --quote`: Answer one message as KakaoTalk's quoted reply | unverified | — |
 | `edit`: Change the text of a message you sent | unverified | — |
-| `delete`: Delete your own message on this computer only: it stays on your phone and for everyone else | unverified | — |
+| `delete`: Delete your own message: on this computer only, or for everyone in the chat | unverified | — |
 | `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
 | `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
@@ -206,4 +206,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE). KakaoTalk is a trademark of Kakao Corp.; this is an independent project.
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.35.2 (2026-12-26)
+## Latest version : v0.36.0 (2026-12-26)

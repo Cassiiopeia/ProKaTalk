@@ -74,6 +74,7 @@ class MessageLine:
     text: str
     is_own: bool
     sent_at: int  # epoch seconds
+    deleted_below: int = 0  # messages deleted for everyone between this one and the next text message
 
 
 @dataclass(frozen=True)
@@ -138,6 +139,12 @@ class OpenedChat(Protocol):
         self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
     ) -> None:
         """Deletes on this computer only; macOS only"""
+        ...
+
+    def delete_message_for_everyone(
+        self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
+    ) -> None:
+        """Deletes for everyone in the chat, at once and for good; macOS only"""
         ...
 
     def send_files(self, file_paths: list[str]) -> None: ...

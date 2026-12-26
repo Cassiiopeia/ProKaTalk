@@ -1,7 +1,24 @@
 # Changelog
 
-**Current version:** 0.35.2  
-**Last updated:** 2026-12-26T16:56:39Z  
+**Current version:** 0.36.0  
+**Last updated:** 2026-12-26T18:48:16Z  
+
+---
+
+## [0.36.0] - 2026-12-26
+
+**PR:** #371  
+
+**New features**
+- Delete your own text message for everyone with `delete <chat> <log_id> --for-everyone` (macOS). It asks you every time, because KakaoTalk removes it at once
+
+**Improvements**
+- When you call the assistant, its reaction appears in about 9 seconds instead of about 24 (18 seconds the first time), and it is no longer left out on a fresh setup (macOS)
+
+**Bug fixes**
+- Forwarding to yourself works in dark mode (macOS)
+- Editing, deleting or quoting a message that has scrolled out of view works, and a menu that opens late no longer swallows your next message (macOS)
+- After a successful login you are no longer blocked from logging in again for an hour (up to three logins an hour)
 
 ---
 

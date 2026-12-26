@@ -1,7 +1,23 @@
 # Changelog
 
-**Current version:** 0.31.0  
-**Last updated:** 2026-12-26T02:17:41Z  
+**Current version:** 0.32.0  
+**Last updated:** 2026-12-26T02:58:05Z  
+
+---
+
+## [0.32.0] - 2026-12-26
+
+**PR:** #332  
+
+**Answer one particular message: `send --quote` sends your text as KakaoTalk's quoted reply (macOS).**
+
+**Each of these asks first. Deleting can be set to go unasked only for a single room you choose.**
+
+**The 0.31.0 changelog line that had lost part of a command is complete again.**
+
+**A reaction or forward now stops when identical messages in a row make it unclear which one is meant.**
+
+**Unsent text in the message box is never erased unless this tool typed exactly that text itself.**
 
 ---
 

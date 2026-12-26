@@ -1,7 +1,25 @@
 # Changelog
 
-**Current version:** 0.33.1  
-**Last updated:** 2026-12-26T04:36:08Z  
+**Current version:** 0.35.0  
+**Last updated:** 2026-12-26T06:36:52Z  
+
+---
+
+## [0.35.0] - 2026-12-26
+
+**PR:** #352  
+
+**New features**
+- Hand one chat room to the assistant until a time you choose, then call it by its name: it reacts to your call and answers without asking each time (macOS)
+- It turns off when the time is up, or when you tell it to stop in that room
+- Only you can call it unless you name other people or allow anyone
+- Anything that looks like a phone, account or ID number, a password or an address is shown to you before it goes out
+- Give the assistant its own name, per room if you like
+- React and reply in one command in team chats and unnamed groups
+
+**Bug fixes**
+- A reaction is tried again when a busy chat moves the message
+- A closing chat window is waited for before the next one opens
 
 ---
 
@@ -54,10 +72,6 @@
 ## [0.31.0] - 2026-12-26
 
 **PR:** #326  
-
-## Summary by CodeRabbit
-
-## Release notes
 
 **New features**
 - Choose what asks before it goes out: separately for text, files, forwarding and reactions, and for one room (`config confirm show`, `config confirm set <action> <ask|auto|default> [--room <room>]`).
@@ -376,7 +390,7 @@
 
 **PR:** #191  
 
-**macOS: videos and voice messages listed by `attachments` can now be saved.**
+- macOS: videos and voice messages listed by `attachments` can now be saved.
 
 ---
 
@@ -384,11 +398,9 @@
 
 **PR:** #188  
 
-**`--brief` on every command: one line per message or room, a fraction of the size.**
-
-**`search` names the room of each match, and `--context N` shows the messages around it.**
-
-**`chats <name>` finds rooms by title or by a person who is in them, group rooms included.**
+- `--brief` on every command: one line per message or room, a fraction of the size.
+- `search` names the room of each match, and `--context N` shows the messages around it.
+- `chats <name>` finds rooms by title or by a person who is in them, group rooms included.
 
 ---
 
@@ -396,7 +408,7 @@
 
 **PR:** #186  
 
-**An expired photo or file says the link has expired and to save it in the KakaoTalk app.**
+- An expired photo or file says the link has expired and to save it in the KakaoTalk app.
 
 ---
 
@@ -404,7 +416,7 @@
 
 **PR:** #183  
 
-**macOS: `attachments --me` lists and saves from the chat with yourself.**
+- macOS: `attachments --me` lists and saves from the chat with yourself.
 
 ---
 
@@ -421,7 +433,7 @@
 
 **PR:** #175  
 
-**Windows: `config exclude "<room title>"` keeps a room out of open, read, view, media and export.**
+- Windows: `config exclude "<room title>"` keeps a room out of open, read, view, media and export.
 
 ---
 

@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -10,13 +11,17 @@ from types import SimpleNamespace
 
 import pytest
 
+from pro_katalk.cli.commands import config as config_command
 from pro_katalk.cli.main import main
 from pro_katalk.core.action_registry import Action
 from pro_katalk.core.default_config import DEFAULT_CONFIG
-from pro_katalk.core.setting_documents import GENERATED_PATHS, render_document
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.setting_documents import GENERATED_PATHS, render_document, setting_sayings
 from pro_katalk.core.setting_registry import KIND_BOOL, KIND_CHOICE, SETTINGS_BY_KEY, Setting
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
-from pro_katalk.services import chat_selection, login, message_sending, screen_lock
+from pro_katalk.services import chat_selection, confirmation_settings, login, message_sending, screen_lock, style_settings
+from pro_katalk.services import settings as settings_service
+from pro_katalk.services.config_file import read_config
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
 
 
@@ -273,3 +278,60 @@ def test_a_registry_entry_cannot_quietly_ask_less():
     assert DEFAULT_CONFIG["confirm"] == {"react": "auto", "rooms": {}}
     assert all(setting.loosens for setting in SETTINGS_BY_KEY.values() if setting.command)
 
+
+
+# One value for every placeholder of the commands the settings table teaches
+TABLE_VALUES = {
+    "<action>": "send-text", "<ask|auto|default>": "ask", "<on|off>": "off", "<chat_id>": "1", "<room>": "1",
+    "<name>": "lunch", "<title>": "Memo", "<megabytes>": "100", "<key>": "heart",
+}
+STYLE_VALUES = {"mode": "me", "reaction": "heart", "reply_reaction": "off"}
+
+
+def test_every_command_of_the_settings_table_runs_as_written(monkeypatch, capsys, tmp_path):
+    """A table that teaches a command the tool refuses sends every agent into the same error"""
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+
+    def no_chat_database():
+        raise ProKaTalkError("database_not_found", "none here")
+
+    # never read this computer's real chats
+    monkeypatch.setattr(settings_service, "open_database", no_chat_database)
+    monkeypatch.setattr(confirmation_settings, "load_room_directory", lambda: None)
+    refused = []
+    for saying in setting_sayings():
+        # optional parts left out; on the system the row names first
+        command = re.sub(r" \[[^\]]*\]", "", saying.command)
+        if command.startswith("style set"):
+            field_name = saying.name.removeprefix("style.")
+            command = command.replace(f" {field_name} <value>", f" {field_name} {STYLE_VALUES.get(field_name, 'hello')}")
+        for placeholder, value in TABLE_VALUES.items():
+            command = command.replace(placeholder, value)
+        for module in (config_command, settings_service, style_settings):
+            monkeypatch.setattr(module, "current_platform_name", lambda system=saying.platforms[0]: system)
+        # a room by id on macOS needs the chat database: "me" is the own chat everywhere
+        command = command.replace("--room 1", "--room me")
+        if command.startswith(("config include", "config remove-chat-alias")):
+            setup = ["exclude", "1"] if "include" in command else ["chat-alias", "lunch", "1"]
+            main(["config", *setup])
+            capsys.readouterr()
+        result = run_with_yes(capsys, *shlex.split(command))
+        if not result["ok"]:
+            refused.append((saying.command, command, result["code"]))
+    assert refused == []
+
+
+def test_a_setting_for_a_room_is_saved_only_when_the_room_is_found(monkeypatch, capsys, tmp_path):
+    """"Ask me for this room" by a nickname has to hold for that room; a word no room has is refused"""
+    monkeypatch.setenv("PRO_KATALK_HOME", str(tmp_path))
+    directory = RoomDirectory([RoomIdentity(11, "team lunch", ROOM_KIND_GROUP, 3, 0)])
+    monkeypatch.setattr(confirmation_settings, "load_room_directory", lambda: directory)
+    main(["config", "chat-alias", "lunch", "11"])
+    capsys.readouterr()
+    main(["config", "confirm", "set", "send-text", "ask", "--room", "lunch"])
+    assert json.loads(capsys.readouterr().out)["ok"]
+    saved = read_config()["confirm"]["rooms"]
+    assert saved == {"team lunch": {"send-text": "ask"}}
+    main(["config", "confirm", "set", "send-text", "ask", "--room", "nowhere"])
+    assert json.loads(capsys.readouterr().out)["code"] == "chat_not_found"
+    assert read_config()["confirm"]["rooms"] == saved

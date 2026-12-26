@@ -120,6 +120,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `unread`: Unread messages | ✅ | — |
 | `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
 | `watch`, `waiting`: Wait for new messages and see who has not answered | ✅ | — |
+| `assistant`: Answer when you call it in a room you turned it on for, until a time | unverified | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
 | `attachments`: Photos and files in chats | ✅ | — |
@@ -162,7 +163,15 @@ Say it to your agent; no file to edit.
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
 | Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
+| Answer when I say 'assistant' | Words that call the assistant besides its name | ✅ | — |
 | Reset my settings | Reset settings | ✅ | ✅ |
+| Put a check on my call right away | Reaction the moment the assistant is called | ✅ | — |
+| Answer one call up to 5 times | Unasked answers to one call | ✅ | — |
+| Keep listening for 5 minutes after you answer | Minutes a follow-up is heard without the calling word | ✅ | — |
+| Tell them you are checking if it takes long | Say 'checking' when an answer takes over a minute | ✅ | — |
+| Let others call you 3 times in ten minutes | Calls of one other person heard in 10 minutes | ✅ | — |
+| Answer calls up to 30 minutes old | How old a call may be and still be answered without asking (minutes) | ✅ | — |
+| Count 'hey Mori?' as a call too | Endings that make the name a call | ✅ | — |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
 | Use 'Alex' as my name | Your name | ✅ | ✅ |

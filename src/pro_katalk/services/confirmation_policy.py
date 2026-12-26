@@ -3,7 +3,7 @@
 Order: always-confirm room > this room's setting > a send of text by a room's alias > the setting of the action >
 the old confirmation switch > ask."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from pro_katalk.core.action_registry import ACTIONS as REGISTERED_ACTIONS
 from pro_katalk.core.action_registry import ACTIONS_BY_KEY
@@ -76,6 +76,15 @@ class ConfirmationPolicy:
     def is_set_to_auto_by_id(self, action: str, chat_id: int | None) -> bool:
         """The user's yes to this very room, not to a title or to every room"""
         return self.modes_by_room.get(f"{ROOM_ID_KEY_PREFIX}{chat_id}", {}).get(action) == MODE_AUTO
+
+    def allowing(self, chat_id: int | None, is_self_chat: bool, actions: tuple[str, ...]) -> "ConfirmationPolicy":
+        """The assistant's time-limited yes: like "auto" set on this room, never over an "ask" the room has"""
+        if not actions:
+            return self
+        key = SELF_ROOM_KEY if is_self_chat else f"{ROOM_ID_KEY_PREFIX}{chat_id}"
+        room = dict(self.modes_by_room.get(key, {}))
+        room.update({action: MODE_AUTO for action in actions if room.get(action) != MODE_ASK})
+        return replace(self, modes_by_room={**self.modes_by_room, key: room})
 
     def needs_confirmation(
         self, action: str, room_title: str, is_self_chat: bool = False, is_by_alias: bool = False,

@@ -169,7 +169,7 @@ def _is_stopped(session: WatchSession) -> bool:
     return saved is None or saved.ended_reason is not None
 
 
-def _file_signature(paths) -> tuple:
+def file_signature(paths) -> tuple:
     """Size and change time of the database files; the -wal file takes new messages first"""
     signature = []
     for path in paths:
@@ -181,7 +181,7 @@ def _file_signature(paths) -> tuple:
     return tuple(signature)
 
 
-def _find_stale_freshness(database: ChatDatabase) -> dict | None:
+def find_stale_freshness(database: ChatDatabase) -> dict | None:
     """A signed-out or closed app receives nothing: waiting on it would be silence that looks like quiet"""
     freshness = describe_freshness(database)
     return freshness if freshness and freshness["warning"] else None
@@ -209,7 +209,7 @@ def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) ->
     seen_signature = None
     while not _is_stopped(session):
         # The signature is taken before the query, so a message written during it is seen on the next turn
-        signature = _file_signature(database.file_paths)
+        signature = file_signature(database.file_paths)
         if signature != seen_signature:
             seen_signature = signature
             found = watch.find_new_messages()
@@ -217,7 +217,7 @@ def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) ->
                 return watch.report(_collect_burst(watch, found))
         now = time.monotonic()
         if now >= next_sign_in_check_at:
-            freshness = _find_stale_freshness(database)
+            freshness = find_stale_freshness(database)
             if freshness and was_stale:
                 raise ProKaTalkError(
                     "not_receiving", freshness["warning"], [SIGN_IN_NEXT_STEP], data={"freshness": freshness}

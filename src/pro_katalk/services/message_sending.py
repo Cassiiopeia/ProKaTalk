@@ -1,12 +1,15 @@
 """Send text or files: pick exactly one chat by name, or send nothing and name the close ones."""
 
+import contextlib
 from pathlib import Path
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.assistant_grants import recall_screen_title, remember_screen_title, update_grant
 from pro_katalk.services.automatic_login import log_in_if_asked
+from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
 from pro_katalk.services.confirmation_policy import (
@@ -17,9 +20,11 @@ from pro_katalk.services.confirmation_policy import (
     load_confirmation_policy,
 )
 from pro_katalk.services.quote_reply import check_quoted, plan_quote
+from pro_katalk.services.reaction_target import recall_title_for
 from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
 from pro_katalk.services.room_identity import find_nickname_room, load_room_directory
 from pro_katalk.services.screen_lock import hold_screen_lock
+from pro_katalk.services.screen_title_room import pick_room_by_screen_title
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
 from pro_katalk.services.sent_message_check import prepare_sent_message_check
 
@@ -74,7 +79,9 @@ def _with_done_reaction(error: Exception, reaction_result: dict | None) -> Excep
     return error
 
 
-def _would_ask(actions: list[str], chat_name: str | None, chat_id: int | None, preferences) -> bool:
+def _would_ask(
+    actions: list[str], chat_name: str | None, chat_id: int | None, preferences, granted_actions: tuple[str, ...] = ()
+) -> bool:
     """Known before the app is looked at, from the name alone"""
     alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
     title = alias.title if alias else (chat_name or "")
@@ -83,7 +90,7 @@ def _would_ask(actions: list[str], chat_name: str | None, chat_id: int | None, p
         if nickname_room:
             title, chat_id = nickname_room.name, nickname_room.chat_id
     is_self_chat = (chat_name is None and chat_id is None) or bool(alias and alias.is_self_chat)
-    policy = load_confirmation_policy()
+    policy = load_confirmation_policy().allowing(chat_id, is_self_chat, granted_actions)
     return any(
         policy.needs_confirmation(action, title, is_self_chat, alias is not None, chat_id=chat_id) for action in actions)
 
@@ -103,10 +110,20 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
         )
 
 
+def _recall_title(chat_id: int) -> str | None:
+    """Windows and a closed database have nothing to recall"""
+    if recall_screen_title(chat_id) is None:
+        return None
+    try:
+        return recall_title_for(open_database(), chat_id)
+    except ProKaTalkError:
+        return None
+
+
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
     is_ask_only: bool = False, chat_id: int | None = None, reply_to_log_id: int | None = None,
-    quote_log_id: int | None = None,
+    quote_log_id: int | None = None, screen_title: str | None = None, granted_actions: tuple[str, ...] = (),
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > send files, then text > find it in the database.
     None = self chat, unless chat_id names the room."""
@@ -125,13 +142,15 @@ def send_message(
         raise ProKaTalkError("reply_needs_text", "A quoted reply takes a text only; nothing was sent", ["pro-katalk send --help"])
     preferences = load_send_preferences()
     _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
+    if screen_title is None and chat_id is not None:
+        screen_title = _recall_title(chat_id)
 
     # A dry run only looks; a call that will ask first does not log in either
     if not is_dry_run:
         asked_actions = [ACTION_REPLY if quote_log_id is not None else ACTION_SEND_TEXT] if text else []
         asked_actions += [ACTION_SEND_FILE] if resolved_paths else []
         log_in_if_asked(is_only_asking=confirm_token is None and (
-            is_ask_only or _would_ask(asked_actions, chat_name, chat_id, preferences)))
+            is_ask_only or _would_ask(asked_actions, chat_name, chat_id, preferences, granted_actions)))
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         if resolved_paths and not screen.can_send_files and not preferences.should_try_windows_file_sending:
             raise ProKaTalkError(
@@ -139,12 +158,16 @@ def send_message(
                 "Sending files on Windows was turned off in the settings; nothing was sent",
                 ["Send text only, or turn it back on: pro-katalk config windows-files on"],
             )
-        picked = (pick_room(screen, chat_name, preferences) if chat_id is None
-                  else pick_room_by_chat_id(screen, chat_id, preferences))
+        if screen_title is not None:
+            picked = pick_room_by_screen_title(screen, chat_id, screen_title, preferences)
+        else:
+            picked = (pick_room(screen, chat_name, preferences) if chat_id is None
+                      else pick_room_by_chat_id(screen, chat_id, preferences))
         row, identity = picked.row, picked.identity
         is_alias = picked.alias is not None
-        policy = load_confirmation_policy()
         is_self_chat = row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF)
+        policy = load_confirmation_policy().allowing(
+            identity.chat_id if identity else None, is_self_chat, granted_actions)
         quote = None if quote_log_id is None else plan_quote(quote_log_id, identity)
         # A quoted reply is its own action
         text_action = ACTION_REPLY if quote else ACTION_SEND_TEXT
@@ -186,6 +209,8 @@ def send_message(
             # Two chats of one title: the window proves which one it is before anything goes into it
             if picked.shared_title_proof:
                 picked.shared_title_proof.verify(chat)
+                if screen_title is not None:
+                    remember_screen_title(identity.chat_id, screen_title)
             if reaction:
                 # A reply that cannot go out gets no reaction either
                 if reaction.plan:
@@ -200,6 +225,10 @@ def send_message(
                     delivery = _send_files_then_text(chat, resolved_paths, text, identity)
             except Exception as error:
                 raise _with_done_reaction(error, plan.get("reaction")) from error
+    if identity and delivery.get("log_id") is not None:
+        # The text has left: a busy record must not be answered as a failed send
+        with contextlib.suppress(ProKaTalkError, OSError):
+            update_grant(identity.chat_id, lambda grant: grant.sent_log_ids.append(delivery["log_id"]))
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
     summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
     if quote and not plan["quote"]["is_quote_confirmed"]:

@@ -107,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
         return usage_exit.code if isinstance(usage_exit.code, int) else EXIT_CODE_USAGE_ERROR
     result = with_login_note(_run_command(available_commands[arguments.command_name], arguments))
     _write_result(result, arguments.brief)
+    if result.after_output:
+        sys.stdout.flush()
+        result.after_output()
     return result.exit_code
 
 

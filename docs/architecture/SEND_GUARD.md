@@ -71,3 +71,34 @@ Only one command drives KakaoTalk at a time; a second one answers `another_comma
 ## Settings
 
 The user does not edit the file: `pro-katalk config` and `pro-katalk alias` write it. A change that loosens safety (confirmation off, `include`, `reset`, dropping an always-confirm flag, on Windows a new own chat title while sends to it can go out unasked) takes the token step; the rest applies at once. `config.sample.json` in the repository root shows every setting with its default.
+
+## The assistant's time-limited yes (macOS)
+
+`assistant on` is one yes for one room until a time; inside it `answer` sends without asking. The tool, not the skill text, holds these, whichever model calls it:
+
+| Held by the tool | Value |
+|---|---|
+| Length of a grant | 7 days; 24 hours when others can make the assistant speak |
+| What can go out | a reaction, a text, a quoted reply. No file, forward, delete or edit |
+| What a call is | the assistant's name in the room or a calling word, at the start of a sentence with an ending such as 야, alone, or at either end of a request: a call. The word anywhere else: `maybe`, no reaction, unasked only for the user's own. A name somebody in the room has is refused |
+| Which message | a call by an allowed caller, the user's follow-up, or (mode `all`) another person's message; written after the grant began and at most `answer-within-minutes` old (10, at most 60) |
+| Answers | 3 per message (at most 10), 30 an hour and 100 a day per room, per person in 10 minutes, one "checking" note per message, five quick exchanges in a row then it asks |
+| Content | longer than 2,000 characters (700 to others), common forms of phone, id and account numbers, e-mail, address, secrets, other room names, or a sentence copied from another chat ask first |
+| Rooms | excluded rooms are neither read nor answered; always-confirm and `ask` rooms still ask |
+| Callers | chosen by account id, never by a shown name |
+| Stop | `assistant off`, or the user writing "그만 봐" with a calling word in the room |
+| Record | `assistant log`: times, ids and results, no text; one notice to the chat with yourself when it is turned on |
+
+An answer to somebody else's message also asks for any run of 7 or more digits, however it is written between them (only whole dates, times of day and digits the user wrote in that room pass). Sums of money and versions can ask for this reason; that is accepted.
+
+### What the tool cannot stop
+
+- The number and content checks are the last net: a number told in words, described, translated or split far apart passes
+
+- An agent can run the preview and then pass `--confirm` itself. The CLI cannot tell who typed it. The notice and the log let the user see it afterwards
+- A program with a shell on the same account can rewrite every file here, approvals and log included, or drive KakaoTalk without this tool
+- The content check knows common written forms only (spaced, full-width, invisible-character and spelled-out numbers included): a number split over two messages, short passwords, paraphrase and translation pass
+- Writing both the grant file and the approval file makes a grant of up to 24 hours. The tool then announces it to the chat with yourself before first using it; a program that also writes the log avoids that
+- A clock set back before any command saw a grant end revives it until the old end time: nothing on disk says it ended. Setting the clock takes administrator rights
+- What an agent does elsewhere (reading files, running other commands) after reading a message is outside this tool
+- The call check reads words only: a mistyped jamo is missed, and a sentence that merely starts with the name and a comma wakes it (one reaction, the answer is the agent's choice)

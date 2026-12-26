@@ -6,7 +6,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.core.setting_registry import KIND_BOOL, SETTINGS
 from pro_katalk.platform.platform_selection import current_platform_name
-from pro_katalk.services import confirmation_settings, settings
+from pro_katalk.services import assistant_room, confirmation_settings, settings
 
 # On/off and number settings come from the registry
 SIMPLE_SETTINGS = {
@@ -27,6 +27,9 @@ ACTION_VALUES = {
     "chat-alias": ["name", "chat_id"],
     "remove-chat-alias": ["name"],
     "reaction": ["reaction"],
+    "call-words": ["word,word"],
+    "call-forms": ["form form"],
+    "call-reaction": ["reaction|auto|off"],
     "reset": [],
 }
 
@@ -55,6 +58,12 @@ def _run(arguments) -> CommandResult:
         return settings.show_settings()
     if action == "reaction":
         return settings.set_default_reaction(values[0])
+    if action == "call-words":
+        return assistant_room.set_call_words(values[0], arguments.confirm)
+    if action == "call-forms":
+        return assistant_room.set_call_forms(values[0], arguments.confirm)
+    if action == "call-reaction":
+        return assistant_room.set_call_reaction(values[0])
     if action == "confirmation":
         return confirmation_settings.set_every_confirmation(
             values[0] == "on", arguments.confirm, arguments.with_rooms)

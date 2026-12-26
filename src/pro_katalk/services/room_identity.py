@@ -55,6 +55,9 @@ class RoomDirectory:
     def find_by_id(self, chat_id: int) -> RoomIdentity | None:
         return next((room for room in self._rooms if room.chat_id == chat_id), None)
 
+    def list_others(self, chat_id: int) -> list[RoomIdentity]:
+        return [room for room in self._rooms if room.chat_id != chat_id and room.name]
+
     def find_self(self) -> RoomIdentity | None:
         self_rooms = [room for room in self._rooms if room.kind == ROOM_KIND_SELF]
         return max(self_rooms, key=lambda room: room.last_message_at, default=None)

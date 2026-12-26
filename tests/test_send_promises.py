@@ -4,6 +4,7 @@ import json
 import re
 import shlex
 import sqlite3
+import time
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +20,20 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.setting_documents import GENERATED_PATHS, render_document, setting_sayings
 from pro_katalk.core.setting_registry import KIND_BOOL, KIND_CHOICE, SETTINGS_BY_KEY, Setting
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
-from pro_katalk.services import chat_selection, confirmation_settings, login, message_sending, screen_lock, style_settings
+from pro_katalk.services import (
+    assistant_answering,
+    assistant_judging,
+    assistant_notice,
+    assistant_privacy,
+    assistant_room,
+    assistant_waiting,
+    chat_selection,
+    confirmation_settings,
+    login,
+    message_sending,
+    screen_lock,
+    style_settings,
+)
 from pro_katalk.services import settings as settings_service
 from pro_katalk.services.config_file import read_config
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
@@ -284,6 +298,7 @@ def test_a_registry_entry_cannot_quietly_ask_less():
 TABLE_VALUES = {
     "<action>": "send-text", "<ask|auto|default>": "ask", "<on|off>": "off", "<chat_id>": "1", "<room>": "1",
     "<name>": "lunch", "<title>": "Memo", "<megabytes>": "100", "<key>": "heart",
+    "<word,word>": "helper", "<key|auto|off>": "off", "<number>": "2", "<minutes>": "2",
 }
 STYLE_VALUES = {"mode": "me", "reaction": "heart", "reply_reaction": "off"}
 
@@ -335,3 +350,147 @@ def test_a_setting_for_a_room_is_saved_only_when_the_room_is_found(monkeypatch, 
     main(["config", "confirm", "set", "send-text", "ask", "--room", "nowhere"])
     assert json.loads(capsys.readouterr().out)["code"] == "chat_not_found"
     assert read_config()["confirm"]["rooms"] == saved
+
+
+ME, OTHER = 1, 2
+
+
+@pytest.fixture
+def assistant(send, monkeypatch, capsys, tmp_path):
+    """One room with the assistant turned on for anyone, on a made-up database and a recording screen"""
+    database = sqlite3.connect(":memory:", check_same_thread=False)
+    database.execute("CREATE TABLE NTChatMessage (chatId, logId, message, authorId, sentAt, type, status DEFAULT 1)")
+    database.execute("CREATE TABLE NTUser (userId, friendNickName, displayName, nickName)")
+    database.execute("INSERT INTO NTUser VALUES (?, '', '', 'other')", (OTHER,))
+    chat_database = SimpleNamespace(connection=database, own_user_id=ME, file_paths=[])
+    rooms = RoomDirectory([RoomIdentity(10, "work", ROOM_KIND_GROUP, 3, 0)])
+    for module in (assistant_answering, assistant_room, assistant_waiting):
+        monkeypatch.setattr(module, "open_database", lambda: chat_database)
+        monkeypatch.setattr(module, "resolve_screen_room", lambda *arguments: (10, "work"))
+    monkeypatch.setattr(assistant_room, "has_no_stored_title", lambda *arguments: False)
+    def no_chat_database():
+        raise ProKaTalkError("database_not_found", "none here")
+
+    # never read this computer's real chats
+    monkeypatch.setattr(settings_service, "open_database", no_chat_database)
+    monkeypatch.setattr(assistant_judging, "describe_room_style", lambda *arguments: {"assistant_name": "Mori"})
+    monkeypatch.setattr(assistant_judging, "read_room_facts", lambda *arguments: None)
+    monkeypatch.setattr(assistant_judging, "ChatDirectory", lambda database: None)
+    monkeypatch.setattr(assistant_waiting, "ChatDirectory", lambda database: SimpleNamespace(room_name=lambda chat_id: "work"))
+    monkeypatch.setattr(assistant_privacy, "load_room_directory", lambda: rooms)
+    monkeypatch.setattr(assistant_notice, "send_message", lambda *arguments, **options: SimpleNamespace(code="sent"))
+    monkeypatch.setattr(assistant_waiting, "react_to_message",
+                        lambda *arguments, **options: SimpleNamespace(code="reacted", data={"reaction": "check"}))
+    monkeypatch.setattr(assistant_waiting, "find_stale_freshness", lambda database: None)
+    monkeypatch.setattr(assistant_waiting, "BURST_QUIET_SECONDS", 0)
+    monkeypatch.setattr(assistant_answering, "find_self_chat_id", lambda database: 99)
+    monkeypatch.setattr(chat_selection, "load_room_directory", lambda: rooms)
+    screen = RecordingScreen(["work"])
+    monkeypatch.setattr(message_sending, "select_chat_screen_provider", lambda: screen)
+    # what was sent appears in the database, as KakaoTalk would write it
+    monkeypatch.setattr(message_sending, "prepare_sent_message_check", lambda chat_id: SimpleNamespace(
+        find=lambda text: {"is_delivered": True, "log_id": say(text)}))
+    monkeypatch.setattr(message_sending, "_recall_title", lambda chat_id: None)
+    monkeypatch.setattr(message_sending, "plan_reply_reaction", lambda *arguments: None)
+    log_ids = iter(range(100, 999))
+
+    def run(*arguments):
+        capsys.readouterr()
+        main(list(arguments))
+        return json.loads(capsys.readouterr().out)
+
+    def say(text, author=ME):
+        log_id = next(log_ids)
+        database.execute("INSERT INTO NTChatMessage VALUES (10, ?, ?, ?, ?, 1, 1)", (log_id, text, author, int(time.time())))
+        return log_id
+
+    def turn_on():
+        return run_with_yes(capsys, "assistant", "on", "work", "--until", "24:00", "--callers", "anyone")
+
+    assert turn_on()["code"] == "assistant_on"
+    return SimpleNamespace(
+        run=run, say=say, turn_on=turn_on, screen=screen, database=database, home=tmp_path,
+        wait=lambda: run("assistant", "wait", "--timeout", "1s"),
+        answer=lambda log_id, *words: run("answer", "10", str(log_id), *words),
+    )
+
+
+def test_an_excluded_room_is_not_read_by_wait(assistant):
+    assistant.say("Mori, secret")
+    run = assistant.run("config", "exclude", "10")
+    assert run["ok"]
+    assert assistant.wait()["code"] == "assistant_not_on"
+
+
+def test_another_person_is_answered_unasked_only_up_to_the_limit(assistant):
+    codes = [assistant.answer(assistant.say("Mori, hi", OTHER), "yes")["code"] for _ in range(8)]
+    assert codes.count("sent") == len(assistant.screen.sent) == 5
+
+
+def test_a_grant_file_written_by_hand_allows_nothing(assistant):
+    assistant.run("assistant", "off")
+    forged = {"chat_id": 10, "started_at": 1, "until": 9_999_999_999, "callers": "anyone", "mode": "all"}
+    (assistant.home / "work" / "assistant" / "rooms.json").write_text(json.dumps({"10": forged}))
+    assert assistant.answer(assistant.say("Mori, hi", OTHER), "yes")["code"] == "confirmation_required"
+    assert assistant.screen.sent == []
+
+
+def test_the_checking_note_goes_once_to_a_call(assistant, capsys):
+    run_with_yes(capsys, "config", "working-note", "on")
+    call = assistant.say("Mori, look this up")
+    codes = [assistant.answer(call, "--working")["code"] for _ in range(3)]
+    assert codes == ["sent", "confirmation_required", "confirmation_required"]
+
+
+def test_the_users_stop_and_call_are_not_lost_while_others_are_gathered(assistant, monkeypatch):
+    real_collect = assistant_waiting._collect_following
+
+    def cut_off(*arguments):
+        raise KeyboardInterrupt
+
+    assistant.say("Mori, mine")
+    monkeypatch.setattr(assistant_waiting, "_collect_following", cut_off)
+    with pytest.raises(KeyboardInterrupt):
+        assistant.wait()
+    monkeypatch.setattr(assistant_waiting, "_collect_following", real_collect)
+    # cut off before it printed: turning on again and waiting hands the call over still
+    assistant.turn_on()
+    assert [message["text"] for message in assistant.wait()["data"]["messages"]] == ["Mori, mine"]
+
+    def stop_meanwhile(*arguments):
+        assistant.say("Mori 그만 봐")
+        return real_collect(*arguments)
+
+    assistant.say("Mori, again", OTHER)
+    monkeypatch.setattr(assistant_waiting, "_collect_following", stop_meanwhile)
+    assert assistant.wait()["code"] == "assistant_ended"
+    assert assistant.run("assistant", "status")["data"]["rooms"] == []
+
+
+@pytest.mark.parametrize("text", ["01099998888번이에요", "01012345678원", "110555901234년", "9001011234567시"])
+def test_a_number_with_a_unit_word_behind_it_is_asked(assistant, text):
+    assert assistant.answer(assistant.say("Mori, number", OTHER), text)["code"] == "confirmation_required"
+    assert assistant.screen.sent == []
+
+
+def test_a_name_somebody_else_takes_later_silences_neither_call_nor_stop(assistant):
+    assistant.say("hello", OTHER)
+    assistant.wait()
+    assistant.database.execute("UPDATE NTUser SET nickName = 'Mori'")
+    assistant.say("Mori, still me")
+    assert assistant.wait()["code"] == "called"
+    assistant.say("Mori 그만 봐")
+    assert assistant.wait()["code"] == "assistant_ended"
+
+
+def test_an_answer_to_somebody_else_asks_for_a_long_number_in_any_shape(assistant):
+    shapes = (
+        ("1,099,998,888원",), ("110,555,901,234원",), ("010번 9999번 8888번",), ("900101번 1234567번",), ("11055590원", "1234번"),
+        ("110.555.901.234",), ("010-2026-12-26",), ("110555원", "901234원"),
+    )
+    for texts in shapes:
+        assistant.database.execute("DELETE FROM NTChatMessage")
+        call = assistant.say("Mori, number", OTHER)
+        codes = [assistant.answer(call, text)["code"] for text in texts]
+        assert "confirmation_required" in codes, (texts, codes)
+

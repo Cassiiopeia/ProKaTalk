@@ -6,6 +6,7 @@ from pro_katalk.core.chat_models import DELETED_HERE_STATUS, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import MessageLine
+from pro_katalk.services.assistant_grants import recall_screen_title
 from pro_katalk.services.chat_preferences import SendPreferences, load_chat_preferences
 from pro_katalk.services.chat_reading import find_self_chat_id, resolve_chat_id
 from pro_katalk.services.chat_selection import pick_room
@@ -34,7 +35,7 @@ def _resolve_room(selector: str, database: ChatDatabase, preferences: SendPrefer
         if len(rooms) != 1:
             raise ProKaTalkError(
                 "chat_name_ambiguous" if rooms else "chat_not_found",
-                "The alias does not name exactly one chat; no reaction was changed",
+                "The alias does not name exactly one chat; nothing was changed",
                 ["pro-katalk alias list"],
             )
         if rooms[0].chat_id in load_chat_preferences().excluded_chat_ids:
@@ -49,12 +50,18 @@ def _resolve_room(selector: str, database: ChatDatabase, preferences: SendPrefer
     return chat_id, room.name
 
 
-def _has_no_stored_title(database: ChatDatabase, chat_id: int) -> bool:
+def has_no_stored_title(database: ChatDatabase, chat_id: int) -> bool:
     """Untitled groups and team chats: the database has only member names, the screen shows something else"""
     row = database.connection.execute(
         "SELECT coalesce(chatName, ''), linkId, directChatMemberUserId FROM NTChatRoom WHERE chatId = ?", (chat_id,)
     ).fetchone()
     return row is not None and not row[0] and not row[1] and not row[2]
+
+
+def recall_title_for(database: ChatDatabase, chat_id: int) -> str | None:
+    """The screen title proven earlier, only while the database still stores none"""
+    title = recall_screen_title(chat_id)
+    return title if title and has_no_stored_title(database, chat_id) else None
 
 
 def resolve_screen_room(
@@ -64,10 +71,10 @@ def resolve_screen_room(
     chat_id, room_name = _resolve_room(selector, database, preferences)
     if screen_title is None:
         return chat_id, room_name
-    if room_name is None or not _has_no_stored_title(database, chat_id):
+    if room_name is None or not has_no_stored_title(database, chat_id):
         raise ProKaTalkError(
             "title_not_needed",
-            "--title is only for a chat the database stores no title for; no reaction was changed",
+            "--title is only for a chat the database stores no title for; nothing was changed",
             ["Run the same command without --title"],
         )
     return chat_id, screen_title
@@ -87,14 +94,14 @@ def pick_verified_room(screen, chat_id: int, room_name: str | None, screen_title
     if screen_title is not None and picked.row.name != screen_title:
         raise ProKaTalkError(
             "chat_not_verified",
-            "--title has to be the exact room title; no reaction was changed",
+            "--title has to be the exact room title; nothing was changed",
             ['Copy it from: pro-katalk rooms "<part>"'],
         )
     is_unknown_title = screen_title is not None and picked.identity is None
     if not is_unknown_title and (picked.identity is None or picked.identity.chat_id != chat_id):
         raise ProKaTalkError(
             "chat_not_verified",
-            "The chat on screen could not be matched; no reaction was changed",
+            "The chat on screen could not be matched; nothing was changed",
             ['For a team chat or unnamed group add --title "<exact title>" (pro-katalk rooms "<part>")'],
         )
     return picked

@@ -1,14 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T19:47:40Z",
-    "currentVersion": "0.38.0",
+    "lastUpdated": "2026-12-26T20:15:38Z",
+    "currentVersion": "0.38.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 74
+    "totalReleases": 75
   },
   "releases": [
+    {
+      "version": "0.38.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-26",
+      "pr_number": 384,
+      "raw_summary": "## Release notes\n\n**Bug fixes**\n- Since 0.37.0, `delete` (on this computer only) stopped without deleting in rooms that show a \"deleted for everyone\" notice (macOS)\n- In those rooms, `forward` could not forward older messages and in rare cases could pick the message next to the one asked for (reproduced on a fake screen) (macOS)\n- The kept room window is used only when it is KakaoTalk's own window and it can be found (macOS)",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Since 0.37.0, `delete` (on this computer only) stopped without deleting in rooms that show a \"deleted for everyone\" notice (macOS)",
+            "In those rooms, `forward` could not forward older messages and in rare cases could pick the message next to the one asked for (reproduced on a fake screen) (macOS)",
+            "The kept room window is used only when it is KakaoTalk's own window and it can be found (macOS)"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.38.0",
       "project_type": "python",

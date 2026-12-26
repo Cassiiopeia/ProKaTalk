@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.38.0  
-**Last updated:** 2026-12-26T19:47:40Z  
+**Current version:** 0.38.1  
+**Last updated:** 2026-12-26T20:15:38Z  
+
+---
+
+## [0.38.1] - 2026-12-26
+
+**PR:** #384  
+
+**Bug fixes**
+- Since 0.37.0, `delete` (on this computer only) stopped without deleting in rooms that show a "deleted for everyone" notice (macOS)
+- In those rooms, `forward` could not forward older messages and in rare cases could pick the message next to the one asked for (reproduced on a fake screen) (macOS)
+- The kept room window is used only when it is KakaoTalk's own window and it can be found (macOS)
 
 ---
 

@@ -368,8 +368,11 @@ def assistant(send, monkeypatch, capsys, tmp_path):
         monkeypatch.setattr(module, "open_database", lambda: chat_database)
         monkeypatch.setattr(module, "resolve_screen_room", lambda *arguments: (10, "work"))
     monkeypatch.setattr(assistant_room, "has_no_stored_title", lambda *arguments: False)
+    def no_chat_database():
+        raise ProKaTalkError("database_not_found", "none here")
+
     # never read this computer's real chats
-    monkeypatch.setattr(settings_service, "open_database", lambda: chat_database)
+    monkeypatch.setattr(settings_service, "open_database", no_chat_database)
     monkeypatch.setattr(assistant_judging, "describe_room_style", lambda *arguments: {"assistant_name": "Mori"})
     monkeypatch.setattr(assistant_judging, "read_room_facts", lambda *arguments: None)
     monkeypatch.setattr(assistant_judging, "ChatDirectory", lambda database: None)

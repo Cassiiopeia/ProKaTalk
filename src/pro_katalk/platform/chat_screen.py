@@ -136,6 +136,12 @@ class OpenedChat(Protocol):
         """Deletes on this computer only; macOS only"""
         ...
 
+    def delete_message_for_everyone(
+        self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
+    ) -> None:
+        """Deletes for everyone in the chat, at once and for good; macOS only"""
+        ...
+
     def send_files(self, file_paths: list[str]) -> None: ...
 
     def shown_messages(self) -> list[ShownMessage]:

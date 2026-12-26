@@ -96,7 +96,7 @@ def _cancel_late_menu(cell, opener: threading.Thread) -> None:
         time.sleep(CLOSE_POLL_SECONDS)
 
 
-def _choose_menu_item(cell, title: str) -> None:
+def _choose_menu_item(cell, title: str, should_still_press=None) -> None:
     if find_child(cell, "AXMenu") is not None:
         raise _stopped("message_menu_already_open", "A menu is already open here")
     for _ in range(MENU_ATTEMPTS):
@@ -114,6 +114,9 @@ def _choose_menu_item(cell, title: str) -> None:
     if len(items) != 1 or read_attribute(items[0], "AXEnabled") is False:
         HIServices.AXUIElementPerformAction(menu, "AXCancel")
         raise _stopped("message_menu_item_missing", f'The menu of this message has no usable "{title}"')
+    if should_still_press is not None and not should_still_press():
+        HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        raise _stopped("delete_target_moved", "The message changed while choosing")
     # As with buttons: the next screen tells whether it worked
     press(items[0])
 
@@ -242,3 +245,9 @@ def delete_message_here(
             lambda: not _buttons(window, screen_elements.SELECTION_CANCEL_TITLE) or None, CLOSE_WAIT_SECONDS)
         _say_what_is_left(error, is_selection_left=is_closed is None)
         raise
+
+
+def delete_message_for_everyone(history_area, history: list[MessageLine], target_index: int, should_still_press) -> None:
+    """"모두에게서 삭제": the menu item itself deletes, with no dialog, so the last check sits right before it"""
+    _choose_menu_item(
+        _find_cell(history_area, history, target_index), screen_elements.DELETE_EVERYONE_MENU_TITLE, should_still_press)

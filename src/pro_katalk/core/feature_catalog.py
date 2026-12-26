@@ -49,7 +49,6 @@ FEATURES: tuple[Feature, ...] = (
     _feature("quote_reply", "Answer one message as KakaoTalk's quoted reply", "메시지 하나를 골라 답장(인용)하기", "send --quote", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("edit_message", "Change the text of a message you sent", "내가 보낸 글 고치기", "edit", STATUS_UNVERIFIED, STATUS_PLANNED),
     _feature("delete_message", "Delete your own message: on this computer only, or for everyone in the chat", "내 메시지 지우기: 이 컴퓨터에서만, 또는 대화방의 모두에게서", "delete", STATUS_UNVERIFIED, STATUS_PLANNED),
-    _feature("delete_for_everyone", "Delete a sent message for everyone (needs checking in a chat with others)", "모두에게서 삭제 (확인 필요)", "", STATUS_RESEARCHING, STATUS_RESEARCHING),
     _feature("speaking_style", "Say how messages are written, per person or room (Windows: default style only): as an assistant or as you", "사람·방마다 말투 정하기 (Windows는 기본 말투만): 비서로 또는 나처럼", "style", STATUS_WORKS, STATUS_WORKS),
     _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_WORKS, STATUS_WORKS),
     _feature("settings", "Change settings by asking, without editing files", "파일을 고치지 않고 설정 바꾸기", "config", STATUS_WORKS, STATUS_WORKS),

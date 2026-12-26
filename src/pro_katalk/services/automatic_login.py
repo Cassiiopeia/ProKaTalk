@@ -33,7 +33,7 @@ def log_in_if_asked(is_only_asking: bool = False) -> None:
     # Before anything else, and without using up an attempt
     if screen.is_screen_locked():
         raise screen_locked_error()
-    # The person logged in again: an earlier notice no longer holds automatic login back
+    # A shown chat list proves a login: a remembered notice is dropped
     if screen.is_chat_list_shown():
         forget_other_device_notice()
         return

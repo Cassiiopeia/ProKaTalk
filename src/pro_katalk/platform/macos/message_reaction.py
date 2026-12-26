@@ -39,6 +39,8 @@ PICKER_SCROLL_SETTLE_SECONDS = 0.7
 PICKER_SCROLL_STEP_LIMIT = 60
 # Pixels kept between two scroll steps, so no row falls in between
 PICKER_SCROLL_OVERLAP = 60
+# One set of a list that was read before: a short settle, then the descriptions are compared with that list
+PICKER_SET_SETTLE_SECONDS = 0.3
 # Older rows that must also match
 CONTEXT_ROWS = 3
 # A screen lagging by up to this many messages must be told apart from a current one
@@ -59,12 +61,15 @@ def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac a
     return ProKaTalkError(code, f"{summary}; no reaction was changed", [next_step])
 
 
-def _text_rows(history_area) -> list[tuple]:
-    """(cell, text, clock label or "", is own side) of every row that shows message text, top to bottom"""
+def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
+    """(cell, text, clock label or "", is own side) of the rows that show message text, top to bottom.
+    newest_count: read from the bottom only that many, as reading a whole long window takes seconds"""
     table = find_child(history_area, "AXTable") if history_area else None
     rows = []
-    for row in children_of(table, "AXRow") if table else []:
-        for cell in children_of(row, "AXCell"):
+    for row in reversed(children_of(table, "AXRow") if table else []):
+        if newest_count is not None and len(rows) >= newest_count:
+            break
+        for cell in reversed(children_of(row, "AXCell")):
             text_area = find_child(cell, "AXTextArea")
             if text_area is None:
                 continue
@@ -75,7 +80,7 @@ def _text_rows(history_area) -> list[tuple]:
                 continue
             is_own = text_frame[0] - cell_frame[0] > cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
             rows.append((cell, str(read_attribute(text_area, "AXValue") or ""), clock, is_own))
-    return rows
+    return rows[::-1]
 
 
 def _is_same_message(row: tuple, line: MessageLine) -> bool:
@@ -123,9 +128,10 @@ def read_shown_messages(history_area) -> list[ShownMessage]:
 def find_message_cell(history_area, history: list[MessageLine], target_index: int, minimum_rows: int = 0):
     """The cell of history[target_index], only when every row from there to the newest matches in order
     and the screen cannot also be read as missing the newest messages"""
-    rows = _text_rows(history_area)
     newer_count = len(history) - 1 - target_index
     checked_count = max(newer_count + 1 + min(CONTEXT_ROWS, target_index), minimum_rows)
+    # The rows compared below, and LAG_LIMIT more for reading them shifted
+    rows = _text_rows(history_area, checked_count + LAG_LIMIT)
     if len(rows) <= newer_count or (minimum_rows and min(len(rows), len(history)) < checked_count):
         return None
     compared_count = min(checked_count, len(rows))
@@ -215,11 +221,46 @@ class MacosReactionPicker:
                 found[(set_name, round(frame[1] - origin[1]), round(frame[0] - origin[0]))] = button
         return found
 
-    def _scroll_to(self, value: float) -> None:
+    def _scroll_to(self, value: float, settle_seconds: float = PICKER_SCROLL_SETTLE_SECONDS) -> None:
         bar = read_attribute(self._scroll_area(), "AXVerticalScrollBar")
         if bar is not None:
             write_attribute(bar, "AXValue", value)
-        time.sleep(PICKER_SCROLL_SETTLE_SECONDS)
+        time.sleep(settle_seconds)
+
+    def _set_span(self, set_name: str) -> tuple[float, float] | None:
+        """(top, height) of that set inside the list; only the sets near the view exist"""
+        content = children_of(self._scroll_area())[0]
+        for set_list in children_of(content, "AXList"):
+            if str(read_attribute(set_list, "AXDescription") or "") == set_name:
+                frame, origin = frame_of(set_list), frame_of(content)
+                return (frame[1] - origin[1], frame[3]) if frame and origin else None
+        return None
+
+    def list_set(self, set_name: str, start_share: float) -> list[tuple[str, str]]:
+        """One set only, looked for from where the saved list had it (start_share: 0 top, 1 end).
+        Empty when it was not met: the caller then reads the whole list"""
+        content, view = frame_of(children_of(self._scroll_area())[0]), frame_of(self._scroll_area())
+        if content is None or view is None:
+            raise self._changed()
+        hidden_height = max(content[3] - view[3], 1)
+        step = max(view[3] - PICKER_SCROLL_OVERLAP, 1)
+        position = max(content[3] * start_share - step, 0)
+        seen: dict[tuple, tuple[str, float]] = {}
+        for _step in range(PICKER_SCROLL_STEP_LIMIT):
+            value = min(1.0, position / hidden_height)
+            self._scroll_to(value, PICKER_SET_SETTLE_SECONDS)
+            span = self._set_span(set_name)
+            for place, button in self._visible_buttons().items():
+                if place[0] == set_name:
+                    seen[place] = (str(read_attribute(button, "AXDescription") or ""), value)
+            is_read_to_its_end = span is not None and position + view[3] >= span[0] + span[1]
+            if is_read_to_its_end or value >= 1.0:
+                break
+            # A set met below its top is read from the top
+            position = span[0] if span and not seen else position + step
+        order = sorted(seen, key=lambda place: (place[1], place[2]))
+        self._positions = [(*place, *seen[place]) for place in order]
+        return [(entry[0], entry[3]) for entry in self._positions]
 
     def list_reactions(self) -> list[tuple[str, str]]:
         seen: dict[tuple, tuple[str, float]] = {}
@@ -247,8 +288,8 @@ class MacosReactionPicker:
 
     def press_reaction(self, index: int, should_still_press) -> None:
         set_name, top, left, description, scroll_value = self._positions[index]
-        self._scroll_to(scroll_value)
-        button = self._visible_buttons().get((set_name, top, left))
+        self._scroll_to(scroll_value, PICKER_SET_SETTLE_SECONDS)
+        button = wait_until(lambda: self._visible_buttons().get((set_name, top, left)), PICKER_WAIT_SECONDS)
         if button is None or read_attribute(button, "AXDescription") != description:
             raise self._changed()
         if read_attribute(button, "AXEnabled") is False:

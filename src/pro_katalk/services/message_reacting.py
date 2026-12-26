@@ -17,8 +17,9 @@ from pro_katalk.services.confirmation_policy import ACTION_REACT, load_confirmat
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
-from pro_katalk.services.reaction_listing import require_cached_catalog
+from pro_katalk.services.reaction_listing import list_reactions, require_cached_catalog
 from pro_katalk.services.reaction_preferences import (
+    load_cached_catalog,
     load_learned_id,
     save_catalog,
     save_learned_id,
@@ -218,6 +219,7 @@ class ReactionPlan:
     set_descriptions: list[str]
     wanted_id: tuple | None
     wanted_name: str
+    set_start: float  # where the set begins in the saved list, 0 to 1
 
 
 def plan_reaction(database: ChatDatabase, chat_id: int, room_name: str | None, request: ReactRequest) -> ReactionPlan:
@@ -230,6 +232,7 @@ def plan_reaction(database: ChatDatabase, chat_id: int, room_name: str | None, r
     return ReactionPlan(
         request, chat_id, room_name, key, set_name, _descriptions_of_set(cached, set_name),
         _find_wanted_id(database, cached, key), bare_name(cached[index][1]),
+        [name for name, _ in cached].index(set_name) / len(cached),
     )
 
 
@@ -261,8 +264,11 @@ def _press_once(database: ChatDatabase, chat, plan: ReactionPlan) -> CommandResu
         return read_reaction_state(database, plan.chat_id, request.log_id).own == state.own
 
     with chat.open_reaction_picker(target.history, target.index, request.screen_title is not None) as picker:
-        entries = picker.list_reactions()
-        save_catalog(entries)
+        # Only the wanted set: reading every set takes longer than the reaction may
+        entries = picker.list_set(plan.set_name, plan.set_start)
+        if _descriptions_of_set(entries, plan.set_name) != plan.set_descriptions:
+            entries = picker.list_reactions()
+            save_catalog(entries)
         if _descriptions_of_set(entries, plan.set_name) != plan.set_descriptions:
             raise ProKaTalkError(
                 "reaction_list_changed",
@@ -293,6 +299,9 @@ def react_to_message(request: ReactRequest, is_granted: bool = False) -> Command
         request = replace(request, screen_title=title)
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
+    # A fresh setup has no saved list: read it here when the room may be opened anyway (the assistant's own yes)
+    if is_granted and not load_cached_catalog():
+        list_reactions(request.chat_selector, request.log_id, request.screen_title)
     plan = plan_reaction(database, chat_id, room_name, request)
     state = read_reaction_state(database, chat_id, request.log_id)
     if state.own:

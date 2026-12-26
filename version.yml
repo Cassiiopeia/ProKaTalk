@@ -41,23 +41,24 @@
 # - The version is always synced automatically to the highest one
 # ===================================================================
 
-version: "0.33.1"
-version_code: 68 # app build number
+version: "0.33.2"
+version_code: 69 # app build number
 project_types: ["python"]   # array of types, first entry is primary, safe to edit by hand
 project_paths:                # project folder per type (relative to the repo root)
   python: "."   # pyproject.toml
 metadata:
-  last_updated: "2026-12-26 04:36:07"
+  last_updated: "2026-12-26 05:52:27"
   last_updated_by: "Cassiiopeia"
   default_branch: "main"
   integrated_from: "projectops"
   integration_date: "2026-12-10"
   template:
     source: "projectops"
-    version: "4.135.1"
+    version: "4.211.0"
+    full_version: "4.135.1"
     mode: "full"   # install scope (full/version/workflows), used when re-running update mode
     integrated_date: "2026-12-10"
-    last_update_date: "2026-12-10"
+    last_update_date: "2026-12-26"
     options:
       # merge-pr does not merge a code PR without a code-consult record
       merge_gate:

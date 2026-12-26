@@ -37,6 +37,7 @@ class MacosEnvironmentProbe:
             self._check_accessibility_permission(),
             self._check_app_running(),
             self._check_signed_in(),
+            self._check_network_connection(),
         ]
 
     def _check_app_installed(self) -> EnvironmentCheck:
@@ -112,6 +113,23 @@ class MacosEnvironmentProbe:
             detail[is_signed_in],
             "Sign in to KakaoTalk (or run: pro-katalk login); until then 'latest' answers are stale"
             if is_signed_in is False
+            else "",
+            is_required=False,
+        )
+
+    def _check_network_connection(self) -> EnvironmentCheck:
+        try:
+            login_screen = importlib.import_module("pro_katalk.platform.macos.login_screen")
+            is_connected = login_screen.MacosLoginScreen().has_network_connection()
+        except (ImportError, ProKaTalkError):
+            is_connected = None
+        detail = {True: "connected", False: "no connection: nothing new is received", None: "cannot tell"}
+        return EnvironmentCheck(
+            "network_connection",
+            is_connected is not False,
+            detail[is_connected],
+            "Ask the user whether to quit and reopen KakaoTalk (typed text may be lost), then run: pro-katalk login"
+            if is_connected is False
             else "",
             is_required=False,
         )

@@ -38,7 +38,6 @@ from pro_katalk.services.assistant_room import format_moment
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_preferences import load_chat_preferences, load_send_preferences
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message
-from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP
 from pro_katalk.services.message_reacting import ReactRequest, react_to_message
 from pro_katalk.services.reaction_target import resolve_screen_room
 from pro_katalk.services.screen_lock import lock_without_waiting
@@ -47,9 +46,8 @@ from pro_katalk.services.watch_running import (
     BURST_LONGEST_SECONDS,
     BURST_QUIET_SECONDS,
     FILE_CHECK_SECONDS,
-    SIGN_IN_CHECK_SECONDS,
+    ReceivingGuard,
     file_signature,
-    find_stale_freshness,
 )
 
 # Shorter than the time an agent's tool call may run: the next wait goes on from the saved place
@@ -352,7 +350,7 @@ def _wait(selector: str | None, wait_seconds: int, locks: _RoomLocks) -> Command
             "assistant_already_waiting", "Another assistant wait is already watching; nothing was done",
             ["Keep that one running"])
     ends_at = time.monotonic() + wait_seconds
-    next_sign_in_check_at = time.monotonic()
+    guard = ReceivingGuard(database)
     seen_signature = None
     # How far each room was looked at in this run; saved only for what needs no handing over
     looked_up_to: dict[int, int] = {}
@@ -381,14 +379,8 @@ def _wait(selector: str | None, wait_seconds: int, locks: _RoomLocks) -> Command
                 # More rows than one take holds: look again without waiting for a change
                 if len(rows) == SCAN_LIMIT:
                     seen_signature = None
-        now = time.monotonic()
-        if now >= next_sign_in_check_at:
-            freshness = find_stale_freshness(database)
-            if freshness:
-                raise ProKaTalkError(
-                    "not_receiving", freshness["warning"], [SIGN_IN_NEXT_STEP], data={"freshness": freshness})
-            next_sign_in_check_at = now + SIGN_IN_CHECK_SECONDS
-        if now >= ends_at:
+        guard.check()
+        if time.monotonic() >= ends_at:
             return CommandResult(
                 is_ok=True, code="assistant_still_waiting", summary="No call yet; the assistant is still on",
                 data={"rooms": [grant.chat_id for grant in grants]},

@@ -8,8 +8,9 @@ from datetime import datetime
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
-from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
+from pro_katalk.services.data_freshness import describe_freshness, next_step_for
 from pro_katalk.services.message_watching import MessageWatch, WatchOutcome, WatchRequest
+from pro_katalk.services.setting_values import read_setting
 from pro_katalk.services.speaking_styles import load_speaking_styles
 from pro_katalk.services.watch_sessions import (
     ENDED_STOPPED,
@@ -187,6 +188,34 @@ def find_stale_freshness(database: ChatDatabase) -> dict | None:
     return freshness if freshness and freshness["warning"] else None
 
 
+class ReceivingGuard:
+    """Ends a wait that cannot get anything: the warning has to hold, longer for a lost connection"""
+
+    def __init__(self, database: ChatDatabase):
+        self.database = database
+        self.next_check_at = time.monotonic()
+        self.warned_since = None
+
+    def check(self) -> bool:
+        """True when the app was looked at this time; raises not_receiving"""
+        now = time.monotonic()
+        if now < self.next_check_at:
+            return False
+        freshness = find_stale_freshness(self.database)
+        if freshness is None:
+            self.warned_since, self.next_check_at = None, now + SIGN_IN_CHECK_SECONDS
+            return True
+        self.warned_since = self.warned_since or now
+        # A network change or a wake from sleep drops the connection for a while
+        must_hold_seconds = (read_setting("receiving.no_connection_seconds")
+                             if freshness["is_connected"] is False else SIGN_IN_RECHECK_SECONDS)
+        if now - self.warned_since >= must_hold_seconds:
+            raise ProKaTalkError(
+                "not_receiving", freshness["warning"], [next_step_for(freshness)], data={"freshness": freshness})
+        self.next_check_at = now + SIGN_IN_RECHECK_SECONDS
+        return True
+
+
 def _collect_burst(watch: MessageWatch, found: list) -> list:
     """Returns once nothing has been added for a moment"""
     started_at = changed_at = time.monotonic()
@@ -204,8 +233,7 @@ def _collect_burst(watch: MessageWatch, found: list) -> list:
 
 def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) -> WatchOutcome | None:
     """What arrived, or None when the end time passed or the watch was stopped"""
-    next_sign_in_check_at = time.monotonic()
-    was_stale = False
+    guard = ReceivingGuard(database)
     seen_signature = None
     while not _is_stopped(session):
         # The signature is taken before the query, so a message written during it is seen on the next turn
@@ -215,16 +243,8 @@ def _wait(watch: MessageWatch, database: ChatDatabase, session: WatchSession) ->
             found = watch.find_new_messages()
             if found:
                 return watch.report(_collect_burst(watch, found))
-        now = time.monotonic()
-        if now >= next_sign_in_check_at:
-            freshness = find_stale_freshness(database)
-            if freshness and was_stale:
-                raise ProKaTalkError(
-                    "not_receiving", freshness["warning"], [SIGN_IN_NEXT_STEP], data={"freshness": freshness}
-                )
-            was_stale = freshness is not None
+        if guard.check():
             watch.save_alive()
-            next_sign_in_check_at = now + (SIGN_IN_RECHECK_SECONDS if was_stale else SIGN_IN_CHECK_SECONDS)
         # Wall clock: the end the user was told holds even if the computer slept
         seconds_left = session.ends_at - time.time()
         if seconds_left <= 0:

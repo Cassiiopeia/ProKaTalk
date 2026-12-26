@@ -34,18 +34,17 @@ $stream.Dispose()
 
 
 def read_picture_text(picture: Image.Image) -> str:
-    """"" when it cannot be read. The picture is a temporary file, deleted at once."""
+    """Raises or returns "" when it cannot be read. The picture is a temporary file, deleted at once."""
     with tempfile.TemporaryDirectory(prefix="pro-katalk-", ignore_cleanup_errors=True) as folder:
         path = Path(folder) / "window.png"
         picture.save(path)
-        try:
-            result = subprocess.run(
-                ["powershell", "-NoProfile", "-NonInteractive", "-Command", SCRIPT],
-                env={**os.environ, PICTURE_VARIABLE: str(path)},
-                capture_output=True,
-                timeout=READ_TIMEOUT_SECONDS,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            return ""
+        # The full path, so that no other program named powershell is picked up
+        powershell = Path(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        result = subprocess.run(
+            [str(powershell), "-NoProfile", "-NonInteractive", "-Command", SCRIPT],
+            env={**os.environ, PICTURE_VARIABLE: str(path)},
+            capture_output=True,
+            timeout=READ_TIMEOUT_SECONDS,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     return result.stdout.decode("utf-8", "replace").strip() if result.returncode == 0 else ""

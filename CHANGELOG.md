@@ -1,7 +1,22 @@
 # Changelog
 
-**Current version:** 0.32.0  
-**Last updated:** 2026-12-26T02:58:05Z  
+**Current version:** 0.33.0  
+**Last updated:** 2026-12-26T03:30:57Z  
+
+---
+
+## [0.33.0] - 2026-12-26
+
+**PR:** #337  
+
+**New features**
+- Logging in again by itself, off until you turn it on with `config auto-login on`. When KakaoTalk shows the login screen, a command logs in once with your saved login and tells you. If KakaoTalk is in use on another computer, that one may be logged out. Not yet tried on a real login screen.
+- It never does so while the screen is locked, while you are using the computer, or after another device logged in. An old `auto_login` value does not turn it on.
+
+**Bug fixes**
+- Saving a video now gets the higher-quality copy when the message has one. KakaoTalk compresses videos when they are sent, so the original file is not available.
+- `login` no longer types into a locked screen.
+- The 0.32.0 changelog entry has its headings and first line again.
 
 ---
 

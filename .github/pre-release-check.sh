@@ -21,5 +21,6 @@ git add .claude-plugin .codex-plugin gemini-extension.json skills/pro-katalk/SKI
 if git diff --staged --quiet; then
   exit 0
 fi
-git -c user.name="GitHub Action" -c user.email="action@github.com" commit --quiet -m "Set plugin versions to $NEXT before the release tag [skip ci]"
+# [skip ci] 금지: release PR head 에 있으면 PR 을 다시 열어도 릴리스 워크플로가 돌지 않음 (GITHUB_TOKEN 푸시는 원래 워크플로를 깨우지 않음)
+git -c user.name="GitHub Action" -c user.email="action@github.com" commit --quiet -m "Set plugin versions to $NEXT before the release tag"
 git push --quiet origin "HEAD:${PRE_RELEASE_HEAD_REF:-develop}"

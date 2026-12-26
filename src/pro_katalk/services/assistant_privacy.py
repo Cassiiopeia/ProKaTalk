@@ -44,7 +44,7 @@ SPOKEN_VALUES = "00123456789"
 # This many spelled digits in a row read as a number, not as words
 SPOKEN_NUMBER_PATTERN = rf"(?:[0-9{SPOKEN_DIGITS}][\s\-.,~·]{{0,3}}){{9,}}"
 # "이" on its own after a number and before a word that is not itself a lone digit
-WORD_THIS_PATTERN = r"(?<=\d )이(?= (?![공영일이삼사오육칠팔구](?![가-힣]))[가-힣])"
+WORD_THIS_PATTERN = r"(?<=\d )이(?= (?![공영일이삼사오육칠팔구]+(?![가-힣]))[가-힣])"
 # Versions, addresses of machines and written-out day and time are numbers, not somebody's number
 VERSION_PATTERN = r"(?<![\d.])v?\d{1,3}(?:\.\d{1,3}){2,4}(?![\d.])"
 COMPACT_DATE_PATTERN = r"(?<!\d)20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:\d{4}(?:\d{2})?)?(?!\d)"

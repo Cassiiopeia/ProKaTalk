@@ -489,6 +489,7 @@ def test_a_name_somebody_else_takes_later_silences_neither_call_nor_stop(assista
 def test_an_answer_to_somebody_else_asks_for_a_long_number_in_any_shape(assistant):
     shapes = (
         ("1,099,998,888원",), ("110,555,901,234원",), ("010번 9999번 8888번",), ("900101번 1234567번",), ("11055590원", "1234번"),
+        ("010 이 삼사오 육칠팔구",),
         ("110.555.901.234",), ("010-2026-12-26",), ("110555원", "901234원"),
         # digits of a map link are a number too: kept strict
         ("https://map.example.com/p/1234567890",),
@@ -508,6 +509,9 @@ def test_only_a_number_this_answer_adds_asks(assistant, capsys):
     assert assistant.answer(assistant.say("Mori, when", OTHER), "see you there on floor 3")["code"] == "sent"
     assistant.database.execute("DELETE FROM NTChatMessage")
     assert assistant.answer(assistant.say("Mori, which"), "123456789 이 방 맞아요")["code"] == "sent"
+    for text in ("010 이 번호 말고", "3 이 정도면 돼요", "5명 이 자리에 앉아요", "2 이 사이에 와요"):
+        assistant.database.execute("DELETE FROM NTChatMessage")
+        assert assistant.answer(assistant.say("Mori, which"), text)["code"] == "sent", text
 
 
 def test_turning_on_again_keeps_what_was_sent_and_widening_does_not_reach_back(assistant, capsys):

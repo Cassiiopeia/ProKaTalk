@@ -33,6 +33,43 @@ def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTa
     )
 
 
+def _send_files_then_text(chat, file_paths: list[str], text: str | None, identity) -> dict:
+    """Files > text > find the text in the database; the answer is what was found there"""
+    if file_paths:
+        try:
+            chat.send_files(file_paths)
+        except ProKaTalkError as error:
+            if text:
+                error.data["text_state"] = "not_sent"
+                error.next_steps.append("The text was not sent")
+            raise
+    if not text:
+        return {}
+    # Taken before Enter, so only a newer message counts as proof
+    check = prepare_sent_message_check(identity.chat_id) if identity else None
+    try:
+        chat.send_text(text)
+        return check.find(text) if check else {}
+    except Exception as error:
+        if not file_paths:
+            raise
+        raise _files_sent_but_not_text(file_paths, error) from error
+
+
+def _with_done_reaction(error: Exception, reaction_result: dict | None) -> Exception:
+    """A send that fails after the reaction says so, or the retry would react again"""
+    if not reaction_result or "reaction" not in reaction_result:
+        return error
+    if not isinstance(error, ProKaTalkError):
+        error = ProKaTalkError(
+            "send_not_confirmed", "The reaction is on the message; the reply may not be in the chat",
+            ["Check the chat before sending again"], data={"reason": type(error).__name__},
+        )
+    error.data["reaction"] = reaction_result
+    error.next_steps.append("The reaction is already on the message: when sending again, leave out --reply-to")
+    return error
+
+
 BYTES_PER_MEGABYTE = 1024 * 1024
 
 
@@ -112,32 +149,19 @@ def send_message(
         elif needs_confirmation:
             return request_confirmation(
                 row.name, text, resolved_paths, room_key, room, picked.should_always_confirm, shown_reaction)
-        delivery = {}
         with screen.open_chat(row) as chat:
             # Two chats of one title: the window proves which one it is before anything goes into it
             if picked.shared_title_proof:
                 picked.shared_title_proof.verify(chat)
             if reaction:
+                # A reply that cannot go out gets no reaction either
+                if reaction.plan:
+                    chat.raise_if_draft_in_input()
                 plan["reaction"] = press_reply_reaction(chat, reaction)
-            if resolved_paths:
-                try:
-                    chat.send_files(resolved_paths)
-                except ProKaTalkError as error:
-                    if text:
-                        error.data["text_state"] = "not_sent"
-                        error.next_steps.append("The text was not sent")
-                    raise
-            if text:
-                # Taken before Enter, so only a newer message counts as proof
-                check = prepare_sent_message_check(identity.chat_id) if identity else None
-                try:
-                    chat.send_text(text)
-                    if check:
-                        delivery = check.find(text)
-                except Exception as error:
-                    if not resolved_paths:
-                        raise
-                    raise _files_sent_but_not_text(resolved_paths, error) from error
+            try:
+                delivery = _send_files_then_text(chat, resolved_paths, text, identity)
+            except Exception as error:
+                raise _with_done_reaction(error, plan.get("reaction")) from error
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
     summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
     if delivery.get("is_text_changed"):

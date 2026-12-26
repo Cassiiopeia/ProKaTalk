@@ -84,9 +84,9 @@
   "clip_note": "The assistant, on made-up chats (macOS).",
   "clip_link": "Watch the 21 second clip",
   "clip_url": "https://github.com/Cassiiopeia/ProKaTalk/releases/download/demo-clips/assistant_20261224-021139_demo-en.mp4",
-  "full_list_note": "Some requests work on only one system for now.",
-  "full_list_link": "See the full list",
-  "full_list_url": "https://github.com/Cassiiopeia/ProKaTalk#what-works",
+  "full_list_note": "There is much more it can do.",
+  "full_list_link": "See all features",
+  "full_list_url": "#all",
   "remote_title": "Connect once. Run it from anywhere.",
   "remote_lead": "ProKaTalk runs on the computer where KakaoTalk is open. Reach that computer’s agent remotely and you can just say it from your phone, in a meeting or on the train.",
   "remote_note": "On Windows, KakaoTalk comes to the front while it works. The PC nobody is using does the best job.",
@@ -142,5 +142,10 @@
   "source": "Source code",
   "issues": "Report a problem",
   "releases": "Releases",
-  "back_top": "Back to top"
+  "back_top": "Back to top",
+  "nav_all": "All features",
+  "all_title": "All features",
+  "all_lead": "Say it and it is done. Hand any of these sentences to your agent.",
+  "settings_title": "Settings by asking",
+  "settings_lead": "Say this and it changes."
 }

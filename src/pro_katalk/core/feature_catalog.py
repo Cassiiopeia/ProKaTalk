@@ -46,7 +46,7 @@ FEATURES: tuple[Feature, ...] = (
     _feature("forward", "Forward messages to another room with KakaoTalk's share", "카카오톡 공유로 다른 방에 전달하기", "forward", STATUS_WORKS, STATUS_PLANNED),
     _feature("reactions", "Add a reaction to a message", "메시지에 리액션 달기", "react", STATUS_WORKS, STATUS_PLANNED),
     _feature("speaking_style", "Say how messages are written, per person or room (Windows: default style only): as an assistant or as you", "사람·방마다 말투 정하기 (Windows는 기본 말투만): 비서로 또는 나처럼", "style", STATUS_WORKS, STATUS_WORKS),
-    _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_UNVERIFIED, STATUS_WORKS),
+    _feature("room_aliases", "Name rooms, then send to them without confirming each time", "방에 별칭을 붙이고 매번 확인 없이 보내기", "alias", STATUS_WORKS, STATUS_WORKS),
     _feature("settings", "Change settings by asking, without editing files", "파일을 고치지 않고 설정 바꾸기", "config", STATUS_WORKS, STATUS_WORKS),
     _feature("room_reading", "Open a room and take pictures of its window", "방 열기와 방 화면 캡처", "view", STATUS_WORKS, STATUS_WORKS),
     _feature("room_media", "Download a room's photos, videos and files", "방의 사진, 동영상, 파일 내려받기", "media", STATUS_WORKS, STATUS_WORKS),

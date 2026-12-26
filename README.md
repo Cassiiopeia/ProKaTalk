@@ -141,25 +141,55 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `notices`, `posts`: Room notices, Talk board posts and polls | ✅ | — |
 | `unread`: Unread messages | ✅ | — |
 | `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
-| `watch`: Wait for new messages and see who has not answered | ✅ | — |
+| `watch`, `waiting`: Wait for new messages and see who has not answered | ✅ | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
 | `attachments`: Photos and files in chats | ✅ | — |
-| `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `export`: Export to CSV and Excel | ✅ | ✅ |
 | `chats`: Chat aliases, name cache and exclude list | ✅ | ✅ |
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
+| `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `react`: Add a reaction to a message | ✅ | — |
 | `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
-| `alias`: Name rooms, then send to them without confirming each time | — | ✅ |
+| `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
-| `view`: Open a room and take pictures of its window | ✅ | ✅ |
+| `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
 | `login`: Log in again when logged out, login saved in the OS keychain | ✅ | ✅ |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.
+
+## Settings by asking
+
+Say it to your agent; no file to edit.
+
+<!-- settings:start -->
+| Say this | What changes | macOS | Windows |
+|---|---|---|---|
+| Stop asking me before sending | Confirmation before sending | ✅ | ✅ |
+| Send photos without asking | Confirmation per kind of send | ✅ | ✅ |
+| Always ask me for this room | Confirmation per room | ✅ | ✅ |
+| Brief me without asking | Briefing without asking | ✅ | ✅ |
+| Leave the family room out | Rooms to leave out | ✅ | ✅ |
+| Include the family room again | Bring a room back | ✅ | ✅ |
+| Call this room 'lunch' | Room nickname | ✅ | ✅ |
+| Forget the nickname 'lunch' | Remove a nickname | ✅ | ✅ |
+| Send files up to 100 MB only | Largest file to send | ✅ | ✅ |
+| My own chat is called 'Memo' | Name of your own chat | ✅ | ✅ |
+| Use a heart as my reaction | Default reaction | ✅ | — |
+| Do not send files | File sending on Windows | — | ✅ |
+| Reset my settings | Reset settings | ✅ | ✅ |
+| Write as me from now on | As an assistant or as you | ✅ | ✅ |
+| Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
+| Use 'Alex' as my name | Your name | ✅ | ✅ |
+| Start with 'Replying for Alex' | Opening line | ✅ | ✅ |
+| Put 🌱 before messages | Mark before a message | ✅ | ✅ |
+| End with '(sent by AI)' | Closing line | ✅ | ✅ |
+| Keep it short and polite | Tone note | ✅ | ✅ |
+| Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
+<!-- settings:end -->
 
 ## How it works
 

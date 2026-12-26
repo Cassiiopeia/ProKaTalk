@@ -25,7 +25,7 @@
 <a class="skip" href="#top">{{skip}}</a>
 <header class="wrap bar">
   <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fee500"/><path d="M7 10h18M7 15h18M7 20h11l-4 4" stroke="#191919" stroke-width="3" fill="none"/></svg>ProKaTalk</a>
-  <nav class="links" aria-label="{{nav_label}}"><a href="#use">{{nav_use}}</a><a href="#questions">{{questions_title}}</a></nav>
+  <nav class="links" aria-label="{{nav_label}}"><a href="#use">{{nav_use}}</a><a href="#all">{{nav_all}}</a><a href="#questions">{{questions_title}}</a></nav>
   <nav class="side" aria-label="{{nav_links}}"><a href="{{other_page}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a class="pill ink" href="#start">{{nav_start}}</a></nav>
 </header>
 
@@ -139,6 +139,18 @@
         <p class="chips">{{chips:read_messages}}</p></li>
     </ul>
     <p class="full-list land">{{full_list_note}} <a href="{{full_list_url}}">{{full_list_link}} ↗</a></p>
+  </div>
+</section>
+
+<section class="wrap all" id="all">
+  <div class="head land"><h2>{{all_title}}</h2><p>{{all_lead}}</p></div>
+  {{block:features}}
+</section>
+
+<section class="band cream" id="settings">
+  <div class="wrap">
+    <div class="head land"><h2>{{settings_title}}</h2><p>{{settings_lead}}</p></div>
+    {{block:settings}}
   </div>
 </section>
 

@@ -1,7 +1,28 @@
 # Changelog
 
-**Current version:** 0.30.0  
-**Last updated:** 2026-12-26T01:34:48Z  
+**Current version:** 0.31.0  
+**Last updated:** 2026-12-26T02:17:41Z  
+
+---
+
+## [0.31.0] - 2026-12-26
+
+**PR:** #326  
+
+## Summary by CodeRabbit
+
+## Release notes
+
+**New features**
+- Choose what asks before it goes out: separately for text, files, forwarding and reactions, and for one room (`config confirm show`, `config confirm set   [--room ]`).
+- A forward into a group of three or more people, or into a chat whose name another chat shares, asks first unless that very room was set to `auto`.
+- When the assistant answers someone (macOS), a reaction can go on their message first, then the reply. Turn it off in general or per room or person; nothing is added when you start the talk. Not yet tried in a real chat.
+
+**Improvements**
+- The README and the site list every feature and every setting you can change by saying it, with where each one has been run.
+
+**Bug fixes**
+- The `auto_login` setting never did anything. It still does nothing: logging in again by itself comes in a later version. Asking for a login (`pro-katalk login`) works as before.
 
 ---
 

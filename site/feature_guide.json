@@ -221,6 +221,19 @@
         "say": "Save the file Mina sent"
       }
     },
+    "forward": {
+      "group": "share",
+      "ko": {
+        "title": "다른 방에 전달하기",
+        "line": "카카오톡 공유로 메시지를 다른 방에 넘겨요.",
+        "say": "서윤이 보낸 사진을 팀 점심방에 전달해 줘"
+      },
+      "en": {
+        "title": "Forward to another room",
+        "line": "Passes a message to another room with KakaoTalk's share.",
+        "say": "Forward Seoyun's photo to Team Lunch"
+      }
+    },
     "export": {
       "group": "share",
       "ko": {

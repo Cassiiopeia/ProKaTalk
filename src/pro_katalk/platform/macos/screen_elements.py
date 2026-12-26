@@ -27,6 +27,8 @@ EDIT_BAR_LABEL = "메시지 수정"
 EDIT_BUTTON_TITLE = "수정"
 CLOSE_BAR_BUTTON_TITLE = "닫기"
 DELETE_HERE_MENU_TITLE = "나에게서만 삭제"
+# What stays in the list where a message was deleted for everyone: a centered text row that is no message
+DELETED_NOTICE_TEXT = "메시지가 삭제되었습니다."
 SELECTION_CONFIRM_TITLE = "확인"
 SELECTION_CANCEL_TITLE = "취소"
 DIALOG_ACKNOWLEDGE_TITLES = ("확인", "OK")
@@ -42,6 +44,7 @@ SHARE_CANCEL_TITLES = ("취소",)
 SHARE_SELF_BADGE = "badge me"
 # Check mark of a picker row while it is not chosen; a chosen one carries another image name
 SHARE_CHECK_PREFIX = "common btn "
+# The name begins so while unchosen; dark mode adds " dark"
 SHARE_UNCHECKED_IMAGE = "common btn checkoff"
 # How message rows describe their attachment (Korean KakaoTalk UI, checked on 26.10.0)
 PHOTO_DESCRIPTION_PATTERN = r"사진( \d+/(\d+))?"

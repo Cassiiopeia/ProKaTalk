@@ -221,7 +221,7 @@ class MacosSharePicker:
 
     @staticmethod
     def _is_checked(cell) -> bool:
-        return any(mark.startswith(screen_elements.SHARE_CHECK_PREFIX) and mark != screen_elements.SHARE_UNCHECKED_IMAGE
+        return any(mark.startswith(screen_elements.SHARE_CHECK_PREFIX) and not mark.startswith(screen_elements.SHARE_UNCHECKED_IMAGE)
                    for mark in _descriptions(cell))
 
     def _is_only_target_checked(self, target: ShareTarget) -> bool:

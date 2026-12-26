@@ -34,11 +34,17 @@ MENU_WAIT_SECONDS = 5.0
 UNPROVEN_ROWS_WAIT_SECONDS = 10.0
 PICKER_WAIT_SECONDS = 5.0
 PICKER_SEARCH_DEPTH = 7
+# A row this even on both sides is centered: a message leans to one side by far more
+CENTERED_TOLERANCE_PIXELS = 10
+# The picker sits this close under the cell of its message
+CELL_POPOVER_DEPTH = 3
 # The picker loads rows while scrolling
 PICKER_SCROLL_SETTLE_SECONDS = 0.7
 PICKER_SCROLL_STEP_LIMIT = 60
 # Pixels kept between two scroll steps, so no row falls in between
 PICKER_SCROLL_OVERLAP = 60
+# How long a scrolled message list takes to draw
+ROW_SCROLL_SETTLE_SECONDS = 0.5
 # One set of a list that was read before: a short settle, then the descriptions are compared with that list
 PICKER_SET_SETTLE_SECONDS = 0.3
 # Older rows that must also match
@@ -78,8 +84,13 @@ def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
             cell_frame, text_frame = frame_of(cell), frame_of(text_area)
             if cell_frame is None or text_frame is None:
                 continue
-            is_own = text_frame[0] - cell_frame[0] > cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
-            rows.append((cell, str(read_attribute(text_area, "AXValue") or ""), clock, is_own))
+            left_gap = text_frame[0] - cell_frame[0]
+            right_gap = cell_frame[0] + cell_frame[2] - text_frame[0] - text_frame[2]
+            text = str(read_attribute(text_area, "AXValue") or "")
+            # The database keeps no text message there, so the notice must not be compared with one
+            if text == screen_elements.DELETED_NOTICE_TEXT and abs(left_gap - right_gap) <= CENTERED_TOLERANCE_PIXELS:
+                continue
+            rows.append((cell, text, clock, left_gap > right_gap))
     return rows[::-1]
 
 
@@ -142,6 +153,22 @@ def find_message_cell(history_area, history: list[MessageLine], target_index: in
     return rows[-1 - newer_count][0]
 
 
+def scroll_into_view(history_area, cell) -> bool:
+    """A message menu does not open on a row scrolled out of the window. True when the list was moved"""
+    frame, view = frame_of(cell), frame_of(history_area)
+    if frame is None or view is None or (view[1] <= frame[1] and frame[1] + frame[3] <= view[1] + view[3]):
+        return False
+    table = find_child(history_area, "AXTable")
+    table_frame = frame_of(table) if table else None
+    bar = read_attribute(history_area, "AXVerticalScrollBar")
+    if table_frame is None or bar is None or table_frame[3] <= view[3]:
+        return False
+    value = (frame[1] + frame[3] / 2 - table_frame[1] - view[3] / 2) / (table_frame[3] - view[3])
+    write_attribute(bar, "AXValue", max(0.0, min(1.0, value)))
+    time.sleep(ROW_SCROLL_SETTLE_SECONDS)
+    return True
+
+
 def _choose_reaction_item(cell) -> None:
     menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
     if menu is None:
@@ -175,7 +202,8 @@ def _find_popover(element, depth: int):
 
 
 def _find_picker(window, cell):
-    return find_child(cell, "AXPopover") or _find_popover(window, PICKER_SEARCH_DEPTH)
+    found = _find_popover(cell, CELL_POPOVER_DEPTH)
+    return found if found is not None else _find_popover(window, PICKER_SEARCH_DEPTH)
 
 
 def _buttons_under(element, depth: int = 4) -> list:
@@ -354,6 +382,8 @@ def open_reaction_picker(window, history_area, history: list[MessageLine], targe
     if not is_room_unproven or len(checked_texts) >= MINIMUM_PROOF_TEXTS:
         wait_seconds = UNPROVEN_ROWS_WAIT_SECONDS if is_room_unproven else MENU_WAIT_SECONDS
         cell = wait_until(lambda: find_message_cell(history_area, history, target_index, minimum_rows), wait_seconds)
+    if cell is not None and scroll_into_view(history_area, cell):
+        cell = find_message_cell(history_area, history, target_index, minimum_rows)
     if cell is None and is_room_unproven:
         raise _refused(
             "title_proof_too_weak",

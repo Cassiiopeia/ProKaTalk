@@ -2,6 +2,7 @@
 step that looks different closes what was opened. No coordinate clicks."""
 
 import threading
+import time
 from contextlib import contextmanager
 
 import HIServices
@@ -18,10 +19,19 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.message_reaction import MENU_WAIT_SECONDS, find_message_cell
+from pro_katalk.platform.macos.message_reaction import (
+    CLOSE_LIMIT_SECONDS,
+    CLOSE_POLL_SECONDS,
+    LATE_QUIET_SECONDS,
+    MENU_WAIT_SECONDS,
+    find_message_cell,
+    scroll_into_view,
+)
 
 # How long a closed bar or selection gets to disappear
 CLOSE_WAIT_SECONDS = 2.0
+# A menu just after the list moved can fail to show: asked once more
+MENU_ATTEMPTS = 2
 
 
 def _stopped(code: str, summary: str) -> ProKaTalkError:
@@ -66,17 +76,40 @@ def _texts(element) -> list[str]:
 
 def _find_cell(history_area, history: list[MessageLine], target_index: int):
     cell = wait_until(lambda: find_message_cell(history_area, history, target_index), MENU_WAIT_SECONDS)
+    if cell is not None and scroll_into_view(history_area, cell):
+        cell = find_message_cell(history_area, history, target_index)
     if cell is None:
         raise _stopped("message_target_uncertain", "The message could not be told apart on screen")
     return cell
 
 
-def _choose_menu_item(cell, title: str) -> None:
-    if find_child(cell, "AXMenu") is not None:
-        raise _stopped("message_menu_already_open", "A menu is already open here")
-    # AXShowMenu may not return while the menu is open, so it runs beside the reader
-    threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True).start()
-    menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+def _cancel_late_menu(cell, opener: threading.Thread) -> None:
+    started_at = quiet_since = time.monotonic()
+    while time.monotonic() - started_at < CLOSE_LIMIT_SECONDS:
+        menu = find_child(cell, "AXMenu")
+        if menu is not None:
+            HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        if menu is not None or opener.is_alive():
+            quiet_since = time.monotonic()
+        if time.monotonic() - quiet_since >= LATE_QUIET_SECONDS:
+            return
+        time.sleep(CLOSE_POLL_SECONDS)
+
+
+def _choose_menu_item(history_area, history: list[MessageLine], target_index: int, title: str) -> None:
+    for _ in range(MENU_ATTEMPTS):
+        # Found anew for every ask: the rows may have moved during the wait, and the cell now shows another message
+        cell = _find_cell(history_area, history, target_index)
+        if find_child(cell, "AXMenu") is not None:
+            raise _stopped("message_menu_already_open", "A menu is already open here")
+        # AXShowMenu may not return while the menu is open, so it runs beside the reader
+        opener = threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True)
+        opener.start()
+        menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+        if menu is not None:
+            break
+        # A menu that comes late stays up and takes the Enter of the next send
+        _cancel_late_menu(cell, opener)
     if menu is None:
         raise _stopped("message_menu_not_opened", "The menu of this message did not open")
     items = [item for item in children_of(menu, "AXMenuItem") if read_attribute(item, "AXTitle") == title]
@@ -117,7 +150,7 @@ def _is_reply_bar_of(window, wanted: str) -> bool:
 @contextmanager
 def quoting(window, history_area, input_field, history: list[MessageLine], target_index: int):
     """The reply bar of exactly that message is up while the block runs. Yields the check for right before Enter"""
-    _choose_menu_item(_find_cell(history_area, history, target_index), screen_elements.REPLY_MENU_TITLE)
+    _choose_menu_item(history_area, history, target_index, screen_elements.REPLY_MENU_TITLE)
     wanted = history[target_index].text.rstrip()
     try:
         if wait_until(lambda: _is_reply_bar_of(window, wanted) or None, MENU_WAIT_SECONDS) is None:
@@ -133,8 +166,7 @@ def edit_message(
     should_still_press,
 ) -> None:
     """Returns once 수정 was pressed: only the database says whether it was taken (finish_refused_edit if not)"""
-    cell = _find_cell(history_area, history, target_index)
-    _choose_menu_item(cell, screen_elements.EDIT_MENU_TITLE)
+    _choose_menu_item(history_area, history, target_index, screen_elements.EDIT_MENU_TITLE)
     try:
         if wait_until(lambda: _is_editing(window) or None, MENU_WAIT_SECONDS) is None:
             raise _stopped("edit_mode_not_shown", "KakaoTalk did not start editing this message")
@@ -173,7 +205,7 @@ def delete_message_here(
     window, history_area, history: list[MessageLine], target_index: int, should_still_press
 ) -> None:
     """"나에게서만 삭제": choose > check that one row only > confirm > the sheet > delete"""
-    _choose_menu_item(_find_cell(history_area, history, target_index), screen_elements.DELETE_HERE_MENU_TITLE)
+    _choose_menu_item(history_area, history, target_index, screen_elements.DELETE_HERE_MENU_TITLE)
 
     def checked_cells() -> list:
         table = find_child(history_area, "AXTable")

@@ -291,8 +291,9 @@ def test_logins_that_keep_working_stop_within_the_hour(monkeypatch, tmp_path):
 def test_a_message_deleted_here_keeps_no_content_in_any_query():
     """Every command reads the same table name, so the hiding holds for queries written later too"""
     connection = sqlite3.connect(":memory:")
-    connection.execute("CREATE TABLE NTChatMessage(logId INT, type INT, status INT, message TEXT, attachment TEXT)")
-    connection.executemany("INSERT INTO NTChatMessage VALUES (?, 1, ?, ?, ?)",
+    connection.execute(
+        'CREATE TABLE NTChatMessage(logId INT, type INT, status INT, message TEXT, attachment TEXT, "order" INT)')
+    connection.executemany("INSERT INTO NTChatMessage VALUES (?, 1, ?, ?, ?, 0)",
                            [(1, 2, "gone", '{"a": 1}'), (2, 1, "kept", None), (3, None, "kept too", None)])
     hide_deleted_here(connection)
     rows = connection.execute("SELECT m.logId, m.type, m.status, m.message, m.attachment FROM NTChatMessage m").fetchall()

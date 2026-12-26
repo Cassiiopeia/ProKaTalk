@@ -13,7 +13,7 @@ CREATE TABLE NTChatRoom(chatId INT, linkId INT DEFAULT 0, type INT DEFAULT 0, ch
   lastUpdatedAt INT, lastLogId INT DEFAULT 0, countOfNewMessage INT DEFAULT 0, lastSeenLogId INT DEFAULT 0,
   activeMembersCount INT DEFAULT 2, directChatMemberUserId INT DEFAULT 0, displayMemberIds BLOB, favorite INT DEFAULT 0,
   pin INT DEFAULT -1, extra TEXT);
-CREATE TABLE NTChatMessage(chatId INT, logId INT, authorId INT, type INT DEFAULT 1, message TEXT, attachment TEXT, sentAt INT);
+CREATE TABLE NTChatMessage(chatId INT, logId INT, authorId INT, type INT DEFAULT 1, message TEXT, attachment TEXT, sentAt INT, status INT);
 CREATE TABLE NTUser(userId INT, friendNickName TEXT, displayName TEXT, nickName TEXT, userType INT DEFAULT 0);
 CREATE TABLE NTOpenLink(linkId INT, linkName TEXT, pushAlert INT DEFAULT 1);
 CREATE TABLE NTChatMeta(chatId INT, type INT, authorId INT, updatedAt INT, noticeText TEXT, content TEXT);

@@ -17,11 +17,13 @@ def hide_deleted_here(connection) -> None:
     is_deleted_here = f"status = {DELETED_HERE_STATUS}"
 
     def select(column: str) -> str:
+        # Quoted: a column an app update adds may be named like an SQL word
+        quoted = '"' + column.replace('"', '""') + '"'
         if column == "type":
-            return f"CASE WHEN {is_deleted_here} THEN type | {DELETED_TYPE_FLAG} ELSE type END AS type"
+            return f"CASE WHEN {is_deleted_here} THEN {quoted} | {DELETED_TYPE_FLAG} ELSE {quoted} END AS {quoted}"
         if column in CONTENT_COLUMNS:
-            return f"CASE WHEN {is_deleted_here} THEN NULL ELSE {column} END AS {column}"
-        return column
+            return f"CASE WHEN {is_deleted_here} THEN NULL ELSE {quoted} END AS {quoted}"
+        return quoted
 
     connection.execute(
         f"CREATE TEMP VIEW IF NOT EXISTS NTChatMessage AS SELECT {', '.join(map(select, columns))} "

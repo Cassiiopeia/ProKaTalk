@@ -10,10 +10,12 @@ from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.chat_selection import pick_room, pick_room_by_chat_id
 from pro_katalk.services.confirmation_policy import (
     ACTION_REACT,
+    ACTION_REPLY,
     ACTION_SEND_FILE,
     ACTION_SEND_TEXT,
     load_confirmation_policy,
 )
+from pro_katalk.services.quote_reply import check_quoted, plan_quote
 from pro_katalk.services.reply_reaction import plan_reply_reaction, press_reply_reaction
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.send_confirmation import consume_confirmation, request_confirmation
@@ -88,6 +90,7 @@ def _refuse_files_over_limit(file_paths: list[str], maximum_megabytes: int) -> N
 def send_message(
     chat_name: str | None, text: str | None, file_paths: list[str], is_dry_run: bool, confirm_token: str | None = None,
     is_ask_only: bool = False, chat_id: int | None = None, reply_to_log_id: int | None = None,
+    quote_log_id: int | None = None,
 ) -> CommandResult:
     """Validate > pick one chat > (dry run stops) > the user's yes > send files, then text > find it in the database.
     None = self chat, unless chat_id names the room."""
@@ -102,6 +105,8 @@ def send_message(
         raise ProKaTalkError(
             "file_not_found", "A file does not exist; nothing was sent", ["Check the path"], data={"missing": missing_paths}
         )
+    if quote_log_id is not None and (resolved_paths or not text):
+        raise ProKaTalkError("reply_needs_text", "A quoted reply takes a text only; nothing was sent", ["pro-katalk send --help"])
     preferences = load_send_preferences()
     _refuse_files_over_limit(resolved_paths, preferences.maximum_file_megabytes)
 
@@ -118,12 +123,15 @@ def send_message(
         is_alias = picked.alias is not None
         policy = load_confirmation_policy()
         is_self_chat = row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF)
+        quote = None if quote_log_id is None else plan_quote(quote_log_id, identity)
+        # A quoted reply is its own action
+        text_action = ACTION_REPLY if quote else ACTION_SEND_TEXT
         # --ask: the draft of a proposed reply gets its token and is never sent without the user's yes
         needs_confirmation = is_ask_only or picked.should_always_confirm or any(
             policy.needs_confirmation(
                 action, row.name, is_self_chat, is_alias, picked.shared_title_proof is not None,
                 identity.chat_id if identity else None)
-            for action, is_included in ((ACTION_SEND_TEXT, bool(text)), (ACTION_SEND_FILE, bool(resolved_paths)))
+            for action, is_included in ((text_action, bool(text)), (ACTION_SEND_FILE, bool(resolved_paths)))
             if is_included
         )
         reaction = None if reply_to_log_id is None else plan_reply_reaction(reply_to_log_id, identity)
@@ -139,16 +147,19 @@ def send_message(
             plan["room"] = room
         if shown_reaction:
             plan["reaction"] = shown_reaction
+        shown_quote = quote.to_shown_dict() if quote else None
+        if shown_quote:
+            plan["quote"] = shown_quote
         if is_dry_run:
             plan["needs_confirmation"] = needs_confirmation
             return CommandResult(is_ok=True, code="dry_run", summary="The chat was found; nothing was sent", data=plan)
         room_key = identity.chat_id if identity else None
         # A token that is given is always checked, also when this send would not have asked: it covers one send
         if confirm_token is not None:
-            consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key, shown_reaction)
+            consume_confirmation(confirm_token, row.name, text, resolved_paths, room_key, shown_reaction, shown_quote)
         elif needs_confirmation:
             return request_confirmation(
-                row.name, text, resolved_paths, room_key, room, picked.should_always_confirm, shown_reaction)
+                row.name, text, resolved_paths, room_key, room, picked.should_always_confirm, shown_reaction, shown_quote)
         with screen.open_chat(row) as chat:
             # Two chats of one title: the window proves which one it is before anything goes into it
             if picked.shared_title_proof:
@@ -159,11 +170,19 @@ def send_message(
                     chat.raise_if_draft_in_input()
                 plan["reaction"] = press_reply_reaction(chat, reaction)
             try:
-                delivery = _send_files_then_text(chat, resolved_paths, text, identity)
+                if quote:
+                    with chat.quoting(quote.history, quote.index):
+                        delivery = _send_files_then_text(chat, [], text, identity)
+                    plan["quote"] = check_quoted(quote, delivery)
+                else:
+                    delivery = _send_files_then_text(chat, resolved_paths, text, identity)
             except Exception as error:
                 raise _with_done_reaction(error, plan.get("reaction")) from error
     hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
     summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
+    if quote and not plan["quote"]["is_quote_confirmed"]:
+        summary = "Handed to KakaoTalk, but not confirmed as a quoted reply"
+        hints.append("Do not send it again: ask the user to look at the chat")
     if delivery.get("is_text_changed"):
         summary = "Sent, but the chat holds it with a different text"
         hints.append("Never send this text again: tell the user and let them look at the chat")

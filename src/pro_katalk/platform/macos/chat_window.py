@@ -28,6 +28,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     clipboard_holding_files,
     press_key,
 )
+from pro_katalk.platform.macos.message_changing import delete_message_here, edit_message, quoting
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.message_sharing import open_share_picker
 from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
@@ -184,6 +185,23 @@ class MacosOpenedChat:
         focused_element = read_attribute(self._application, "AXFocusedUIElement")
         if focused_element != self._input_field:
             raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")
+
+    def quoting(self, history, target_index: int):
+        raise_window(self._window)
+        return quoting(self._window, _history_area(self._window), history, target_index)
+
+    def edit_message(self, history, target_index: int, new_text: str, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        edit_message(
+            self._window, _history_area(self._window), self._input_field, history, target_index, new_text,
+            should_still_press,
+        )
+
+    def delete_message_here(self, history, target_index: int, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        delete_message_here(self._window, _history_area(self._window), history, target_index, should_still_press)
 
     def raise_if_draft_in_input(self) -> None:
         if read_attribute(self._input_field, "AXValue"):

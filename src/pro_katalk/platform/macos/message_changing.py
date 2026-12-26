@@ -1,0 +1,172 @@
+"""Quote, edit or delete one message of an open chat window. Every step is read back before the next press, and a
+step that looks different closes what was opened. No coordinate clicks."""
+
+import threading
+from contextlib import contextmanager
+
+import HIServices
+
+from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.platform.chat_screen import MessageLine
+from pro_katalk.platform.macos import screen_elements
+from pro_katalk.platform.macos.accessibility import (
+    children_of,
+    find_child,
+    press,
+    read_attribute,
+    wait_until,
+    write_attribute,
+)
+from pro_katalk.platform.macos.message_reaction import MENU_WAIT_SECONDS, find_message_cell
+
+
+def _stopped(code: str, summary: str) -> ProKaTalkError:
+    return ProKaTalkError(code, f"{summary}; nothing was changed", ["Keep hands off the Mac and run the command again"])
+
+
+def _buttons(element, name: str) -> list:
+    """By title or description: icon buttons such as 닫기 carry their name only in the description"""
+    return [
+        b for b in children_of(element, "AXButton")
+        if name in (read_attribute(b, "AXTitle"), read_attribute(b, "AXDescription"))
+    ]
+
+
+def _press_only_button(element, name: str) -> None:
+    """press() may report failure for a press KakaoTalk carries out, so only the next screen or the database says
+    what happened: stop here only when there is no such button to press"""
+
+    def pressable() -> list | None:
+        found = _buttons(element, name)
+        return found if len(found) == 1 and read_attribute(found[0], "AXEnabled") is not False else None
+
+    # A bar draws its label before its buttons
+    found = wait_until(pressable, MENU_WAIT_SECONDS)
+    if found is None:
+        raise _stopped("message_button_unavailable", f'The "{name}" button is not there to press')
+    press(found[0])
+
+
+def _texts(element) -> list[str]:
+    return [str(read_attribute(part, "AXValue") or "") for part in children_of(element, "AXStaticText")]
+
+
+def _find_cell(history_area, history: list[MessageLine], target_index: int):
+    cell = wait_until(lambda: find_message_cell(history_area, history, target_index), MENU_WAIT_SECONDS)
+    if cell is None:
+        raise _stopped("message_target_uncertain", "The message could not be told apart on screen")
+    return cell
+
+
+def _choose_menu_item(cell, title: str) -> None:
+    if find_child(cell, "AXMenu") is not None:
+        raise _stopped("message_menu_already_open", "A menu is already open here")
+    # AXShowMenu may not return while the menu is open, so it runs beside the reader
+    threading.Thread(target=HIServices.AXUIElementPerformAction, args=(cell, "AXShowMenu"), daemon=True).start()
+    menu = wait_until(lambda: find_child(cell, "AXMenu"), MENU_WAIT_SECONDS)
+    if menu is None:
+        raise _stopped("message_menu_not_opened", "The menu of this message did not open")
+    items = [item for item in children_of(menu, "AXMenuItem") if read_attribute(item, "AXTitle") == title]
+    if len(items) != 1 or read_attribute(items[0], "AXEnabled") is False:
+        HIServices.AXUIElementPerformAction(menu, "AXCancel")
+        raise _stopped("message_menu_item_missing", f'The menu of this message has no usable "{title}"')
+    # As with buttons: the next screen tells whether it worked
+    press(items[0])
+
+
+def _close_bar(window) -> None:
+    """The reply or edit bar above the input; the input is then as it was before"""
+    for button in _buttons(window, screen_elements.CLOSE_BAR_BUTTON_TITLE):
+        press(button)
+
+
+@contextmanager
+def quoting(window, history_area, history: list[MessageLine], target_index: int):
+    """The reply bar of exactly that message is up while the block runs"""
+    _choose_menu_item(_find_cell(history_area, history, target_index), screen_elements.REPLY_MENU_TITLE)
+    wanted = history[target_index].text.rstrip()
+
+    def is_bar_of_target() -> bool:
+        quoted = [str(read_attribute(area, "AXValue") or "").rstrip() for area in children_of(window, "AXTextArea")]
+        has_label = any(text.endswith(screen_elements.REPLY_BAR_SUFFIX) for text in _texts(window))
+        return has_label and quoted == [wanted]
+
+    try:
+        if wait_until(lambda: is_bar_of_target() or None, MENU_WAIT_SECONDS) is None:
+            raise _stopped("reply_bar_not_shown", "The reply bar does not show that message")
+        yield
+    except BaseException:
+        _close_bar(window)
+        raise
+
+
+def edit_message(
+    window, history_area, input_field, history: list[MessageLine], target_index: int, new_text: str,
+    should_still_press,
+) -> None:
+    cell = _find_cell(history_area, history, target_index)
+    _choose_menu_item(cell, screen_elements.EDIT_MENU_TITLE)
+
+    def is_editing() -> bool:
+        return screen_elements.EDIT_BAR_LABEL in _texts(window)
+
+    try:
+        if wait_until(lambda: is_editing() or None, MENU_WAIT_SECONDS) is None:
+            raise _stopped("edit_mode_not_shown", "KakaoTalk did not start editing this message")
+        # The box holds the message being edited: anything else means another message was opened
+        if str(read_attribute(input_field, "AXValue") or "").rstrip() != history[target_index].text.rstrip():
+            raise _stopped("edit_target_differs", "The text being edited is not the chosen message")
+        if not write_attribute(input_field, "AXValue", new_text) or read_attribute(input_field, "AXValue") != new_text:
+            raise _stopped("text_not_entered", "The new text could not be entered")
+        if not should_still_press():
+            raise _stopped("edit_target_moved", "The message changed while editing")
+        _press_only_button(window, screen_elements.EDIT_BUTTON_TITLE)
+        if wait_until(lambda: not is_editing() or None, MENU_WAIT_SECONDS) is None:
+            sheet = find_child(window, "AXSheet")
+            # KakaoTalk's own words, such as a time limit
+            shown = " ".join(_texts(sheet)) if sheet is not None else ""
+            for button in children_of(sheet, "AXButton")[:1] if sheet is not None else []:
+                press(button)
+            raise ProKaTalkError(
+                "edit_refused", "KakaoTalk did not take the edit", ["Tell the user what KakaoTalk says"],
+                data={"kakaotalk_says": shown},
+            )
+    except BaseException:
+        _close_bar(window)
+        raise
+
+
+def delete_message_here(
+    window, history_area, history: list[MessageLine], target_index: int, should_still_press
+) -> None:
+    """"나에게서만 삭제": choose > check that one row only > confirm > the sheet > delete"""
+    _choose_menu_item(_find_cell(history_area, history, target_index), screen_elements.DELETE_HERE_MENU_TITLE)
+
+    def checked_cells() -> list:
+        table = find_child(history_area, "AXTable")
+        cells = [cell for row in children_of(table, "AXRow") for cell in children_of(row, "AXCell")]
+        return [c for c in cells if any(read_attribute(b, "AXValue") for b in children_of(c, "AXCheckBox"))]
+
+    try:
+        cell = _find_cell(history_area, history, target_index)
+        boxes = wait_until(lambda: children_of(cell, "AXCheckBox") or None, MENU_WAIT_SECONDS)
+        if not boxes or len(boxes) != 1 or checked_cells():
+            raise _stopped("delete_selection_unexpected", "The message selection looks different than expected")
+        press(boxes[0])
+        # One message and only that one: a second checked row would be deleted with it
+        if wait_until(lambda: checked_cells() == [cell] or None, MENU_WAIT_SECONDS) is None:
+            raise _stopped("delete_selection_unexpected", "Something else than this message is selected")
+        _press_only_button(window, screen_elements.SELECTION_CONFIRM_TITLE)
+        sheet = wait_until(lambda: find_child(window, "AXSheet"), MENU_WAIT_SECONDS)
+        if sheet is None or screen_elements.DELETE_SHEET_TITLE not in _texts(sheet):
+            raise _stopped("delete_dialog_unexpected", "The delete dialog looks different than expected")
+        if not should_still_press():
+            raise _stopped("delete_target_moved", "The message changed while choosing")
+        _press_only_button(sheet, screen_elements.DELETE_BUTTON_TITLE)
+    except BaseException:
+        sheet = find_child(window, "AXSheet")
+        for button in _buttons(sheet, screen_elements.SELECTION_CANCEL_TITLE) if sheet is not None else []:
+            press(button)
+        for button in _buttons(window, screen_elements.SELECTION_CANCEL_TITLE):
+            press(button)
+        raise

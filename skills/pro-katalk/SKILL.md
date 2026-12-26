@@ -180,6 +180,20 @@ pro-katalk config reaction "미니 문방구/연필"       # change the default
 
 **Answering as the assistant:** give `send` the message you answer with `--reply-to <log_id>` (from `read` or `watch`). That message first gets the room's reaction, then the reply goes out; the preview shows it under `data.reaction`, and one yes covers both. No `--reply-to` when the user starts the talk themselves. No reaction goes on their own message, in the chat with yourself, when writing as the user, or when one is already there (`data.reaction.skipped`); the reply is sent anyway, and a failed reaction is not retried. Off: `config reply-reaction off`; for one person or room, `style set ... reply_reaction off` (see **Speaking style**). This is a reaction plus a normal message, not KakaoTalk's quoted reply.
 
+## Changing what was sent (macOS)
+
+```bash
+pro-katalk send "work" "that works" --quote <log_id>    # KakaoTalk's quoted reply (text only)
+pro-katalk edit "work" <log_id> "new text"              # the user's own text
+pro-katalk delete "work" <log_id>                       # the user's own text, THIS COMPUTER ONLY
+```
+
+- **Before any `delete`, say the difference first:** it is removed on this computer only and **stays on the user's phone and for everyone else** (이 컴퓨터에서만 지워지고 휴대폰과 상대방에게는 남아요). Someone who says "지워 줘" usually means for the others too. "Delete for everyone" is not supported: ask them to do it in KakaoTalk on the phone or PC.
+- `edit` and `delete` take one `log_id` of the user's own text message (from `read`), never several. Both ask first: run without `--confirm`, show the message (and for delete `data.scope`), then run again with the token.
+- Unsent text in the input box stops both. `edit_refused` carries KakaoTalk's own words (`data.kakaotalk_says`): pass them on. `edit_not_confirmed` / `delete_not_confirmed`: ask the user to look; never run it again.
+- Whether others see that an edited message was edited is not known: say so if asked.
+- `--quote` makes the message itself a reply that shows the quoted one. `--reply-to` only puts a reaction on the answered message first. Use `--reply-to` when answering as the assistant; add `--quote` only when the user asks to reply to that message, or it would be unclear which one is answered.
+
 ## Is what you read up to date? (macOS)
 
 Every command that reads the database (`chats`, `read`, `search`, `notices`, `posts`, `unread` and the rest) reads the database on this computer and carry `data.freshness` (`newest_message_at`, `is_signed_in`, `warning`). When `warning` is not null, say so **before** answering, above all for "latest" or "most recent" questions: newer messages may be missing (KakaoTalk not running or signed out receives nothing). Ask the user to open and sign in to KakaoTalk (or run `login`) and read again.

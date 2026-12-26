@@ -18,6 +18,9 @@ ACTION_SEND_TEXT = "send-text"
 ACTION_SEND_FILE = "send-file"
 ACTION_FORWARD = "forward"
 ACTION_REACT = "react"
+ACTION_EDIT = "edit"
+ACTION_DELETE = "delete"
+ACTION_REPLY = "reply"
 ACTIONS = tuple(action.key for action in REGISTERED_ACTIONS)
 
 # A forward into a room of this many people or more asks, unless that very room was set to auto
@@ -85,6 +88,8 @@ class ConfirmationPolicy:
             return True
         modes = self.room_modes(action, room_title, is_self_chat, chat_id)
         if MODE_ASK in modes:
+            return True
+        if ACTIONS_BY_KEY[action].is_auto_only_by_room and MODE_AUTO not in modes:
             return True
         # Easy to aim wrong, or seen by many: only a setting for this chat id stops the question
         is_wide = ACTIONS_BY_KEY[action].is_asked_for_wide_rooms and _may_have_wide_audience(

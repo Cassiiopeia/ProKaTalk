@@ -19,7 +19,7 @@ REPLY_TYPE_LABEL = "reply"
 QUOTED_TEXT_LIMIT = 80
 
 
-def _answered_log_id(database: ChatDatabase, chat_id: int, log_id: int) -> int | None:
+def read_answered_log_id(database: ChatDatabase, chat_id: int, log_id: int) -> int | None:
     row = database.connection.execute(
         "SELECT attachment FROM NTChatMessage WHERE chatId = ? AND logId = ?", (chat_id, log_id)
     ).fetchone()
@@ -64,7 +64,7 @@ def add_reply_sources(database: ChatDatabase, entries: list[dict]) -> list[dict]
     for entry in entries:
         if entry.get("type_label") != REPLY_TYPE_LABEL:
             continue
-        source_log_id = _answered_log_id(database, entry["chat_id"], entry["log_id"])
+        source_log_id = read_answered_log_id(database, entry["chat_id"], entry["log_id"])
         if source_log_id is not None:
             entry["reply_to"] = _describe_source(directory, entry["chat_id"], source_log_id)
     return entries

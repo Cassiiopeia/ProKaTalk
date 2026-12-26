@@ -315,6 +315,21 @@
         "say": "Do not look at the family room"
       }
     },
+    "quote_reply": {
+      "group": "send",
+      "ko": {"title": "골라서 답장", "line": "메시지 하나를 인용해 답해요.", "say": "민아가 시간 물은 말에 답장으로 좋다고 해"},
+      "en": {"title": "Quoted reply", "line": "Answers one message, quoting it.", "say": "Reply to Mina's question about the time: that works"}
+    },
+    "edit_message": {
+      "group": "send",
+      "ko": {"title": "보낸 글 고치기", "line": "내가 보낸 글을 바꿔요.", "say": "방금 보낸 거 '7시'를 '8시'로 고쳐"},
+      "en": {"title": "Edit a sent text", "line": "Changes a text you sent.", "say": "Fix what I just sent: 8, not 7"}
+    },
+    "delete_message": {
+      "group": "send",
+      "ko": {"title": "내 화면에서 지우기", "line": "이 컴퓨터에서만 지워지고 휴대폰과 상대방에게는 남아요.", "say": "방금 보낸 거 내 컴퓨터에서 지워 줘"},
+      "en": {"title": "Delete from this computer", "line": "Gone on this computer only: it stays on your phone and for everyone else.", "say": "Delete what I just sent from this computer"}
+    },
     "auto_login": {
       "group": "settings",
       "ko": {

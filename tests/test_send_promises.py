@@ -120,10 +120,10 @@ def test_two_chats_of_one_title_get_a_text_only_on_rows_no_other_chat_has(
     send, monkeypatch, capsys, rival_stored, window, expected
 ):
     database = sqlite3.connect(":memory:")
-    database.execute("CREATE TABLE NTChatMessage (chatId, logId, message, authorId, sentAt, type)")
+    database.execute("CREATE TABLE NTChatMessage (chatId, logId, message, authorId, sentAt, type, status DEFAULT 1)")
     for chat_id, texts in ((1, WANTED_TEXTS), (2, rival_stored)):
         database.executemany(
-            "INSERT INTO NTChatMessage VALUES (?, ?, ?, 9, ?, 1)",
+            "INSERT INTO NTChatMessage VALUES (?, ?, ?, 9, ?, 1, 1)",
             [(chat_id, n, text, FIRST_SENT_AT + n * 60) for n, text in enumerate(texts)],
         )
     rooms = RoomDirectory([RoomIdentity(chat_id, "work", ROOM_KIND_GROUP, 3, 0) for chat_id in (1, 2)])

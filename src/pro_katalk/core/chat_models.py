@@ -48,6 +48,8 @@ MESSAGE_TYPE_LABELS = {
     100: "card",
 }
 TEXT_MESSAGE_TYPES = (1, 26)
+# NTChatMessage.status of a message deleted on this computer only ("나에게서만 삭제"): the row stays in the database
+DELETED_HERE_STATUS = 2
 
 
 def cut_long_text(message_fields: dict, maximum_characters: int) -> dict:

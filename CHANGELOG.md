@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.36.1  
-**Last updated:** 2026-12-26T19:06:32Z  
+**Current version:** 0.37.0  
+**Last updated:** 2026-12-26T19:35:07Z  
+
+---
+
+## [0.37.0] - 2026-12-26
+
+**PR:** #378  
+
+**New features**
+- Faster reaction when you call the assistant, as a setting per room that is off by default: `assistant on <chat> --until <time> --keep-window` (macOS). It keeps the room window open. In 5 calls the median was 3.3 seconds (slowest 3.6), against about 9 seconds without it
+- While this is on, new messages in that room are marked as read right away
+- When the assistant has ended, the next assistant command closes the window the tool opened
 
 ---
 

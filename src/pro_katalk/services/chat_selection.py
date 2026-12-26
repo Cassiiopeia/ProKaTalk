@@ -144,10 +144,36 @@ def _pick_self_chat(screen: ChatScreen, preferences: SendPreferences) -> ChatRow
     return row
 
 
-def pick_room(screen: ChatScreen, chat_name: str | None, preferences: SendPreferences) -> PickedRoom:
-    """Self chat (None or a self alias) > alias > title; a title shared by two rooms is refused"""
+def _find_nickname_room_id(chat_name: str, directory: RoomDirectory | None) -> int | None:
+    """The room of a reading nickname (config chat-alias); None when the word is that room's own title"""
+    read_preferences = load_chat_preferences()
+    chat_id = read_preferences.chat_id_by_alias.get(chat_name)
+    room = directory.find_by_id(chat_id) if directory and chat_id is not None else None
+    if room is None or is_same_room_name(room.name, chat_name):
+        return None
+    if chat_id in read_preferences.excluded_chat_ids:
+        raise ProKaTalkError("chat_excluded", "This chat is on the exclude list; nothing was sent", ["pro-katalk config show"])
+    if directory.find_named(chat_name):
+        raise ProKaTalkError(
+            "chat_name_ambiguous",
+            "This word is a nickname of one room and the title of another; nothing was sent",
+            ["Ask the user which one. To drop the nickname: pro-katalk config remove-chat-alias <name>"],
+            data={"candidates": [room.name, chat_name]},
+        )
+    return chat_id
+
+
+def pick_room(
+    screen: ChatScreen, chat_name: str | None, preferences: SendPreferences, is_title_only: bool = False
+) -> PickedRoom:
+    """Self chat (None or a self alias) > alias > nickname > title; a title shared by two rooms is refused.
+    is_title_only: the name is a title from the database, never looked up as a nickname"""
     alias = preferences.find_room_alias(chat_name) if chat_name is not None else None
     directory = load_room_directory()
+    if chat_name is not None and alias is None and not is_title_only:
+        nickname_room_id = _find_nickname_room_id(chat_name, directory)
+        if nickname_room_id is not None:
+            return pick_room_by_chat_id(screen, nickname_room_id, preferences)
     if chat_name is None or (alias and alias.is_self_chat):
         row = _pick_self_chat(screen, preferences)
         identity = directory.find_self() if directory else None
@@ -219,7 +245,7 @@ def pick_room_by_chat_id(screen: ChatScreen, chat_id: int, preferences: SendPref
     rivals = [other for other in directory.find_named(room.name) if other.chat_id != chat_id]
     if rivals and room.kind != ROOM_KIND_SELF:
         return _pick_shared_title(screen, room, rivals, preferences)
-    picked = pick_room(screen, None if room.kind == ROOM_KIND_SELF else room.name, preferences)
+    picked = pick_room(screen, None if room.kind == ROOM_KIND_SELF else room.name, preferences, is_title_only=True)
     if picked.identity is None or picked.identity.chat_id != chat_id:
         raise ProKaTalkError(
             "chat_id_not_proven", "The room on screen could not be proven to be this id; nothing was sent",

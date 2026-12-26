@@ -40,12 +40,17 @@ def setting_names() -> list[str]:
     return actions + [STYLE_PREFIX + field.name for field in STYLE_FIELDS]
 
 
+def setting_entries() -> dict[str, dict]:
+    """Every word about a setting, keyed by its name. The one place to change when settings get their own registry."""
+    return load_guide()["settings"]
+
+
 def check_guide(guide: dict) -> list[str]:
     """Words that are missing or left over: every setting needs a sentence to say, and no entry may outlive its key."""
-    names = setting_names()
-    problems = [f"feature_guide.json has no words for the setting {name}" for name in names if name not in guide["settings"]]
+    names, entries = setting_names(), setting_entries()
+    problems = [f"feature_guide.json has no words for the setting {name}" for name in names if name not in entries]
     keys = {feature.key for feature in FEATURES}
-    stale = [f"setting {name}" for name in guide["settings"] if name not in names]
+    stale = [f"setting {name}" for name in entries if name not in names]
     stale += [f"feature {key}" for key in guide["features"] if key not in keys]
     problems += [f"feature_guide.json words what no longer exists: {entry}" for entry in stale]
     return problems
@@ -94,7 +99,7 @@ def settings_html(language: str) -> str:
     items = "".join(
         f'<li><b>{escape(entry[language]["title"])}</b><p class="chips">{_chips(_setting_platforms(entry))}</p>'
         f'<q class="say">{escape(entry[language]["say"])}</q></li>'
-        for entry in load_guide()["settings"].values()
+        for entry in setting_entries().values()
     )
     return f'<ul class="settings land">{items}</ul>'
 
@@ -117,7 +122,7 @@ def features_markdown(language: str) -> str:
 
 def settings_markdown(language: str) -> str:
     rows = [SETTING_HEADERS[language], "|---|---|---|---|"]
-    for entry in load_guide()["settings"].values():
+    for entry in setting_entries().values():
         rows.append(f"| {entry[language]['say']} | {entry[language]['title']} | {_marks(_setting_platforms(entry))} |")
     return "\n".join(rows)
 

@@ -153,7 +153,7 @@ Say it to your agent; no file to edit.
 | Send photos without asking | Confirmation per kind of send | ✅ | unverified |
 | Always ask me for this room | Confirmation per room | ✅ | unverified |
 | Don't react before you answer | React to a message before answering it | unverified | — |
-| Brief me without asking | Briefing without asking | ✅ | ✅ |
+| Brief me without asking | Briefing without asking | ✅ | — |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
 | Call this room 'lunch' | Room nickname | ✅ | ✅ |

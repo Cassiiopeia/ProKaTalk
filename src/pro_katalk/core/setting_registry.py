@@ -154,6 +154,8 @@ SETTINGS: tuple[Setting, ...] = (
         ("Brief me without asking",), ("챙길 것은 묻지 말고 바로 알려 줘",),
         command="config briefing <on|off>", say_name="briefing", say_position=40,
         loosens=never_loosens,
+        # `briefing` itself is not on Windows, so the sentence has nothing to skip the question for there
+        platforms=(PLATFORM_MACOS,),
         is_strict=False, simple_command_name="briefing", simple_command_position=30,
         saved_texts=("The briefing is now shown without asking first", "The briefing is now shown only after asking"),
         shown_position=30,

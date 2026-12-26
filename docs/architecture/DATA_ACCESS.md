@@ -77,7 +77,7 @@ Only column names were looked at for these. Check the real format before buildin
 
 - Only what this Mac has synced is in the file; older history that never reached this device is not there.
 - A KakaoTalk update can change the schema or the key rule.
-- Windows storage location and format are not verified.
+- Windows has no database reader: the files are encrypted and no key can be derived from on-disk values on a current build (see below, and #210 for how that was checked).
 - Chat content, keys and account ids never go into the repository, issues, logs or command hints.
 
 ## Windows: reading through the app
@@ -103,7 +103,12 @@ Limits: positions in the drawer and the main window are pixels at 100% scale tim
 | `unread`, `watch`, `waiting`, `briefing` | They need the chat list or system notifications (see above); neither gives dependable text |
 | `recover-account` | It only serves the database reader, and no key can be derived from on-disk values on a current build |
 | `style` for a room or a person | Styles are kept by chat id, which Windows does not have. The default style works |
-| `notices`, `posts`, `members`, `calls`, `events`, `attachments` | Not built yet (#210). Pictures of the window (`view`, `media`) are what can be read today |
+| `notices`, `posts`, `members`, `calls`, `events`, `attachments` | Not built yet (#210). Pictures of the window (`view`, `media`) are what can be read today. Whether the app's export or its screens could give the same output: not checked |
+| `assistant` | Not built. Waiting for a call needs new messages to be noticed, which `watch` does not do on Windows either (see above) |
+| `react`, `send --quote`, `edit`, `delete` | Not built. They act on one message chosen by its `log_id` from the database, which Windows does not have. Whether the app's own screen could be used to choose a message instead: not checked |
+| `forward` | Not built. It takes a message by `log_id` as above. Forwarding from the app's screen: not checked |
+| Deleting for everyone | Being researched on both systems, not built on either. On Windows: not checked |
+| Controlling KakaoTalk's own window and settings | Being researched on both systems, not built on either. On Windows: not checked |
 
 ## Freshness (macOS)
 

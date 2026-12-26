@@ -93,9 +93,12 @@ class Win32RoomDesktop(Win32Desktop):
 
     def is_owned_by(self, window_handle: int, owner_handle: int) -> bool:
         """Through the chain of owners, so a message box of our own dialog counts too."""
-        owner = win32gui.GetWindow(window_handle, win32con.GW_OWNER)
-        while owner and owner != owner_handle:
-            owner = win32gui.GetWindow(owner, win32con.GW_OWNER)
+        try:
+            owner = win32gui.GetWindow(window_handle, win32con.GW_OWNER)
+            while owner and owner != owner_handle:
+                owner = win32gui.GetWindow(owner, win32con.GW_OWNER)
+        except win32gui.error:  # gone meanwhile: nothing of ours to touch
+            return False
         return owner == owner_handle
 
     def post_click(self, window_handle: int, x: int, y: int, hold_seconds: float = INPUT_SETTLE_SECONDS) -> None:

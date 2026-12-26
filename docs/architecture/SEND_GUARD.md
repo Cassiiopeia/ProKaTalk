@@ -89,7 +89,9 @@ The user does not edit the file: `pro-katalk config` and `pro-katalk alias` writ
 | Stop | `assistant off`, or the user writing "그만 봐" with a calling word in the room |
 | Record | `assistant log`: times, ids and results, no text; one notice to the chat with yourself when it is turned on |
 
-An answer to somebody else's message also asks for any run of 7 or more digits, however it is written between them (only whole dates, times of day and digits the user wrote in that room pass). Sums of money and versions can ask for this reason; that is accepted.
+An answer to somebody else's message also asks for any run of 7 or more digits, however it is written between them (only whole dates, times of day and digits the user wrote in that room pass). Sums of money and versions can ask for this reason; that is accepted. Digits in a map link count like any other number. A number that lies wholly in an answer already sent does not ask again; only one the new answer is part of. A lone "이" before a word is read as "this", not as 2.
+
+In the chat with yourself no reaction is put on a call. Turning the assistant on again keeps the record of what it sent. When the new grant lets more people call, what others wrote before it is not heard.
 
 ### What the tool cannot stop
 

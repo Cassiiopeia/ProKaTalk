@@ -193,7 +193,8 @@ def answer(
         reply_to_log_id = log_id
         if is_covered:
             granted_actions = (ACTION_SEND_TEXT, ACTION_REPLY)
-            if may_react:
+            # The chat with yourself (no room name) gets no reaction on a call
+            if may_react and room_name is not None:
                 granted_actions += (ACTION_REACT,)
             else:
                 # A reaction the grant does not cover would turn the whole answer into a question

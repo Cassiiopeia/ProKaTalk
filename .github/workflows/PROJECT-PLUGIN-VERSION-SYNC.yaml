@@ -57,20 +57,7 @@ jobs:
       - name: Write the version into each manifest
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set_version() {  # file, jq filter
-            [ -f "$1" ] || { echo "skip: $1 not found"; return 0; }
-            jq --arg v "$VERSION" "$2" "$1" > tmp.json && mv tmp.json "$1"
-            echo "synced: $1 -> $VERSION"
-          }
-          set_version .claude-plugin/plugin.json '.version = $v'
-          set_version .claude-plugin/marketplace.json '.plugins[].version = $v'
-          set_version .codex-plugin/plugin.json '.version = $v'
-          set_version gemini-extension.json '.version = $v'
-          # The skill installs exactly this CLI version, so it must move with the release
-          SKILL=skills/pro-katalk/SKILL.md
-          sed -i -E "s/^Skill version: \`[^\`]*\`/Skill version: \`$VERSION\`/" "$SKILL"
-          grep -qF "Skill version: \`$VERSION\`" "$SKILL" || { echo "::error::No 'Skill version' line in $SKILL"; exit 1; }
+        run: bash .github/scripts/stamp_plugin_versions.sh "$VERSION"
 
       - name: Commit and push
         env:

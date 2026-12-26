@@ -26,11 +26,11 @@ EVERYONE_SCOPE_KOREAN = "대화방의 모두에게서 지워지고 되돌릴 수
 
 
 def _row(database, chat_id: int, log_id: int) -> tuple:
-    """(text, sent at, status, revision)"""
+    """(text, sent at, status, type, revision)"""
     return tuple(database.connection.execute(
-        "SELECT coalesce(message, ''), sentAt, status, coalesce(revision, 0) FROM NTChatMessage "
+        "SELECT coalesce(message, ''), sentAt, status, type, coalesce(revision, 0) FROM NTChatMessage "
         "WHERE chatId = ? AND logId = ?", (chat_id, log_id),
-    ).fetchone() or ("", 0, None, 0))
+    ).fetchone() or ("", 0, None, 0, 0))
 
 
 def _load_own_target(database, chat_selector: str, log_id: int, action: str) -> ReactionTarget:
@@ -77,7 +77,8 @@ def _change(
 ) -> CommandResult:
     database = open_database()
     target = _load_own_target(database, chat_selector, log_id, action)
-    text, sent_at = _row(database, target.chat_id, log_id)[:2]
+    before = _row(database, target.chat_id, log_id)
+    text, sent_at = before[:2]
     # A yes for "on this computer only" never covers "for everyone"
     shown = [action, target.chat_id, log_id, text, sent_at, new_text, *(["everyone"] if is_for_everyone else [])]
     plan = {"chat": target.room_name_for_screen or "me", "log_id": log_id, "message": text}
@@ -112,7 +113,8 @@ def _change(
         )
 
     def is_unchanged() -> bool:
-        return _row(database, target.chat_id, log_id)[:2] == (text, sent_at)
+        # Status and type too: a message deleted meanwhile (from the phone) keeps its text and time
+        return _row(database, target.chat_id, log_id)[:4] == before[:4]
 
     preferences = load_send_preferences()
     log_in_if_asked()

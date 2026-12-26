@@ -74,6 +74,7 @@ class MessageLine:
     text: str
     is_own: bool
     sent_at: int  # epoch seconds
+    deleted_below: int = 0  # messages deleted for everyone between this one and the next text message
 
 
 @dataclass(frozen=True)

@@ -68,10 +68,11 @@ def _refused(code: str, summary: str, next_step: str = "Keep hands off the Mac a
 
 
 def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
-    """(cell, text, clock label or "", is own side) of the rows that show message text, top to bottom.
+    """(cell, text, clock label or "", is own side, deletion notices below it) of the rows that show message text, top to bottom.
     newest_count: read from the bottom only that many, as reading a whole long window takes seconds"""
     table = find_child(history_area, "AXTable") if history_area else None
     rows = []
+    notice_count = 0
     for row in reversed(children_of(table, "AXRow") if table else []):
         if newest_count is not None and len(rows) >= newest_count:
             break
@@ -89,14 +90,17 @@ def _text_rows(history_area, newest_count: int | None = None) -> list[tuple]:
             text = str(read_attribute(text_area, "AXValue") or "")
             # The database keeps no text message there, so the notice must not be compared with one
             if text == screen_elements.DELETED_NOTICE_TEXT and abs(left_gap - right_gap) <= CENTERED_TOLERANCE_PIXELS:
+                notice_count += 1
                 continue
-            rows.append((cell, text, clock, left_gap > right_gap))
+            rows.append((cell, text, clock, left_gap > right_gap, notice_count))
+            notice_count = 0
     return rows[::-1]
 
 
 def _is_same_message(row: tuple, line: MessageLine) -> bool:
-    _, text, clock, is_own = row
-    if text.rstrip() != line.text.rstrip() or is_own != line.is_own:
+    _, text, clock, is_own, notice_count = row
+    # Other counts mean the screen and the database are not at the same moment: a neighbor could be taken
+    if text.rstrip() != line.text.rstrip() or is_own != line.is_own or notice_count != line.deleted_below:
         return False
     # A grouped row carries no time: text and side are all it can be checked by
     return CLOCK_PATTERN.search(clock) is None or is_same_clock(clock, line.sent_at)
@@ -131,7 +135,7 @@ def read_shown_messages(history_area) -> list[ShownMessage]:
         if not cells:
             day = _divider_day(table_row) or day
         for cell in cells:
-            _, text, clock, is_own = text_rows[cell]
+            _, text, clock, is_own, _notice_count = text_rows[cell]
             shown.append(ShownMessage(text, is_own, clock, day))
     return shown
 

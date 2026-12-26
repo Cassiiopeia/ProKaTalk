@@ -26,4 +26,5 @@ def _run(arguments) -> CommandResult:
 
 
 COMMAND = CommandSpec(
-    name="delete", summary="Delete one of your own messages (this computer only, or --for-everyone)", run=_run, add_arguments=_add_arguments)
+    name="delete", summary="Delete one of your own messages (this computer only, or --for-everyone)",
+    run=_run, add_arguments=_add_arguments)

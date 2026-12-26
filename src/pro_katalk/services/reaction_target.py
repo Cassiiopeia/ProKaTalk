@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from pro_katalk.core.chat_models import DELETED_HERE_STATUS, TEXT_MESSAGE_TYPES
+from pro_katalk.core.chat_models import DELETED_FOR_EVERYONE_TYPE_FLAG, DELETED_HERE_STATUS, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import MessageLine
@@ -122,6 +122,9 @@ def load_target(
     if found[1] == DELETED_HERE_STATUS:
         raise ProKaTalkError(
             f"{purpose}_target_deleted", "That message is already deleted on this computer", [next_step])
+    if found[0] & DELETED_FOR_EVERYONE_TYPE_FLAG:
+        raise ProKaTalkError(
+            f"{purpose}_target_deleted", "That message is already deleted for everyone", ["Tell the user"])
     if found[0] not in TEXT_MESSAGE_TYPES:
         raise ProKaTalkError(
             f"{purpose}_target_unsupported",

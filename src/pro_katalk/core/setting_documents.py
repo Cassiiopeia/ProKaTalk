@@ -1,69 +1,74 @@
-"""What the documents say about settings, built from the setting registry (written by site/render_settings.py)."""
+"""What the documents say about settings, from the setting registry and the speaking style fields. The site and the
+README tables read `setting_sayings` (site/build.py); the Skill table and config.sample.json are written by
+site/render_settings.py."""
 
 import json
 import re
+from dataclasses import dataclass
 
 from pro_katalk.core.default_config import DEFAULT_CONFIG
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
-from pro_katalk.core.setting_registry import SETTINGS, Setting
+from pro_katalk.core.setting_registry import COMMAND_SAYINGS, SETTINGS
+from pro_katalk.core.speaking_style import STYLE_FIELDS
 
 PLATFORM_LABELS = {PLATFORM_MACOS: "macOS", PLATFORM_WINDOWS: "Windows"}
+STYLE_SAYING_PREFIX = "style."
 BLOCK_PATTERN = re.compile(r"(<!-- settings:start -->\n).*?(<!-- settings:end -->)", re.DOTALL)
 SAMPLE_CONFIG_PATH = "config.sample.json"
-ENGLISH_HEADER = ("| What it changes | You say | Command | System |", "|---|---|---|---|")
-KOREAN_HEADER = ("| 바뀌는 것 | 이렇게 말하면 | 명령 | 지원 |", "|---|---|---|---|")
-SKILL_HEADER = ("| The user says | What it changes | Command | System |", "|---|---|---|---|")
+SKILL_PATH = "skills/pro-katalk/SKILL.md"
+GENERATED_PATHS = (SAMPLE_CONFIG_PATH, SKILL_PATH)
 
 
-def _listed_settings() -> list[Setting]:
-    """Settings a user changes by asking: the ones with a command"""
-    return [setting for setting in SETTINGS if setting.command]
+@dataclass(frozen=True)
+class Saying:
+    """One way a user changes a setting by saying it"""
+
+    name: str  # the config command, "confirm.<way>" or "style.<field>"
+    title: str
+    title_korean: str
+    say: str
+    say_korean: str
+    command: str
+    platforms: tuple[str, ...]
+    unverified_platforms: tuple[str, ...] = ()
+
+
+def setting_sayings() -> list[Saying]:
+    """In document order; a setting without an example sentence never shows"""
+    placed = [
+        (setting.say_position, Saying(
+            setting.say_name, setting.label, setting.label_korean, setting.examples[0], setting.examples_korean[0],
+            setting.command, setting.platforms, setting.unverified_platforms))
+        for setting in SETTINGS if setting.say_name and setting.examples
+    ]
+    placed += [(position, saying) for position, saying in (
+        (position, Saying(*fields)) for position, *fields in COMMAND_SAYINGS)]
+    style_sayings = [
+        Saying(STYLE_SAYING_PREFIX + field.name, field.title, field.title_korean, field.say, field.say_korean,
+               f"style set <level> {field.name} <value>", field.platforms)
+        for field in STYLE_FIELDS if field.say
+    ]
+    return [saying for _, saying in sorted(placed, key=lambda pair: pair[0])] + style_sayings
 
 
 def _cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def _platforms(setting: Setting) -> str:
-    return ", ".join(PLATFORM_LABELS[platform] for platform in setting.platforms)
-
-
-def _table(header: tuple[str, str], rows: list[tuple[str, ...]]) -> str:
-    return "\n".join((*header, *("| " + " | ".join(_cell(cell) for cell in row) + " |" for row in rows))) + "\n"
-
-
-def english_table() -> str:
-    return _table(ENGLISH_HEADER, [
-        (s.label, " / ".join(f'"{example}"' for example in s.examples), f"`{s.command}`", _platforms(s))
-        for s in _listed_settings()
-    ])
-
-
-def korean_table() -> str:
-    return _table(KOREAN_HEADER, [
-        (s.label_korean, " / ".join(f'"{example}"' for example in s.examples_korean), f"`{s.command}`", _platforms(s))
-        for s in _listed_settings()
-    ])
-
-
 def skill_table() -> str:
-    return _table(SKILL_HEADER, [
-        (" / ".join(f'"{example}"' for example in (*s.examples, *s.examples_korean)), s.label, f"`{s.command}`",
-         _platforms(s))
-        for s in _listed_settings()
-    ])
-
-
-TABLE_BY_PATH = {
-    "README.md": english_table,
-    "docs/i18n/README.ko.md": korean_table,
-    "skills/pro-katalk/SKILL.md": skill_table,
-}
+    rows = ["| The user says | What it changes | Command | System |", "|---|---|---|---|"]
+    for saying in setting_sayings():
+        systems = ", ".join(
+            PLATFORM_LABELS[platform] + (" (unverified)" if platform in saying.unverified_platforms else "")
+            for platform in saying.platforms)
+        cells = (f'"{saying.say}" / "{saying.say_korean}"', saying.title, f"`{saying.command}`", systems)
+        rows.append("| " + " | ".join(_cell(cell) for cell in cells) + " |")
+    return "\n".join(rows) + "\n"
 
 
 def render_document(path: str, current_text: str) -> str:
-    """The file as it should be: the sample config whole, the others with their settings block replaced"""
+    """The file as it should be: the sample config whole, the Skill with its settings block replaced"""
     if path == SAMPLE_CONFIG_PATH:
         return json.dumps(DEFAULT_CONFIG, ensure_ascii=False, indent=2) + "\n"
-    table = TABLE_BY_PATH[path]()
+    table = skill_table()
     return BLOCK_PATTERN.sub(lambda found: found[1] + table + found[2], current_text)

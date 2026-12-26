@@ -6,6 +6,7 @@ from pro_katalk.core.reaction_catalog import bare_name, build_keys, search_entri
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
+from pro_katalk.services.login import log_in_if_asked
 from pro_katalk.services.reaction_preferences import load_cached_catalog, load_reaction_preferences, save_catalog
 from pro_katalk.services.reaction_target import load_target, pick_verified_room, resolve_screen_room
 from pro_katalk.services.screen_lock import hold_screen_lock
@@ -53,6 +54,7 @@ def list_reactions(chat_selector: str | None, log_id: int | None, screen_title: 
         preferences = load_send_preferences()
         chat_id, room_name = resolve_screen_room(chat_selector, screen_title, database, preferences)
         target = load_target(database, chat_id, room_name, log_id)
+        log_in_if_asked()
         with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
             picked = pick_verified_room(screen, chat_id, room_name, screen_title, preferences)
             with screen.open_chat(picked.row) as chat, chat.open_reaction_picker(

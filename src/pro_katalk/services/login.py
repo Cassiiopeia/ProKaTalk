@@ -11,6 +11,7 @@ from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
 from pro_katalk.platform.platform_selection import select_login_screen
 from pro_katalk.services.screen_lock import hold_screen_lock
+from pro_katalk.services.setting_values import read_setting
 
 KEYCHAIN_SERVICE_NAME = "pro-katalk"
 EMAIL_ENTRY = "kakaotalk-email"
@@ -93,6 +94,21 @@ def _record_attempt() -> None:
             "login_attempted_recently", "A login was already tried within the hour", ["Log in by hand in KakaoTalk"]
         )
     _write_last_attempt(time.time())
+
+
+def has_saved_login() -> bool:
+    try:
+        _read_saved_login()
+    except ProKaTalkError:
+        return False
+    return True
+
+
+def log_in_if_asked() -> None:
+    """Before the app is used: log in again by itself when the user turned that on and the login screen shows.
+    The same single careful attempt as `login`; what stops it stops the command"""
+    if read_setting("auto_login.is_enabled") and select_login_screen().is_login_screen_shown():
+        log_in()
 
 
 def log_in() -> CommandResult:

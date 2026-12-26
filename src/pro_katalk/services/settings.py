@@ -17,6 +17,7 @@ from pro_katalk.services.confirmation_policy import (
     ACTIONS,
     load_confirmation_policy,
 )
+from pro_katalk.services.login import has_saved_login
 from pro_katalk.services.reaction_preferences import check_reaction_setting
 from pro_katalk.services.safety_loosening import check_loosening
 from pro_katalk.services.setting_values import read_setting
@@ -62,20 +63,27 @@ def show_settings() -> CommandResult:
     return CommandResult(is_ok=True, code="settings_shown", summary="The current settings", data=data)
 
 
-def set_simple_setting(setting: Setting, text: str) -> CommandResult:
-    """An on/off or whole-number setting: checked by its kind, written under its key"""
+def set_simple_setting(setting: Setting, text: str, confirm_token: str | None = None) -> CommandResult:
+    """An on/off or whole-number setting: checked by its kind; a loosening change takes the user's yes"""
     if setting.kind == KIND_INTEGER and (not text.isdecimal() or int(text) < 1):
         raise ProKaTalkError("setting_invalid", "The limit is a whole number of megabytes, 1 or more", ["pro-katalk config show"])
     value = text == "on" if setting.kind == KIND_BOOL else int(text)
     config = _read_valid_config()
+    before = read_setting(setting.key)
+    if setting.loosens(before, value):
+        refusal = check_loosening({"setting": setting.key, "from": before, "to": value}, confirm_token)
+        if refusal is not None:
+            return refusal
     *parents, name = setting.key.split(".")
     block = config
     for parent in parents:
         block = block.setdefault(parent, {})
     block[name] = value
     write_config(config)
-    summary = setting.saved_texts[0 if value is not False else 1]
-    return _saved(summary, {setting.name: value})
+    saved = _saved(setting.saved_texts[0 if value is not False else 1], {setting.name: value})
+    if setting.is_saved_login_needed and value and not has_saved_login():
+        saved.hints.append("No login is saved, so nothing happens yet: ask the user to run in a terminal: pro-katalk auth set")
+    return saved
 
 
 def set_self_chat_name(title: str, confirm_token: str | None) -> CommandResult:

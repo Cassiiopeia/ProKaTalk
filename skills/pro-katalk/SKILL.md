@@ -236,21 +236,27 @@ The user never edits `config.json`, and neither do you: every change goes throug
 <!-- settings:start -->
 | The user says | What it changes | Command | System |
 |---|---|---|---|
-| "Just look from now on" / "앞으로는 묻지 말고 봐 줘" | Show the briefing without asking first | `config briefing <on\|off>` | macOS, Windows |
-| "Call that room 'dev'" / "그 방을 '개발'이라고 부를게" | Short names for chat ids, for reading | `config chat-alias <name> <chat_id>` | macOS, Windows |
-| "Never read that room" / "그 방은 읽지 마" | Chats that are never read | `config exclude <chat_id>` | macOS |
-| "Never read that room" / "그 방은 읽지 마" | Rooms that are never read (by title) | `config exclude <room>` | Windows |
-| "Don't ask before reactions" / "공감은 묻지 말고 해" | Ask before a reaction | `config confirm set react <ask\|auto\|default> [--room <room>]` | macOS |
-| "Stop asking before you send text" / "글은 묻지 말고 보내" | Ask before sending text | `config confirm set send-text <ask\|auto\|default> [--room <room>]` | macOS |
-| "Always ask before sending files" / "파일은 꼭 물어보고 보내" | Ask before sending files | `config confirm set send-file <ask\|auto\|default> [--room <room>]` | macOS |
-| "Always ask before forwarding" / "전달은 꼭 물어봐" | Ask before forwarding | `config confirm set forward <ask\|auto\|default> [--room <room>]` | macOS |
-| "Use the pencil reaction from now on" / "앞으로 공감은 연필로" | Reaction used when none is named | `config reaction <key>` | macOS |
-| "Write to Mina the way I would" / "민아한테는 내 말투로 써 줘" | How messages are written, per person or room | `style set` | macOS, Windows |
-| "My own chat is called 'memo'" / "내 채팅방 이름은 '메모'야" | Title of your own chat window | `config self-chat <title>` | Windows |
-| "Allow files up to 100 MB only" / "파일은 100MB까지만 보내" | Largest file one send may carry (MB) | `config max-file-size <megabytes>` | macOS, Windows |
-| "Don't send files on Windows" / "윈도우에서는 파일 보내지 마" | Send files on Windows | `config windows-files <on\|off>` | Windows |
-| "From now on 'lunch' means that room" / "앞으로 '점심'은 그 방이야" | Room names that send text without asking | `alias add <name> <title>` | macOS, Windows |
-|  | The old on/off switch | `config confirmation <on\|off>` | macOS, Windows |
+| "Send photos without asking" / "사진은 묻지 말고 보내" | Confirmation per kind of send | `config confirm set <action> <ask\|auto\|default>` | macOS, Windows (unverified) |
+| "Always ask me for this room" / "이 방은 꼭 물어봐" | Confirmation per room | `config confirm set <action> <ask\|auto\|default> --room <room>` | macOS, Windows (unverified) |
+| "Brief me without asking" / "챙길 것은 묻지 말고 바로 알려 줘" | Briefing without asking | `config briefing <on\|off>` | macOS, Windows |
+| "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <chat_id>` | macOS |
+| "Include the family room again" / "가족방 다시 봐도 돼" | Bring a room back | `config include <chat_id>` | macOS, Windows |
+| "Call this room 'lunch'" / "이 방을 ‘점심방’이라고 부를게" | Room nickname | `config chat-alias <name> <chat_id>` | macOS, Windows |
+| "Forget the nickname 'lunch'" / "‘점심방’ 별칭 지워 줘" | Remove a nickname | `config remove-chat-alias <name>` | macOS, Windows |
+| "Send files up to 100 MB only" / "파일은 100MB까지만 보내" | Largest file to send | `config max-file-size <megabytes>` | macOS, Windows |
+| "My own chat is called 'Memo'" / "내 채팅방 이름은 ‘메모’야" | Name of your own chat | `config self-chat <title>` | Windows |
+| "Use a heart as my reaction" / "리액션은 하트로 해" | Default reaction | `config reaction <key>` | macOS |
+| "Do not send files" / "파일 보내기는 하지 마" | File sending on Windows | `config windows-files <on\|off>` | Windows |
+| "Log in again by yourself when KakaoTalk logs out" / "카톡이 로그아웃되면 알아서 다시 로그인해" | Logging in again | `config auto-login <on\|off>` | macOS, Windows |
+| "Reset my settings" / "설정 처음으로 돌려 줘" | Reset settings | `config reset` | macOS, Windows |
+| "Write as me from now on" / "이제 내가 쓴 것처럼 보내" | As an assistant or as you | `style set <level> mode <value>` | macOS, Windows |
+| "Call the assistant 'Sprout'" / "비서 이름은 ‘새싹’으로 해" | Assistant name | `style set <level> assistant_name <value>` | macOS, Windows |
+| "Use 'Alex' as my name" / "내 이름은 ‘민수’로 써" | Your name | `style set <level> owner_name <value>` | macOS, Windows |
+| "Start with 'Replying for Alex'" / "첫 줄에 ‘대신 답해요’를 넣어" | Opening line | `style set <level> opening <value>` | macOS, Windows |
+| "Put 🌱 before messages" / "보낼 때 앞에 🌱를 붙여" | Mark before a message | `style set <level> message_mark <value>` | macOS, Windows |
+| "End with '(sent by AI)'" / "끝에 ‘(AI가 보냄)’을 넣어" | Closing line | `style set <level> closing <value>` | macOS, Windows |
+| "Keep it short and polite" / "짧고 정중하게 써" | Tone note | `style set <level> tone_note <value>` | macOS, Windows |
+| "Use a thumbs-up in this room" / "이 방에서는 엄지로 눌러" | Reaction per room or person | `style set <level> reaction <value>` | macOS |
 <!-- settings:end -->
 
 Also: `config show` (all settings), `config confirm show` (what asks), `config reset` (start over, or a broken file answering `config_invalid`; keeps a copy), `config include <chat>` (read an excluded chat again), `config remove-chat-alias <name>`, `alias list` / `alias remove`. `config confirmation off` never covered forwarding; `config confirm set ... --room "<title, alias or me>"` changes one room.

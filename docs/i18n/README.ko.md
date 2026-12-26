@@ -106,28 +106,6 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 
 [보내기 검사 방식](SEND_GUARD.ko.md) · [대화 읽기 방식](DATA_ACCESS.ko.md)
 
-## 말로 바꾸는 설정
-
-<!-- settings:start -->
-| 바뀌는 것 | 이렇게 말하면 | 명령 | 지원 |
-|---|---|---|---|
-| 묻지 않고 브리핑 보여 주기 | "앞으로는 묻지 말고 봐 줘" | `config briefing <on\|off>` | macOS, Windows |
-| 읽기용 채팅 id 별칭 | "그 방을 '개발'이라고 부를게" | `config chat-alias <name> <chat_id>` | macOS, Windows |
-| 읽지 않는 채팅 | "그 방은 읽지 마" | `config exclude <chat_id>` | macOS |
-| 읽지 않는 방(제목) | "그 방은 읽지 마" | `config exclude <room>` | Windows |
-| 공감 달기 전에 묻기 | "공감은 묻지 말고 해" | `config confirm set react <ask\|auto\|default> [--room <room>]` | macOS |
-| 글 보내기 전에 묻기 | "글은 묻지 말고 보내" | `config confirm set send-text <ask\|auto\|default> [--room <room>]` | macOS |
-| 파일 보내기 전에 묻기 | "파일은 꼭 물어보고 보내" | `config confirm set send-file <ask\|auto\|default> [--room <room>]` | macOS |
-| 전달하기 전에 묻기 | "전달은 꼭 물어봐" | `config confirm set forward <ask\|auto\|default> [--room <room>]` | macOS |
-| 기본 공감 | "앞으로 공감은 연필로" | `config reaction <key>` | macOS |
-| 사람·방별 말투 | "민아한테는 내 말투로 써 줘" | `style set` | macOS, Windows |
-| 내 채팅방 창 제목 | "내 채팅방 이름은 '메모'야" | `config self-chat <title>` | Windows |
-| 한 번에 보내는 파일 최대 크기(MB) | "파일은 100MB까지만 보내" | `config max-file-size <megabytes>` | macOS, Windows |
-| Windows 에서 파일 보내기 | "윈도우에서는 파일 보내지 마" | `config windows-files <on\|off>` | Windows |
-| 묻지 않고 글을 보내는 방 이름 | "앞으로 '점심'은 그 방이야" | `alias add <name> <title>` | macOS, Windows |
-| 예전 확인 스위치 |  | `config confirmation <on\|off>` | macOS, Windows |
-<!-- settings:end -->
-
 ## 되는 것
 
 <!-- features:start -->
@@ -170,18 +148,18 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 <!-- settings:start -->
 | 이렇게 말하면 | 바뀌는 것 | macOS | Windows |
 |---|---|---|---|
-| 이제 보낼 때 안 물어봐도 돼 | 보내기 전 확인 | ✅ | ✅ |
-| 사진은 묻지 말고 보내 | 보내기 종류별 확인 | ✅ | ✅ |
-| 이 방은 꼭 물어봐 | 방별 확인 | ✅ | ✅ |
+| 사진은 묻지 말고 보내 | 보내기 종류별 확인 | ✅ | 미확인 |
+| 이 방은 꼭 물어봐 | 방별 확인 | ✅ | 미확인 |
 | 챙길 것은 묻지 말고 바로 알려 줘 | 브리핑을 바로 보기 | ✅ | ✅ |
-| 가족방은 보지 마 | 보지 않을 방 | ✅ | ✅ |
+| 가족방은 보지 마 | 보지 않을 방 | ✅ | — |
 | 가족방 다시 봐도 돼 | 뺀 방 되돌리기 | ✅ | ✅ |
 | 이 방을 ‘점심방’이라고 부를게 | 방 별칭 | ✅ | ✅ |
 | ‘점심방’ 별칭 지워 줘 | 별칭 지우기 | ✅ | ✅ |
 | 파일은 100MB까지만 보내 | 보낼 파일 크기 | ✅ | ✅ |
-| 내 채팅방 이름은 ‘메모’야 | 나와의 채팅 이름 | ✅ | ✅ |
+| 내 채팅방 이름은 ‘메모’야 | 나와의 채팅 이름 | — | ✅ |
 | 리액션은 하트로 해 | 기본 리액션 | ✅ | — |
 | 파일 보내기는 하지 마 | Windows 파일 보내기 | — | ✅ |
+| 카톡이 로그아웃되면 알아서 다시 로그인해 | 로그아웃되면 다시 로그인 | ✅ | ✅ |
 | 설정 처음으로 돌려 줘 | 설정 초기화 | ✅ | ✅ |
 | 이제 내가 쓴 것처럼 보내 | 비서로 쓰기 / 나처럼 쓰기 | ✅ | ✅ |
 | 비서 이름은 ‘새싹’으로 해 | 비서 이름 | ✅ | ✅ |

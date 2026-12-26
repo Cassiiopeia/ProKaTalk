@@ -14,6 +14,7 @@ from pro_katalk.services.chat_preferences import load_send_preferences
 from pro_katalk.services.confirmation_policy import ACTION_REACT, load_confirmation_policy
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_freshness
+from pro_katalk.services.login import log_in_if_asked
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
 from pro_katalk.services.reaction_listing import require_cached_catalog
 from pro_katalk.services.reaction_preferences import (
@@ -217,6 +218,7 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         if answer:
             return answer
 
+    log_in_if_asked()
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         identity = picked.identity

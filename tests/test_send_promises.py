@@ -11,8 +11,10 @@ from types import SimpleNamespace
 import pytest
 
 from pro_katalk.cli.main import main
-from pro_katalk.core.setting_documents import SAMPLE_CONFIG_PATH, TABLE_BY_PATH, render_document
-from pro_katalk.core.setting_registry import SETTINGS_BY_KEY
+from pro_katalk.core.action_registry import Action
+from pro_katalk.core.default_config import DEFAULT_CONFIG
+from pro_katalk.core.setting_documents import GENERATED_PATHS, render_document
+from pro_katalk.core.setting_registry import KIND_BOOL, KIND_CHOICE, SETTINGS_BY_KEY, Setting
 from pro_katalk.platform.chat_screen import ROOM_KIND_GROUP, ChatRow, Room, ShownMessage
 from pro_katalk.services import chat_selection, login, message_sending, screen_lock
 from pro_katalk.services.room_identity import RoomDirectory, RoomIdentity
@@ -249,7 +251,19 @@ def test_every_setting_the_code_reads_is_registered_and_the_documents_follow():
     top_level_keys = {key.split(".")[0] for key in SETTINGS_BY_KEY}
     direct_keys = {key for source in sources.values() for key in re.findall(r'read_config\(\)\.get\("([^"]+)"', source)}
     assert direct_keys - top_level_keys == set()
-    for relative_path in (SAMPLE_CONFIG_PATH, *TABLE_BY_PATH):
+    for relative_path in GENERATED_PATHS:
         text = (repository / relative_path).read_text(encoding="utf-8")
         assert render_document(relative_path, text) == text, f"run site/render_settings.py: {relative_path}"
+
+
+def test_a_registry_entry_cannot_quietly_ask_less():
+    """A forgotten rule stops the program; only reactions are unasked on a new install"""
+    with pytest.raises(ValueError):
+        Setting("new.switch", KIND_BOOL, False, "a", "b", command="config x")
+    with pytest.raises(ValueError):
+        Setting("confirm.forward", KIND_CHOICE, "ask", "a", "b", new_install_value="auto")
+    with pytest.raises(TypeError):
+        Action("new", "send", False, ("text",))
+    assert DEFAULT_CONFIG["confirm"] == {"react": "auto", "rooms": {}}
+    assert all(setting.loosens for setting in SETTINGS_BY_KEY.values() if setting.command)
 

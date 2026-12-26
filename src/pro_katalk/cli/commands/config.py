@@ -61,7 +61,7 @@ def _run(arguments) -> CommandResult:
     if action == "self-chat":
         return settings.set_self_chat_name(values[0], arguments.confirm)
     if action in SIMPLE_SETTINGS:
-        return settings.set_simple_setting(SIMPLE_SETTINGS[action], values[0])
+        return settings.set_simple_setting(SIMPLE_SETTINGS[action], values[0], arguments.confirm)
     if action == "exclude":
         return settings.exclude_chat(values[0])
     if action == "include":

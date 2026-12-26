@@ -274,7 +274,9 @@ def react_to_message(request: ReactRequest) -> CommandResult:
         if answer:
             return answer
 
-    log_in_if_asked()
+    # A reaction that will ask first does not log in (judged by the database name, before the app is looked at)
+    log_in_if_asked(is_only_asking=request.confirm_token is None and load_confirmation_policy().needs_confirmation(
+        ACTION_REACT, room_name or "", room_name is None, chat_id=chat_id))
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         identity = picked.identity

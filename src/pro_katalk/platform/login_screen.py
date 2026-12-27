@@ -41,6 +41,19 @@ class LoginScreen(Protocol):
         login_dialog_open for the logged-out notice it cannot close."""
         ...
 
-    def submit_login(self, email: str, password: str) -> str:
-        """One attempt > succeeded, rejected (wrong account or password) or unanswered."""
+    def can_take_over(self) -> bool:
+        """Whether the other-device question can be confirmed here with certainty."""
+        ...
+
+    def cancel_other_device_question(self) -> None:
+        """Cancels a question left open, so the login can be typed again; nothing else is pressed."""
+        ...
+
+    def clear_password_field(self) -> None:
+        """Empties the password field of the login form, if the form is shown."""
+        ...
+
+    def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
+        """One attempt > succeeded, rejected, question_open or unanswered. is_take_over confirms the
+        other-device question; without it nothing is pressed and the person gets a short time to answer."""
         ...

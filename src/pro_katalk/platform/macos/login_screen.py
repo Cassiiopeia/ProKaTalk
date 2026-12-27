@@ -8,8 +8,10 @@ import HIServices  # ApplicationServices 전체(CoreText·Quartz)보다 가벼�
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.login_dialogs import (
     LOGGED_OUT_NOTICE,
+    LOGIN_QUESTION_OPEN,
     LOGIN_UNANSWERED,
     NOTICE_BUTTON_TITLES,
+    QUESTION_ANSWER_WAIT_SECONDS,
     WRONG_PASSWORD,
     LoginAnswerWatch,
 )
@@ -27,6 +29,7 @@ from pro_katalk.platform.macos.kakaotalk_application import (
     find_login_dialogs,
     find_main_window,
     find_shown_main_window,
+    find_take_over_buttons,
     is_other_device_dialog_shown,
     other_device_login_error,
     running_kakaotalk,
@@ -130,7 +133,23 @@ class MacosLoginScreen:
         if is_other_device_dialog_shown(running_kakaotalk()):
             raise other_device_login_error()
 
-    def submit_login(self, email: str, password: str) -> str:
+    def can_take_over(self) -> bool:
+        return True
+
+    def cancel_other_device_question(self) -> None:
+        buttons = find_take_over_buttons(running_kakaotalk())
+        if buttons:
+            press(buttons[1])
+            wait_until(lambda: not is_other_device_dialog_shown(running_kakaotalk()), NOTICE_CLOSE_WAIT_SECONDS)
+
+    def clear_password_field(self) -> None:
+        if not self.is_login_form_still_shown():
+            return
+        window = self._main_window()
+        for field in _descendants(window, "AXSecureTextField")[:1]:
+            write_attribute(field, "AXValue", "")
+
+    def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
         window = self._main_window()
         fields = _descendants(window, "AXTextField")
         secure_fields = _descendants(window, "AXSecureTextField")
@@ -146,7 +165,8 @@ class MacosLoginScreen:
             )
         running = running_kakaotalk()
         try:
-            return self._type_and_press(running, fields[0], email, password_field, password, buttons[0])
+            watch = self._type_and_press(running, fields[0], email, password_field, password, buttons[0])
+            return self._wait_for_outcome(watch, is_take_over)
         finally:
             # A typed password must not stay in the form, whatever happened
             if self.is_login_form_still_shown():
@@ -156,7 +176,7 @@ class MacosLoginScreen:
         window = find_shown_main_window(running_kakaotalk())
         return window is not None and not self._is_chat_list_in(window) and self._is_login_form_in(window)
 
-    def _type_and_press(self, running, email_field, email: str, password_field, password: str, button) -> str:
+    def _type_and_press(self, running, email_field, email: str, password_field, password: str, button) -> LoginAnswerWatch:
         watch = LoginAnswerWatch(self.is_wrong_password_shown())
         with brought_to_front(running):
             for field, text in ((email_field, email), (password_field, password)):
@@ -175,10 +195,22 @@ class MacosLoginScreen:
             # Typing may already have cleared an old message
             watch.read(False, self.is_wrong_password_shown())
             press(button)
+        return watch
+
+    def _wait_for_outcome(self, watch: LoginAnswerWatch, is_take_over: bool) -> str:
+        """Server answer > at the other-device question: confirm (take over) or leave it to the person"""
 
         def read_answer():
             current = self._main_window()
             is_chat_list_shown = current is not None and self._is_chat_list_in(current)
-            return watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
+            is_question_shown = not is_chat_list_shown and is_other_device_dialog_shown(running_kakaotalk())
+            return watch.read(
+                is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown(), is_question_shown)
 
-        return wait_until(read_answer, LOGIN_RESULT_WAIT_SECONDS) or LOGIN_UNANSWERED
+        answer = wait_until(lambda: read_answer() or watch.has_seen_question, LOGIN_RESULT_WAIT_SECONDS)
+        if not watch.has_seen_question:
+            return answer or LOGIN_UNANSWERED
+        buttons = find_take_over_buttons(running_kakaotalk()) if is_take_over else None
+        if buttons:
+            press(buttons[0])
+        return wait_until(read_answer, QUESTION_ANSWER_WAIT_SECONDS) or LOGIN_QUESTION_OPEN

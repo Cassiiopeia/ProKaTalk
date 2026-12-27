@@ -6,9 +6,11 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.login_dialogs import (
     LOGGED_OUT_NOTICE,
     LOGGED_OUT_TEXTS,
+    LOGIN_QUESTION_OPEN,
     LOGIN_UNANSWERED,
     OTHER_DEVICE_LOGIN_TEXTS,
     OTHER_DEVICE_QUESTION,
+    QUESTION_ANSWER_WAIT_SECONDS,
     WRONG_PASSWORD,
     LoginAnswerWatch,
     classify_login_dialog,
@@ -177,7 +179,29 @@ class WindowsLoginScreen:
                 "login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"]
             )
 
-    def submit_login(self, email: str, password: str) -> str:
+    def can_take_over(self) -> bool:
+        # The dialog is drawn by the app and read by OCR: its buttons cannot be told for certain
+        return False
+
+    def cancel_other_device_question(self) -> None:
+        """Never reached: nothing is pressed on Windows."""
+
+    def clear_password_field(self) -> None:
+        form = self._login_form()
+        if form is not None:
+            self._desktop.set_control_text(form[2], "")
+
+    def _is_question_shown(self) -> bool:
+        if OTHER_DEVICE_QUESTION in self._dialog_kinds():
+            return True
+        return any(
+            self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            and not self._desktop.window_title(handle)
+            and self._is_other_device_question_drawn(handle)
+            for handle in self._desktop.list_kakaotalk_windows()
+        )
+
+    def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
         form = self._login_form()
         if form is None:
             raise ProKaTalkError(
@@ -190,7 +214,9 @@ class WindowsLoginScreen:
         def is_answered() -> bool:
             # The main window keeps its title and class while the form is still there
             is_chat_list_shown = self.is_chat_list_shown() and not self.is_login_screen_shown()
-            answer = watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
+            is_question_shown = not is_chat_list_shown and not watch.has_seen_question and self._is_question_shown()
+            answer = watch.read(
+                is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown(), is_question_shown)
             answers.extend([answer] if answer else [])
             return bool(answer)
 
@@ -203,8 +229,12 @@ class WindowsLoginScreen:
             watch.read(False, self.is_wrong_password_shown())
             self._desktop.press_enter()
             self._is_login_submitted = True
-            _is_true_within(is_answered, LOGIN_RESULT_WAIT_SECONDS)
-            return answers[0] if answers else LOGIN_UNANSWERED
+            _is_true_within(lambda: is_answered() or watch.has_seen_question, LOGIN_RESULT_WAIT_SECONDS)
+            if not watch.has_seen_question:
+                return answers[0] if answers else LOGIN_UNANSWERED
+            # The person answers the question; the typed password stays only this long
+            _is_true_within(is_answered, QUESTION_ANSWER_WAIT_SECONDS)
+            return answers[0] if answers else LOGIN_QUESTION_OPEN
         finally:
             # A typed password must not stay in the form, whatever happened
             still_there = self._login_form()

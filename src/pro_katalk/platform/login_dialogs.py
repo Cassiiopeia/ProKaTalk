@@ -13,11 +13,20 @@ WRONG_PASSWORD = "wrong_password"
 LOGIN_SUCCEEDED = "succeeded"
 LOGIN_REJECTED = "rejected"
 LOGIN_UNANSWERED = "unanswered"
+# The other-device question came up and the chat list was not reached afterwards
+LOGIN_QUESTION_OPEN = "question_open"
+# How long the person has to answer the other-device question before the typed password is removed
+QUESTION_ANSWER_WAIT_SECONDS = 60.0
 # The only titles the notice button is pressed under
 NOTICE_BUTTON_TITLES = ("확인", "OK")
 
 # Texts of Login_Modal_Kickout_Title in the app's own ko/en/ja string resources; the notice carries the Korean one too
 OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인", "logged in on another device", "他のPCでログイン中")
+# The confirm button is pressed (--take-over) only when the question also says this; seen in Korean only
+TAKE_OVER_QUESTION_TEXTS = ("강제 로그아웃하고",)
+# Its two buttons
+QUESTION_CONFIRM_TITLES = ("확인", "OK")
+QUESTION_CANCEL_TITLES = ("취소", "Cancel")
 # What only the notice says; both texts below were seen in Korean only
 LOGGED_OUT_TEXTS = ("로그아웃 되었", "로그아웃되었")
 WRONG_PASSWORD_TEXTS = ("카카오계정 또는 비밀번호를 다시 확인",)
@@ -38,20 +47,45 @@ def classify_login_dialog(texts: list[str], button_count: int | None) -> str | N
     return OTHER_DEVICE_QUESTION
 
 
+def is_take_over_question(texts: list[str], button_titles: list[str]) -> bool:
+    """True only for the exact question with one confirm and one cancel button: the only dialog ever confirmed"""
+    joined = " ".join(texts)
+    if not any(known in joined for known in TAKE_OVER_QUESTION_TEXTS) or len(button_titles) != 2:
+        return False
+    return (sum(title in QUESTION_CONFIRM_TITLES for title in button_titles) == 1
+            and sum(title in QUESTION_CANCEL_TITLES for title in button_titles) == 1)
+
+
 class LoginAnswerWatch:
     """Screen readings around one submit > its outcome.
     A wrong-password text left from an earlier try counts only after it has been seen gone."""
 
     def __init__(self, has_earlier_wrong_password: bool):
         self._is_message_stale = has_earlier_wrong_password
+        self.has_seen_question = False
 
-    def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool) -> str | None:
+    def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool, is_question_shown: bool = False) -> str | None:
         if is_chat_list_shown:
             return LOGIN_SUCCEEDED
+        self.has_seen_question = self.has_seen_question or is_question_shown
+        # After the question the password was already accepted: a later wrong-password text is from an emptied form
+        if self.has_seen_question:
+            return None
         if not is_wrong_password_shown:
             self._is_message_stale = False
             return None
         return None if self._is_message_stale else LOGIN_REJECTED
+
+
+def unfinished_question_error() -> ProKaTalkError:
+    """The password was accepted; only the answer about the other device is missing"""
+    return ProKaTalkError(
+        "other_device_login_dialog",
+        "KakaoTalk asked whether to log out the other device and the login was not finished; "
+        "the typed password was removed from the form, and it was not rejected",
+        ["Do not say the password is wrong. If the question is still open, the user cancels it",
+         "Only when the user says to log the other device out: pro-katalk login --take-over"],
+    )
 
 
 def wrong_password_error() -> ProKaTalkError:

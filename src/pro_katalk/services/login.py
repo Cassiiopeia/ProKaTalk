@@ -7,12 +7,19 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.file_modes import OWNER_ONLY_FILE_MODE
 from pro_katalk.core.pro_katalk_paths import resolve_work_folder
-from pro_katalk.platform.login_dialogs import LOGIN_REJECTED, LOGIN_SUCCEEDED, wrong_password_error
+from pro_katalk.platform.login_dialogs import (
+    LOGIN_QUESTION_OPEN,
+    LOGIN_REJECTED,
+    LOGIN_SUCCEEDED,
+    unfinished_question_error,
+    wrong_password_error,
+)
 from pro_katalk.platform.platform_selection import select_login_screen
 from pro_katalk.services import saved_logins
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
 from pro_katalk.services.saved_logins import FIRST_ACCOUNT_NAME
 from pro_katalk.services.screen_lock import hold_screen_lock
+from pro_katalk.services.typed_password_guard import clear_left_password, guarded_password_entry
 
 # Repeated failures can lock the account: after a try that did not succeed, the next one waits an hour,
 # except the one try that continues after the other-device question
@@ -226,11 +233,24 @@ def forget_other_device_notice() -> None:
     _other_device_seen_path().unlink(missing_ok=True)
 
 
-def log_in(is_automatic: bool = False, name: str | None = None) -> CommandResult:
+def log_in(is_automatic: bool = False, name: str | None = None, is_take_over: bool = False) -> CommandResult:
     """Only on a certain login screen > saved login > one attempt, then stop.
-    is_automatic: nobody asked for this one, so the other-device notice is never closed"""
+    is_automatic: nobody asked for this one, so the other-device notice is never closed
+    is_take_over: the user said to log the other device out, so its question is confirmed"""
+    if is_take_over and is_automatic:
+        raise ProKaTalkError("take_over_not_allowed", "Automatic login never logs another device out")
     with hold_screen_lock():
-        return _log_in_once(is_automatic, name)
+        return _log_in_once(is_automatic, name, is_take_over)
+
+
+def _prepare_take_over(screen) -> None:
+    """Refused where the question cannot be confirmed; a question left open is cancelled and asked again"""
+    if not screen.can_take_over():
+        raise ProKaTalkError(
+            "take_over_unsupported",
+            "On this system the question about the other device cannot be confirmed for the user; nothing was typed",
+            ["Run pro-katalk login and ask the user to confirm the question in KakaoTalk while it waits"])
+    screen.cancel_other_device_question()
 
 
 def _stop_automatic_at_notice(screen) -> None:
@@ -239,15 +259,18 @@ def _stop_automatic_at_notice(screen) -> None:
         raise other_device_logged_out_error()
 
 
-def _log_in_once(is_automatic: bool, wanted_name: str | None) -> CommandResult:
+def _log_in_once(is_automatic: bool, wanted_name: str | None, is_take_over: bool) -> CommandResult:
     screen = select_login_screen()
     # Before anything is typed or counted as an attempt
     if screen.is_screen_locked():
         raise screen_locked_error()
+    clear_left_password(screen)
     if is_automatic:
         _stop_automatic_at_notice(screen)
     else:
         screen.close_logged_out_notice()
+    if is_take_over:
+        _prepare_take_over(screen)
     screen.raise_if_other_device_dialog_shown()
     if not screen.is_login_screen_shown():
         if screen.is_chat_list_shown():
@@ -272,15 +295,18 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None) -> CommandResult:
         _stop_automatic_at_notice(screen)
     is_continuation = _record_attempt(name, is_automatic)
     try:
-        outcome = screen.submit_login(email, password)
+        with guarded_password_entry():
+            outcome = screen.submit_login(email, password, is_take_over)
+        if outcome == LOGIN_QUESTION_OPEN:
+            raise unfinished_question_error()
         if outcome not in (LOGIN_SUCCEEDED, LOGIN_REJECTED):
             screen.raise_if_other_device_dialog_shown()
     except ProKaTalkError as error:
         if error.code == "other_device_login_dialog" and _record_question(name, is_continuation):
             error.next_steps = [
                 *error.next_steps,
-                "If they confirm and the login screen comes back, run within 10 minutes: "
-                f"pro-katalk login {name}",
+                "If they say to log the other device out, run within 10 minutes: "
+                f"pro-katalk login {name} --take-over",
             ]
         raise
     if outcome == LOGIN_REJECTED:

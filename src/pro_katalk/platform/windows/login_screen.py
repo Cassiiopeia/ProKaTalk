@@ -5,7 +5,9 @@ import time
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.login_dialogs import (
     LOGGED_OUT_NOTICE,
+    LOGGED_OUT_TEXTS,
     LOGIN_UNANSWERED,
+    OTHER_DEVICE_LOGIN_TEXTS,
     OTHER_DEVICE_QUESTION,
     WRONG_PASSWORD,
     LoginAnswerWatch,
@@ -102,14 +104,17 @@ class WindowsLoginScreen:
     def is_wrong_password_shown(self) -> bool:
         return WRONG_PASSWORD in self._dialog_kinds()
 
+    def _other_device_error(self) -> ProKaTalkError:
+        return ProKaTalkError(
+            "other_device_login_dialog",
+            f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
+            ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+        )
+
     def raise_if_other_device_dialog_shown(self) -> None:
         kinds = self._dialog_kinds()
         if OTHER_DEVICE_QUESTION in kinds:
-            raise ProKaTalkError(
-                "other_device_login_dialog",
-                f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
-                ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
-            )
+            raise self._other_device_error()
         if LOGGED_OUT_NOTICE in kinds:
             raise ProKaTalkError(
                 "login_dialog_open",
@@ -128,6 +133,8 @@ class WindowsLoginScreen:
         for handle in self._desktop.list_kakaotalk_windows():
             is_app_window = self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
             if is_app_window and not self._desktop.window_title(handle):
+                if self._is_other_device_question_drawn(handle):
+                    raise self._other_device_error()
                 summary = (
                     "The login was submitted and a KakaoTalk dialog is waiting"
                     if self._is_login_submitted
@@ -138,6 +145,14 @@ class WindowsLoginScreen:
                     summary,
                     ["Ask the user to read and answer it: it may log out another device. Do not press it for them"],
                 )
+
+    def _is_other_device_question_drawn(self, window_handle: int) -> bool:
+        """Only names the error: nothing is pressed either way, so a misread costs the general code."""
+        # OCR puts spaces between Korean letters where it likes, so both sides are compared without any
+        words = "".join(self._desktop.picture_text(window_handle).split())
+        known_texts = [known.replace(" ", "") for known in OTHER_DEVICE_LOGIN_TEXTS]
+        is_about_another_device = any(known in words for known in known_texts)
+        return is_about_another_device and not any(known.replace(" ", "") in words for known in LOGGED_OUT_TEXTS)
 
     def _focus(self, window: int, field: int) -> None:
         self._desktop.focus_control(window, field)

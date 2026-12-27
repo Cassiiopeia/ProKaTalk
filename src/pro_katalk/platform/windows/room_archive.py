@@ -9,7 +9,9 @@ from pro_katalk.platform.room_archive import MEDIA_TAB_PHOTOS, MediaDownload, Me
 from pro_katalk.platform.windows import room_drawer, room_opening, screen_elements
 from pro_katalk.platform.windows.chat_window import WindowsOpenedChat, find_chat_window
 
-DIALOG_WAIT_SECONDS = 8.0
+# Usually under a second; after a long idle the first one has taken more than 8
+DIALOG_WAIT_SECONDS = 40.0
+CLOSE_WAIT_SECONDS = 3.0
 EXPORT_WAIT_SECONDS = 120.0
 POLL_SECONDS = 0.2
 SETTLE_SECONDS = 0.8
@@ -35,6 +37,10 @@ class WindowsRoomArchive:
     def _new_windows(self, windows_before: set[int]) -> list[int]:
         return [handle for handle in self._desktop.list_kakaotalk_windows() if handle not in windows_before]
 
+    def _own_windows(self, windows_before: set[int], room: int) -> list[int]:
+        """New windows the room's window owns: one the person opens meanwhile, or another room's dialog, is not ours."""
+        return [handle for handle in self._new_windows(windows_before) if self._desktop.is_owned_by(handle, room)]
+
     def _wait_for(self, find, timeout_seconds: float):
         deadline = time.monotonic() + timeout_seconds
         while time.monotonic() < deadline:
@@ -46,26 +52,52 @@ class WindowsRoomArchive:
             "history_export_failed", "KakaoTalk did not save the chat history", ["Keep hands off the PC and run again"]
         )
 
+    def _dialogs(self, handles: list[int]) -> list[int]:
+        return [h for h in handles if self._desktop.window_class(h) == screen_elements.SAVE_DIALOG_CLASS_NAME]
+
+    def _close_dialogs(self, windows_before: set[int], room: int) -> None:
+        for handle in self._dialogs(self._own_windows(windows_before, room)):
+            self._desktop.close_window(handle)
+        deadline = time.monotonic() + CLOSE_WAIT_SECONDS
+        while self._dialogs(self._own_windows(windows_before, room)) and time.monotonic() < deadline:
+            time.sleep(POLL_SECONDS)
+
     def export_history(self, title: str, destination: Path) -> None:
-        WindowsOpenedChat(self._desktop, self._window_of(title), title).focus_input()
+        handle = self._window_of(title)
+        # It holds the keyboard, so the message box could not be focused and nothing would say why
+        if any(
+            self._desktop.has_control(dialog, "Edit", screen_elements.SAVE_DIALOG_FILE_NAME_ID)
+            for dialog in self._dialogs(self._desktop.list_kakaotalk_windows())
+        ):
+            raise ProKaTalkError(
+                "save_dialog_open",
+                "A save dialog of KakaoTalk is already open; nothing was typed or closed",
+                ["Ask the user to close the save dialog in KakaoTalk, then run again"],
+            )
+        WindowsOpenedChat(self._desktop, handle, title).focus_input()
         windows_before = set(self._desktop.list_kakaotalk_windows())
         self._desktop.press_export_shortcut()
-        dialog = self._wait_for(
-            lambda: [
-                handle
-                for handle in self._new_windows(windows_before)
-                if self._desktop.window_class(handle) == screen_elements.SAVE_DIALOG_CLASS_NAME
-            ],
-            DIALOG_WAIT_SECONDS,
-        )[0]
-        if not self._desktop.save_in_dialog(
-            dialog, screen_elements.SAVE_DIALOG_FILE_NAME_ID, screen_elements.SAVE_DIALOG_SAVE_BUTTON_ID, destination
-        ):
-            self._desktop.close_window(dialog)
-        # The app writes the file in pieces behind a progress window, so only a size that stays put means done
-        self._wait_for(lambda: self._is_written(destination), EXPORT_WAIT_SECONDS)
-        for handle in self._new_windows(windows_before):
-            self._desktop.close_window(handle)
+        try:
+            dialog = self._wait_for(
+                lambda: self._dialogs(self._own_windows(windows_before, handle)),
+                DIALOG_WAIT_SECONDS,
+            )[0]
+            if not self._desktop.save_in_dialog(
+                dialog,
+                screen_elements.SAVE_DIALOG_FILE_NAME_ID,
+                screen_elements.SAVE_DIALOG_SAVE_BUTTON_ID,
+                destination,
+            ):
+                raise ProKaTalkError(
+                    "history_export_failed", "The save dialog had no file name field", ["Run again"]
+                )
+            # The app writes the file in pieces behind a progress window, so only a size that stays put means done
+            self._wait_for(lambda: self._is_written(destination), EXPORT_WAIT_SECONDS)
+        except BaseException:
+            self._close_dialogs(windows_before, handle)
+            raise
+        for opened in self._own_windows(windows_before, handle):
+            self._desktop.close_window(opened)
 
     def _is_written(self, path: Path) -> bool:
         if not path.is_file():

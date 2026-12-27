@@ -4,6 +4,7 @@ import json
 import re
 import shlex
 import sqlite3
+import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -450,6 +451,8 @@ ME, OTHER = 1, 2
 @pytest.fixture
 def assistant(send, monkeypatch, capsys, tmp_path):
     """One room with the assistant turned on for anyone, on a made-up database and a recording screen"""
+    if sys.platform == "win32":
+        pytest.skip("the assistant is not built on Windows")
     database = sqlite3.connect(":memory:", check_same_thread=False)
     database.execute("CREATE TABLE NTChatMessage (chatId, logId, message, authorId, sentAt, type, status DEFAULT 1)")
     database.execute("CREATE TABLE NTUser (userId, friendNickName, displayName, nickName)")

@@ -195,7 +195,7 @@ def _wait(
         came_while_not_seen = unseen.since is not None or is_back_from_unseen
         is_back_from_unseen = False
         unseen.end()
-        # A mark that appears or changes; with an unchanged one (999+) the time still moves
+        # A mark that appears or changes; with an unchanged one (300+) the time still moves
         if current.unread_mark and (current.unread_mark, current.time_mark) != (seen.unread_mark, seen.time_mark):
             return _new_message(title, unseen, False, came_while_not_seen, current, ends_at)
         seen = current

@@ -7,6 +7,7 @@ from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.platform_names import PLATFORM_MACOS, PLATFORM_WINDOWS
 from pro_katalk.platform.account_id_recovery_provider import AccountIdRecoveryProvider
 from pro_katalk.platform.chat_database_provider import ChatDatabaseProvider
+from pro_katalk.platform.chat_row_watcher import ChatRowWatcher
 from pro_katalk.platform.chat_screen import ChatScreenProvider
 from pro_katalk.platform.environment_probe import EnvironmentProbe
 from pro_katalk.platform.login_screen import LoginScreen
@@ -21,7 +22,7 @@ def current_platform_name() -> str:
     return sys.platform
 
 
-def _create_adapter(module_name: str, class_names: dict[str, str]):
+def _create_adapter(module_name: str, class_names: dict[str, str], *arguments):
     """Load platform/<os>/<module> and create the class that OS has; imports stay lazy so one OS never loads another's."""
     platform_name = current_platform_name()
     if platform_name not in (PLATFORM_MACOS, PLATFORM_WINDOWS):
@@ -35,7 +36,7 @@ def _create_adapter(module_name: str, class_names: dict[str, str]):
             ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/210"],
         )
     module = import_module(f"pro_katalk.platform.{platform_name}.{module_name}")
-    return getattr(module, class_names[platform_name])()
+    return getattr(module, class_names[platform_name])(*arguments)
 
 
 def select_environment_probe() -> EnvironmentProbe:
@@ -77,6 +78,10 @@ def select_chat_screen_provider() -> ChatScreenProvider:
 
 def select_room_archive_provider() -> RoomArchiveProvider:
     return _create_adapter("room_archive", {PLATFORM_WINDOWS: "WindowsRoomArchiveProvider"})
+
+
+def select_chat_row_watcher(title: str) -> ChatRowWatcher:
+    return _create_adapter("chat_list_row", {PLATFORM_WINDOWS: "WindowsChatRowWatcher"}, title)
 
 
 def select_login_screen() -> LoginScreen:

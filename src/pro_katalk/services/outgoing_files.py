@@ -42,6 +42,8 @@ class OutgoingFiles:
         self.files = files
         # Set while KakaoTalk may still be reading the zips
         self.is_upload_pending = False
+        # Handed over, but of a type KakaoTalk may refuse without the screen showing it
+        self.unproven_paths: list[str] = []
 
     @property
     def send_paths(self) -> list[str]:

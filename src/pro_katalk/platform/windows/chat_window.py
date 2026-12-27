@@ -1,6 +1,7 @@
 """One open chat window: prove it is the requested chat and has the keyboard, then type into it."""
 
 import time
+from pathlib import Path
 
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.input_box import clear_own_text, say_draft_left
@@ -14,6 +15,8 @@ FILE_DIALOG_CLOSE_WAIT_SECONDS = 15.0
 # KakaoTalk may answer the send window with one more window (a notice) before it sends anything
 FOLLOW_UP_WAIT_SECONDS = 1.0
 POLL_SECONDS = 0.1
+# The send window is read for a refused file only after its words had time to be drawn
+DIALOG_PAINT_SECONDS = 0.5
 
 
 def _nothing_sent(code: str, summary: str) -> ProKaTalkError:
@@ -35,6 +38,18 @@ def has_window_size(desktop, window_handle: int, size_at_full_scale: tuple[int, 
         abs(actual - expected * scale) <= screen_elements.WINDOW_SIZE_TOLERANCE
         for actual, expected in zip(desktop.window_size(window_handle), size_at_full_scale, strict=True)
     )
+
+
+def _shows_refused_file(picture, scale: float) -> bool:
+    """Whether the warning colour of a refused file is drawn right of the icons"""
+    area = picture.crop((round(screen_elements.REFUSED_FILE_LEFT * scale), 0, picture.width, picture.height))
+    tolerance = screen_elements.REFUSED_FILE_COLOUR_TOLERANCE
+    matching = sum(
+        count
+        for count, colour in area.getcolors(area.width * area.height)
+        if all(abs(a - b) <= tolerance for a, b in zip(colour, screen_elements.REFUSED_FILE_COLOUR, strict=True))
+    )
+    return matching >= screen_elements.REFUSED_FILE_SMALLEST_AREA * scale * scale
 
 
 def find_message_inputs(desktop, window_handle: int) -> list[int]:
@@ -116,8 +131,9 @@ class WindowsOpenedChat:
         if not _is_true_within(self._is_input_empty, SEND_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])
 
-    def send_files(self, file_paths: list[str]) -> None:
-        """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it."""
+    def send_files(self, file_paths: list[str]) -> list[str]:
+        """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it.
+        Returns the files whose type could be refused: no refusal mark seen is not proof that they went."""
         self.raise_if_draft_in_input()
         self.focus_input()
         if not self._is_safe_to_type():
@@ -142,12 +158,31 @@ class WindowsOpenedChat:
         if not _is_true_within(lambda: self._desktop.foreground_window() == dialog_handle, FOCUS_WAIT_SECONDS):
             self._desktop.close_window(dialog_handle)
             raise _nothing_sent("unexpected_file_dialog", "The file dialog is not in front")
+        refusable = self._raise_if_file_refused(dialog_handle, file_paths)
         self._desktop.press_enter()
         # This very window: a notice may take its place within a few milliseconds
         has_closed = lambda: dialog_handle not in self._desktop.list_kakaotalk_windows()  # noqa: E731
         if not _is_true_within(has_closed, FILE_DIALOG_CLOSE_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
         self._answer_follow_up(windows_before | {dialog_handle})
+        return refusable
+
+    def _raise_if_file_refused(self, dialog_handle: int, file_paths: list[str]) -> list[str]:
+        """Enter on a send window with a refused file sends the rest, or nothing, and looks like success: close it."""
+        refusable = [path for path in file_paths if Path(path).suffix.lower() not in screen_elements.NEVER_REFUSED_SUFFIXES]
+        if not refusable:
+            return []
+        time.sleep(DIALOG_PAINT_SECONDS)
+        if not _shows_refused_file(self._desktop.capture_window(dialog_handle), self._desktop.scale(dialog_handle)):
+            return refusable
+        self._desktop.close_window(dialog_handle)
+        # Which of them it was is only drawn, so all that could be are named
+        raise ProKaTalkError(
+            "file_type_not_supported",
+            "KakaoTalk does not accept this file type; nothing was sent",
+            ["Tell the user which files were refused"],
+            data={"refused_files": refusable, "sent_files": []},
+        )
 
     def _answer_follow_up(self, known_windows: set[int]) -> None:
         """The photo bundle notice gets its OK; any other window is left alone and never reported as sent."""

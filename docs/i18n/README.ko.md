@@ -121,7 +121,7 @@ Python 3.10 이상이 필요합니다. macOS에서 DB를 읽으려면 `brew inst
 | `notices`, `posts`: 채팅방 공지, 톡게시판 글과 투표 | ✅ | — |
 | `unread`: 안 읽은 메시지 | ✅ | — |
 | `links`, `mentions`: 공유된 링크, 나를 언급한 메시지 (Windows는 방 하나씩) | ✅ | ✅ |
-| `watch`, `waiting`: 새 메시지 기다리기, 답 없는 방 보기 | ✅ | — |
+| `watch`, `waiting`: 새 메시지 기다리기, 답 없는 방 보기 (Windows는 방 하나, 새 글이 왔다는 것만) | ✅ | 미확인 |
 | `assistant`: 켜 둔 방에서 부르면 답하기 (기한까지) | ✅ | — |
 | `briefing`: 지금 챙길 것만 모은 짧은 브리핑 | ✅ | — |
 | `members`, `calls`, `events`: 참여자 목록, 통화 기록, 일정 | ✅ | — |

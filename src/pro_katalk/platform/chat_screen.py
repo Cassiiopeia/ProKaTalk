@@ -148,7 +148,9 @@ class OpenedChat(Protocol):
         """Deletes for everyone in the chat, at once and for good; macOS only"""
         ...
 
-    def send_files(self, file_paths: list[str]) -> None: ...
+    def send_files(self, file_paths: list[str]) -> list[str] | None:
+        """Returns the files the screen cannot prove were taken (Windows); None or empty when there are none"""
+        ...
 
     def shown_messages(self) -> list[ShownMessage]:
         """Text rows of this window once it stopped loading, top to bottom; macOS only"""

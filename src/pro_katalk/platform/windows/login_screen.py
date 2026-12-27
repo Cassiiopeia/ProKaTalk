@@ -12,6 +12,7 @@ from pro_katalk.platform.login_dialogs import (
     OTHER_DEVICE_QUESTION,
     QUESTION_ANSWER_WAIT_SECONDS,
     WRONG_PASSWORD,
+    ClosedQuestionWatch,
     LoginAnswerWatch,
     classify_login_dialog,
 )
@@ -203,6 +204,14 @@ class WindowsLoginScreen:
             for handle in self._desktop.list_kakaotalk_windows()
         )
 
+    def _is_any_dialog_open(self) -> bool:
+        """Told by the windows, not by reading them: a misread must not look like a cancelled question"""
+        return OTHER_DEVICE_QUESTION in self._dialog_kinds() or any(
+            self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            and not self._desktop.window_title(handle)
+            for handle in self._desktop.list_kakaotalk_windows()
+        )
+
     def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
         form = self._login_form()
         if form is None:
@@ -234,8 +243,12 @@ class WindowsLoginScreen:
             _is_true_within(lambda: is_answered() or watch.has_seen_question, LOGIN_RESULT_WAIT_SECONDS)
             if not watch.has_seen_question:
                 return answers[0] if answers else LOGIN_UNANSWERED
-            # The person answers the question; the typed password stays only this long
-            _is_true_within(is_answered, QUESTION_ANSWER_WAIT_SECONDS)
+            # The person answers the question; the typed password stays only this long, shorter after a cancel
+            closed_question = ClosedQuestionWatch()
+            _is_true_within(
+                lambda: is_answered()
+                or closed_question.is_cancelled(self.is_login_screen_shown() and not self._is_any_dialog_open()),
+                QUESTION_ANSWER_WAIT_SECONDS)
             return answers[0] if answers else LOGIN_QUESTION_OPEN
         finally:
             # A typed password must not stay in the form, whatever happened

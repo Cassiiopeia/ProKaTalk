@@ -1,6 +1,7 @@
 """One open chat window: prove it is the requested chat, then type or paste into it."""
 
 import time
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -57,6 +58,10 @@ ROW_SELECT_WAIT_SECONDS = 2.0
 FILE_SHEET_WAIT_SECONDS = 20.0
 # How long to watch the history for a failed upload
 UPLOAD_WATCH_SECONDS = 8.0
+# A second dialog for the accepted files, after the refusal is acknowledged
+FOLLOW_UP_SHEET_WAIT_SECONDS = 2.0
+# How deep the file dialog nests its texts
+FILE_SHEET_TEXT_DEPTH = 6
 # Time for KakaoTalk to show its "closing cancels the upload" question
 CLOSE_QUESTION_WAIT_SECONDS = 1.5
 # Newest history rows looked at for a failed upload, and how deep a row nests its text
@@ -186,6 +191,27 @@ def _count_failed_uploads(window, first_row: int) -> int:
     return sum(has_failure_text(row, HISTORY_ROW_DEPTH) for row in _history_rows(window)[first_row:])
 
 
+def _texts_under(element, depth: int) -> list[str]:
+    texts = [value for value in (read_attribute(element, name) for name in ("AXValue", "AXTitle")) if isinstance(value, str)]
+    for child in children_of(element) if depth > 0 else []:
+        texts += _texts_under(child, depth - 1)
+    return texts
+
+
+def _refused_type_error(file_paths: list[str], sheet_texts: list[str]) -> ProKaTalkError:
+    """Names the refused files when the dialog lists them, otherwise every file of this send"""
+    prefix = screen_elements.ACCEPTED_FILE_LIST_PREFIX
+    end = next((index for index, text in enumerate(sheet_texts) if text.startswith(prefix)), len(sheet_texts))
+    shown = unicodedata.normalize("NFC", " ".join(sheet_texts[:end]))
+    listed = [path for path in file_paths if unicodedata.normalize("NFC", Path(path).name) in shown]
+    return ProKaTalkError(
+        "file_type_not_supported",
+        "KakaoTalk does not accept this file type; nothing was sent",
+        ["Tell the user which files were refused"],
+        data={"refused_files": listed or file_paths, "sent_files": []},
+    )
+
+
 class MacosOpenedChat:
     def __init__(self, running_application, application, window, input_field):
         self._running_application = running_application
@@ -310,6 +336,9 @@ class MacosOpenedChat:
         # One fixed start for both counts: an older failure leaving a sliding window would hide a new one
         first_row = max(len(_history_rows(self._window)) - HISTORY_ROWS_TO_CHECK, 0)
         failed_before = _count_failed_uploads(self._window, first_row)
+        # A dialog that was there before is not ours: none of its buttons are pressed
+        if find_child(self._window, "AXSheet") is not None:
+            raise _nothing_sent("file_dialog_already_open", "A dialog is already open in this chat window")
         with brought_to_front(self._running_application), clipboard_holding_files(file_paths):
             self._focus_input()
             press_key(self._process_identifier, KEY_CODE_V, is_command_held=True)
@@ -317,7 +346,7 @@ class MacosOpenedChat:
             if sheet is None:
                 raise _nothing_sent("file_dialog_missing", "The file confirm dialog did not appear")
             # Inside the block: KakaoTalk reads the file while uploading, so the clipboard must still hold it
-            self._confirm_file_sheet(sheet)
+            self._confirm_file_sheet(sheet, file_paths)
             has_failed = wait_until(lambda: _count_failed_uploads(self._window, first_row) > failed_before, UPLOAD_WATCH_SECONDS)
         if has_failed:
             raise ProKaTalkError(
@@ -326,13 +355,43 @@ class MacosOpenedChat:
                 ["Check which files arrived in the chat before sending any again"],
             )
 
-    def _confirm_file_sheet(self, sheet) -> None:
-        texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]
+    def _is_sheet_cancelled(self, sheet) -> bool:
+        """True only when its cancel button was pressed and the sheet went away"""
+        buttons = children_of(sheet, "AXButton")
+        cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
+        if len(cancel_buttons) != 1:
+            return False
+        press(cancel_buttons[0])
+        return wait_until(lambda: find_child(self._window, "AXSheet") is None, FILE_SHEET_WAIT_SECONDS) is not None
+
+    def _close_refusal_sheet(self, sheet, file_paths: list[str], texts: list[str]) -> None:
+        """Title and refusal text matched: acknowledge or cancel so the next send works, then raise. Nothing is sent"""
+        buttons = [button for button in children_of(sheet, "AXButton") if read_attribute(button, "AXTitle")]
+        cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
+        if cancel_buttons:
+            press(cancel_buttons[0])
+        elif len(buttons) == 1 and read_attribute(buttons[0], "AXTitle") in screen_elements.DIALOG_ACKNOWLEDGE_TITLES:
+            press(buttons[0])
+            # A dialog for the files it does accept would send only a part of them: cancelled
+            follow_up = wait_until(lambda: find_child(self._window, "AXSheet"), FOLLOW_UP_SHEET_WAIT_SECONDS)
+            if follow_up is not None and not self._is_sheet_cancelled(follow_up):
+                raise ProKaTalkError(
+                    "send_not_confirmed",
+                    "KakaoTalk refused a file and then showed another dialog that could not be cancelled",
+                    ["Check the chat window and the chat before sending anything again"],
+                )
+        raise _refused_type_error(file_paths, texts)
+
+    def _confirm_file_sheet(self, sheet, file_paths: list[str]) -> None:
+        texts = _texts_under(sheet, FILE_SHEET_TEXT_DEPTH)
         buttons = children_of(sheet, "AXButton")
         cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
         # Untitled buttons (an extra control in newer KakaoTalk sheets) are not send buttons
         send_buttons = [b for b in buttons if b not in cancel_buttons and read_attribute(b, "AXTitle")]
         is_file_sheet = any(text in screen_elements.FILE_SHEET_TITLES for text in texts)
+        is_refusing = any(known in text for text in texts for known in screen_elements.REFUSED_FILE_TEXTS)
+        if is_file_sheet and is_refusing:
+            self._close_refusal_sheet(sheet, file_paths, texts)
         if not is_file_sheet or len(cancel_buttons) != 1 or len(send_buttons) != 1:
             for button in cancel_buttons:
                 press(button)

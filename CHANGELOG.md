@@ -1,7 +1,41 @@
 # Changelog
 
-**Current version:** 0.38.3  
-**Last updated:** 2026-12-27T03:31:39Z  
+**Current version:** 0.40.0  
+**Last updated:** 2026-12-27T11:48:16Z  
+
+---
+
+## [0.40.0] - 2026-12-27
+
+**PR:** #408  
+
+**New features**
+- A file KakaoTalk refuses, such as `.apk`, is now sent as a zip of the same name. The preview and the answer say so, and the receiver unzips it. `config zip-refused-files off` turns this off
+- `send --zip` sends any file as a zip. Another refused type now answers with the file names and that ready command, and the refusal window is closed so the next send works
+- `login --take-over` (macOS): when you say to log the other device out, KakaoTalk's question is confirmed and the login finishes in one step
+
+**Bug fixes**
+- After the "logged in on another device" question, the typed password is no longer removed while the question is still open. Your own confirm now finishes the login, on macOS and Windows
+
+---
+
+## [0.39.1] - 2026-12-27
+
+**PR:** #403  
+
+**Improvements**
+- README: the banner at the top now uses the page's look and hero line, and the Korean README shows a Korean banner
+
+---
+
+## [0.39.0] - 2026-12-27
+
+**PR:** #400  
+
+**Improvements**
+- Project page: a shared link now shows a picture in the page's look, with the hero line and a KakaoTalk room, and a Korean one for the Korean page
+- Windows: a room can have its own speaking style, kept under the room's exact title
+- README and documentation: rows that a release was seen doing on macOS are marked as working there
 
 ---
 

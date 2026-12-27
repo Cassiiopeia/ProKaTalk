@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ProKaTalk: KakaoTalk for your AI agent" width="100%">
+<img src="assets/banner.png" alt="ProKaTalk. KakaoTalk? Just say the word." width="100%">
 
 **Ask your agent what was said in a KakaoTalk room, and have it answer for you.**
 
@@ -162,6 +162,7 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
+| Do not zip my files | Zip files KakaoTalk refuses | ✅ | ✅ |
 | Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
 | Answer when I say 'assistant' | Words that call the assistant besides its name | ✅ | — |
 | Reset my settings | Reset settings | ✅ | ✅ |
@@ -206,4 +207,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE). KakaoTalk is a trademark of Kakao Corp.; this is an independent project.
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.38.3 (2026-12-27)
+## Latest version : v0.40.0 (2026-12-27)

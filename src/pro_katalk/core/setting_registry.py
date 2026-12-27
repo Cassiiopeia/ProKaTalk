@@ -284,6 +284,16 @@ SETTINGS: tuple[Setting, ...] = (
         shown_position=50,
     ),
     Setting(
+        "send.should_zip_refused_files", KIND_BOOL, True,
+        "Zip files KakaoTalk refuses", "거절되는 파일 압축해서 보내기",
+        ("Do not zip my files",), ("파일은 압축하지 말고 보내",),
+        command="config zip-refused-files <on|off>", say_name="zip-refused-files", say_position=121,
+        loosens=never_loosens,
+        simple_command_name="zip-refused-files", simple_command_position=21,
+        saved_texts=("Zipping refused files was turned on", "Zipping refused files was turned off"),
+        shown_position=55,
+    ),
+    Setting(
         "send.room_aliases", KIND_MAP, {}, "Room names that send text without asking", "묻지 않고 글을 보내는 방 이름",
         ("From now on 'lunch' means that room",), ("앞으로 '점심'은 그 방이야",), command="alias add <name> <title>",
         loosens=decided_by_its_command,

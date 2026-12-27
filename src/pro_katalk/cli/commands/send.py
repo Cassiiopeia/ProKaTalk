@@ -12,6 +12,7 @@ def _add_arguments(parser) -> None:
     parser.add_argument("chat", nargs="?", help="exact room name (leave out with --me)")
     parser.add_argument("text", nargs="?", help="message text")
     parser.add_argument("--file", action="append", default=[], help="photo, video or any file; repeat for several")
+    parser.add_argument("--zip", action="store_true", help="send every --file as a zip of the same name (.apk is zipped anyway)")
     parser.add_argument("--me", action="store_true", help="send to the self chat")
     parser.add_argument("--chat-id", type=int, help="send to the room with this id from `chats` (macOS), no room name")
     parser.add_argument("--title", help="with --chat-id: the exact title on screen, for a team chat or unnamed group")
@@ -43,7 +44,7 @@ def _run(arguments) -> CommandResult:
     return send_message(
         chat_name, text, arguments.file, arguments.dry_run, arguments.confirm, arguments.ask, arguments.chat_id,
         arguments.reply_to, arguments.quote,
-        arguments.title,
+        arguments.title, is_every_file_zipped=arguments.zip,
     )
 
 

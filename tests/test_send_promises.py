@@ -243,7 +243,7 @@ def test_the_saved_password_is_never_printed(monkeypatch, capsys, tmp_path):
         def raise_if_other_device_dialog_shown(self):
             pass
 
-        def submit_login(self, email, password):
+        def submit_login(self, email, password, is_take_over=False):
             return "unanswered"
 
     class Keychain:
@@ -276,7 +276,7 @@ def test_logins_that_keep_working_stop_within_the_hour(monkeypatch, tmp_path):
         def raise_if_other_device_dialog_shown(self):
             pass
 
-        def submit_login(self, email, password):
+        def submit_login(self, email, password, is_take_over=False):
             submitted.append(email)
             return login.LOGIN_SUCCEEDED
 

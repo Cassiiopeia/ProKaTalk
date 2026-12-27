@@ -26,13 +26,17 @@ LOCK_VIEW_TITLE = "LockModeView"
 ROW_MARGIN = 4
 AVATAR_LEFT, AVATAR_RIGHT, AVATAR_SMALLEST = 18, 66, 40
 TITLE_LEFT, TITLE_RIGHT_GAP, TITLE_HEIGHT = 76, 84, 23
-# The scroll bar's column keeps its colour when a row is highlighted, and would read as a mark: stay left of it
-TIME_WIDTH, MARK_WIDTH, EDGE_GAP, MARK_EXTRA_HEIGHT = 80, 62, 16, 4
+TIME_WIDTH, MARK_WIDTH, EDGE_GAP, MARK_EXTRA_HEIGHT = 80, 62, 6, 4
+# The list's scroll bar. Its column keeps its colour when a row is highlighted, so nothing right of its left edge is
+# looked at; its place is asked from the window, shown or not
+SCROLL_BAR_CLASS_NAME = "_EVA_CustomScrollCtrl"
 # The first filter chip ("all"), above the list: left, right, top and bottom as distances up and right from the list
 ALL_CHIP = (22, 62, 30, 12)
 # How different from the background a pixel is before it counts, out of 255
 # The mark of a muted room is faint, so marks count from a small difference on
-ROW_CONTRAST, MARK_CONTRAST, TIME_CONTRAST = 14, 12, 50
+ROW_CONTRAST, MARK_CONTRAST = 14, 8
+# How close to the mark's own colour a pixel is to count as painted by the mark alone
+MARK_COLOUR_TOLERANCE = 4
 # Tried on drawn titles: a margin around the crop and this size read Korean titles best
 TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
 CAPTURE_TIMEOUT_SECONDS = 5.0
@@ -45,7 +49,7 @@ def _differences(picture: Image.Image, background: tuple, contrast: int) -> Imag
 
 
 def _digest(picture: Image.Image) -> str:
-    return hashlib.sha256(picture.tobytes()).hexdigest()
+    return hashlib.sha256(picture.tobytes()).hexdigest()[:16]
 
 
 def _find_rows(picture: Image.Image, box: tuple, scale: float) -> list[tuple[int, int]]:
@@ -68,10 +72,29 @@ def _find_rows(picture: Image.Image, box: tuple, scale: float) -> list[tuple[int
 
 
 def _mark_of(area: Image.Image, background: tuple, scale: float) -> str | None:
-    """A filled mark of any colour: thin letter strokes vanish when eroded, the unread mark does not"""
-    shape = _differences(area, background, MARK_CONTRAST)
-    is_filled = shape.filter(ImageFilter.MinFilter(3)).histogram()[255] > 30 * scale * scale
-    return _digest(shape) if is_filled else None
+    """A filled mark of any colour: thin letter strokes vanish when eroded, the unread mark does not.
+
+    The value comes from the inside of the mark only, which is painted over the row: the same count gives the
+    same value on a plain row and on a highlighted one"""
+    solid = _differences(area, background, MARK_CONTRAST).filter(ImageFilter.MinFilter(3))
+    if solid.histogram()[255] <= 30 * scale * scale:
+        return None
+    painted = Image.composite(area, Image.new("RGB", area.size, background), solid).getcolors(area.width * area.height)
+    colour = max((count, value) for count, value in painted if value != background)[1]
+    own = _differences(area, colour, MARK_COLOUR_TOLERANCE).point(lambda value: 255 - value)
+    box = own.filter(ImageFilter.MinFilter(3)).getbbox()
+    if box is None:
+        return _digest(solid)
+    left, top, right, bottom = box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1
+    height = bottom - top
+    # Inside the round ends, where no pixel is mixed with the row behind
+    inside = area.crop((left + height // 4, top + height // 8, right - height // 4, bottom - height // 8))
+    return _digest(inside)
+
+
+def _time_value(words: str) -> str:
+    """Only letters and digits count: the spacing and punctuation read differ with the row's background"""
+    return hashlib.sha256("".join(character for character in words if character.isalnum()).encode("utf-8")).hexdigest()[:16]
 
 
 class _ReaderSilent(Exception):
@@ -86,15 +109,18 @@ class WindowsChatRowWatcher:
         self.capture: threading.Thread | None = None
         self.desktop = Win32RoomDesktop()
         self.reader = PictureReader()
-        self.read_titles: dict[str, str] = {}
+        self.read_words: dict[str, str] = {}
 
     def close(self) -> None:
         self.reader.close()
 
     def _title_key(self, picture: Image.Image) -> str:
+        return reduce_to_exact_title(self._words(picture))
+
+    def _words(self, picture: Image.Image) -> str:
         """Recognised once per picture: the list rarely changes between two looks"""
         digest = _digest(picture)
-        if digest not in self.read_titles:
+        if digest not in self.read_words:
             framed = ImageOps.expand(picture, TITLE_MARGIN, picture.getpixel((0, 0)))
             enlarged = framed.resize(
                 (framed.width * TITLE_ENLARGEMENT, framed.height * TITLE_ENLARGEMENT), Image.Resampling.LANCZOS
@@ -102,11 +128,10 @@ class WindowsChatRowWatcher:
             answer = self.reader.read(enlarged)
             if answer is None:
                 raise _ReaderSilent
-            words = reduce_to_exact_title(answer)
-            if not words:  # not read this time: tried again at the next look
+            if not answer:  # not read this time: tried again at the next look
                 return ""
-            self.read_titles[digest] = words
-        return self.read_titles[digest]
+            self.read_words[digest] = answer
+        return self.read_words[digest]
 
     def _capture(self, main_window: int) -> Image.Image | None:
         """None when the window does not draw itself in time; no second try while the first still waits"""
@@ -161,6 +186,14 @@ class WindowsChatRowWatcher:
         except _ReaderSilent:
             return RowLook("text_recognition_not_answering")
 
+    def _right_limit(self, main_window: int, box: tuple) -> int:
+        _, top, right, _ = box
+        for handle in self.desktop.list_child_controls(main_window, SCROLL_BAR_CLASS_NAME, visible_only=False):
+            left, bar_top, bar_right, _ = self.desktop.control_box(main_window, handle)
+            if (bar_top, bar_right) == (top, right) and left < right:
+                return left
+        return right
+
     def _look_at_list(self, main_window: int, control: int) -> RowLook:
         desktop, scale = self.desktop, self.desktop.scale(main_window)
         picture = self._capture(main_window)
@@ -191,11 +224,10 @@ class WindowsChatRowWatcher:
             return RowLook("two_rooms_with_this_title" if found else "row_not_shown_or_title_not_read")
         row_top, row_bottom = found[0]
         background = picture.getpixel((left + at(ROW_MARGIN), row_top))
-        time_area = picture.crop((right - at(TIME_WIDTH), row_top, right - at(EDGE_GAP), row_top + at(TITLE_HEIGHT)))
-        mark_area = picture.crop(
-            (right - at(MARK_WIDTH), row_top + at(TITLE_HEIGHT), right - at(EDGE_GAP), row_bottom + at(MARK_EXTRA_HEIGHT))
-        )
+        end = min(right - at(EDGE_GAP), self._right_limit(main_window, box))
+        time_area = picture.crop((right - at(TIME_WIDTH), row_top, end, row_top + at(TITLE_HEIGHT)))
+        mark_area = picture.crop((right - at(MARK_WIDTH), row_top + at(TITLE_HEIGHT), end, row_bottom + at(MARK_EXTRA_HEIGHT)))
         return RowLook(
             unread_mark=_mark_of(mark_area, background, scale),
-            time_mark=_digest(_differences(time_area, background, TIME_CONTRAST)),
+            time_mark=_time_value(self._words(time_area)),
         )

@@ -22,6 +22,10 @@ def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+def _moment(epoch_seconds: float) -> str:
+    return datetime.fromtimestamp(epoch_seconds).astimezone().isoformat(timespec="seconds")
+
+
 def _look(watcher: ChatRowWatcher) -> RowLook:
     try:
         return watcher.look()
@@ -64,7 +68,9 @@ class Unseen:
         }
 
 
-def _new_message(title: str, unseen: Unseen, was_already_there: bool, came_while_not_seen: bool) -> CommandResult:
+def _new_message(
+    title: str, unseen: Unseen, was_already_there: bool, came_while_not_seen: bool, row: RowLook, ends_at: float
+) -> CommandResult:
     if came_while_not_seen:
         summary = "Unread messages are there after a stretch in which the row could not be seen; when they came is unknown"
     elif was_already_there:
@@ -82,15 +88,19 @@ def _new_message(title: str, unseen: Unseen, was_already_there: bool, came_while
             "noticed_at": _now(),
             **unseen.describe(),
         },
-        next_steps=[f'Tell the user. Reading opens the room and marks it read, so ask first: pro-katalk read "{title}"'],
+        next_steps=[
+            f'Tell the user. Reading opens the room and marks it read, so ask first: pro-katalk read "{title}"',
+            "To be told of the next one while this stays unread: "
+            f'pro-katalk watch --room "{title}" --until {_moment(ends_at)} --seen {row.unread_mark}.{row.time_mark}',
+        ],
     )
 
 
 def _hidden_notice(title: str, unseen: Unseen, ends_at: float) -> CommandResult:
-    until = datetime.fromtimestamp(ends_at).astimezone().isoformat(timespec="seconds")
+    until = _moment(ends_at)
     # The next run counts from the start of this stretch, so the time between the two is not lost
     before = round(sum(unseen.seconds.values()) - (unseen.counted_to - unseen.since))
-    since = datetime.fromtimestamp(unseen.since).astimezone().isoformat(timespec="seconds")
+    since = _moment(unseen.since)
     command = f'pro-katalk watch --room "{title}" --until {until} --hidden-since {since} --unseen-before {max(before, 0)}'
     return CommandResult(
         is_ok=True,
@@ -124,8 +134,11 @@ def _ended(title: str, unseen: Unseen) -> CommandResult:
     )
 
 
-def watch_room_row(room: str, ends_at: float, hidden_since: float | None, unseen_before: int) -> CommandResult:
-    """hidden_since: this run goes on from one that told the user the row is hidden, with no mark seen until then"""
+def watch_room_row(
+    room: str, ends_at: float, hidden_since: float | None, unseen_before: int, seen_mark: str | None = None
+) -> CommandResult:
+    """hidden_since: this run goes on from one that told the user the row is hidden, with no mark seen until then.
+    seen_mark: the unread row the user was already told of, "mark.time" as the answer's next step gave it"""
     title = resolve_room_title(room)
     watcher = select_chat_row_watcher(title)
     try:
@@ -136,9 +149,10 @@ def watch_room_row(room: str, ends_at: float, hidden_since: float | None, unseen
             if unseen_before:
                 unseen.count("earlier_stretches", unseen_before)
             unseen.count("hidden_before_this_run", max(time.time() - hidden_since, 0.0))
+        told = RowLook(None, *seen_mark.split(".", 1)) if seen_mark else None
         if first.hidden_reason:
             # A first start needs the row: a title that is doubled or cannot be read is not watched
-            if first.hidden_reason != REASON_SCREEN_LOCKED and not was_hidden_told:
+            if first.hidden_reason != REASON_SCREEN_LOCKED and not was_hidden_told and not told:
                 raise ProKaTalkError(
                     "room_not_visible",
                     f"Watching did not start: the room's row cannot be seen ({first.hidden_reason})",
@@ -146,9 +160,13 @@ def watch_room_row(room: str, ends_at: float, hidden_since: float | None, unseen
                     data={"chat": title, "reason": first.hidden_reason},
                 )
             unseen.add(first.hidden_reason)
-        elif first.unread_mark:
+        elif first.unread_mark and not told:
             # After a hidden stretch the mark was not there before it
-            return _new_message(title, unseen, not was_hidden_told, was_hidden_told)
+            return _new_message(title, unseen, not was_hidden_told, was_hidden_told, first, ends_at)
+        elif told and first.unread_mark and (first.unread_mark, first.time_mark) != (told.unread_mark, told.time_mark):
+            return _new_message(title, unseen, False, False, first, ends_at)
+        if told and first.hidden_reason:
+            first = RowLook(first.hidden_reason, told.unread_mark, told.time_mark)
         return _wait(watcher, title, first, unseen, ends_at, was_hidden_told)
     finally:
         watcher.close()
@@ -179,6 +197,6 @@ def _wait(
         unseen.end()
         # A mark that appears or changes; with an unchanged one (999+) the time still moves
         if current.unread_mark and (current.unread_mark, current.time_mark) != (seen.unread_mark, seen.time_mark):
-            return _new_message(title, unseen, False, came_while_not_seen)
+            return _new_message(title, unseen, False, came_while_not_seen, current, ends_at)
         seen = current
     return _ended(title, unseen)

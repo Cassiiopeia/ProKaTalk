@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
+from pro_katalk.core.room_name_matching import has_look_alikes
 from pro_katalk.platform.chat_row_watcher import ChatRowWatcher, RowLook
 from pro_katalk.platform.platform_selection import select_chat_row_watcher
 from pro_katalk.services.room_reading import resolve_room_title
@@ -20,6 +21,16 @@ ASLEEP_GAP_SECONDS = 60.0
 
 # Said with every answer about what came: the mark is all that is read of a row
 CAPPED_MARK_HINT = "Once the unread mark stops counting (300+), further messages within the same minute are not told"
+
+
+LOOK_ALIKE_HINT = (
+    "This title can be mistaken for a similar one (I, l and 1, O and 0, spacing): a room with such a name that is on screen "
+    "may be watched instead while this one is not. Tell the user"
+)
+
+
+def _hints(title: str) -> list[str]:
+    return [CAPPED_MARK_HINT, *([LOOK_ALIKE_HINT] if has_look_alikes(title) else [])]
 
 
 def _now() -> str:
@@ -97,7 +108,7 @@ def _new_message(
             "To be told of the next one while this stays unread: "
             f'pro-katalk watch --room "{title}" --until {_moment(ends_at)} --seen {row.unread_mark}.{row.time_mark}',
         ],
-        hints=[CAPPED_MARK_HINT],
+        hints=_hints(title),
     )
 
 
@@ -113,6 +124,7 @@ def _hidden_notice(title: str, unseen: Unseen, ends_at: float) -> CommandResult:
         summary=f"The room's row cannot be seen now ({unseen.reason}): the user can bring it back",
         data={"chat": title, "reason": unseen.reason, "ends_at": until, **unseen.describe()},
         next_steps=[f"Tell the user the reason once, and at once keep waiting: {command}"],
+        hints=_hints(title),
     )
 
 
@@ -136,7 +148,7 @@ def _ended(title: str, unseen: Unseen) -> CommandResult:
         summary=summary,
         data=data,
         next_steps=["Tell the user the watch ended and how long the row was not seen; do not start another without their word"],
-        hints=[CAPPED_MARK_HINT],
+        hints=_hints(title),
     )
 
 

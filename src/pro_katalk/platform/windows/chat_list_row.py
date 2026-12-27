@@ -8,7 +8,7 @@ import threading
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-from pro_katalk.core.room_name_matching import reduce_to_exact_title
+from pro_katalk.core.room_name_matching import has_look_alikes, reduce_to_exact_title
 from pro_katalk.platform.chat_row_watcher import RowLook
 from pro_katalk.platform.windows import screen_elements, user_session
 from pro_katalk.platform.windows.app_health import AppHealth
@@ -44,8 +44,7 @@ DIGIT_SHARE, DIGIT_SMALLEST_CONTRAST = 0.45, 8
 TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
 # A title read as nothing, mostly a name of one or two letters, is read again cut to its ink and written twice
 INK_CONTRAST, SMALLEST_GAP = 40, 8
-# Such a second reading is taken only as one word without these: the recognition mixes them up, and spaces too
-LOOK_ALIKES = frozenset(" il|1o0")
+# Such a second reading is taken only as one word without anything easily mistaken in it
 CAPTURE_TIMEOUT_SECONDS = 5.0
 
 
@@ -129,7 +128,7 @@ def _written_twice(picture: Image.Image) -> Image.Image | None:
 def _word_read_twice(reading: str) -> str:
     """The title, only when both copies read as the same single word with nothing easily mistaken in it"""
     words = reading.split()
-    if len(words) != 2 or words[0] != words[1] or LOOK_ALIKES & set(reduce_to_exact_title(words[0])):
+    if len(words) != 2 or words[0] != words[1] or has_look_alikes(words[0]):
         return ""
     return words[0]
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ProKaTalk: KakaoTalk for your AI agent" width="100%">
+<img src="assets/banner.png" alt="ProKaTalk. KakaoTalk? Just say the word." width="100%">
 
 **Ask your agent what was said in a KakaoTalk room, and have it answer for you.**
 

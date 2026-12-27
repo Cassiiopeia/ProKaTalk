@@ -1,5 +1,7 @@
 """Dialogs a login meets: which one it is, told by its text and its number of buttons."""
 
+import time
+
 from pro_katalk.core.errors import ProKaTalkError
 
 # "Logged in on another device: log it out and log in here?" (cancel and confirm)
@@ -19,6 +21,9 @@ LOGIN_QUESTION_OPEN = "question_open"
 LOGIN_REJECTED_AFTER_QUESTION = "rejected_after_question"
 # How long the person has to answer the other-device question before the typed password is removed
 QUESTION_ANSWER_WAIT_SECONDS = 60.0
+# Question gone and only the login form left this long: it was cancelled. A confirmed login had its chat list
+# within about 4 seconds, with the question still up for most of them
+QUESTION_CLOSED_GRACE_SECONDS = 8.0
 # The only titles the notice button is pressed under
 NOTICE_BUTTON_TITLES = ("확인", "OK")
 
@@ -56,6 +61,21 @@ def is_take_over_question(texts: list[str], button_titles: list[str]) -> bool:
         return False
     return (sum(title in QUESTION_CONFIRM_TITLES for title in button_titles) == 1
             and sum(title in QUESTION_CANCEL_TITLES for title in button_titles) == 1)
+
+
+class ClosedQuestionWatch:
+    """Readings after the question > True once the bare login form has stayed for the whole grace time"""
+
+    def __init__(self):
+        self._closed_since: float | None = None
+
+    def is_cancelled(self, is_bare_login_form: bool) -> bool:
+        if not is_bare_login_form:
+            self._closed_since = None
+            return False
+        if self._closed_since is None:
+            self._closed_since = time.monotonic()
+        return time.monotonic() - self._closed_since >= QUESTION_CLOSED_GRACE_SECONDS
 
 
 class LoginAnswerWatch:

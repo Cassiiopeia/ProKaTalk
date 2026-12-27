@@ -13,6 +13,7 @@ from pro_katalk.platform.login_dialogs import (
     NOTICE_BUTTON_TITLES,
     QUESTION_ANSWER_WAIT_SECONDS,
     WRONG_PASSWORD,
+    ClosedQuestionWatch,
     LoginAnswerWatch,
 )
 from pro_katalk.platform.macos import screen_elements, user_session
@@ -219,4 +220,14 @@ class MacosLoginScreen:
             if not buttons:
                 return LOGIN_QUESTION_OPEN
             press(buttons[0])
-        return wait_until(read_answer, QUESTION_ANSWER_WAIT_SECONDS) or LOGIN_QUESTION_OPEN
+            return wait_until(read_answer, QUESTION_ANSWER_WAIT_SECONDS) or LOGIN_QUESTION_OPEN
+        closed_question = ClosedQuestionWatch()
+
+        def read_answer_of_the_person():
+            answer = read_answer()
+            if answer:
+                return answer
+            is_bare_login_form = self.is_login_form_still_shown() and not is_other_device_dialog_shown(running_kakaotalk())
+            return LOGIN_QUESTION_OPEN if closed_question.is_cancelled(is_bare_login_form) else None
+
+        return wait_until(read_answer_of_the_person, QUESTION_ANSWER_WAIT_SECONDS) or LOGIN_QUESTION_OPEN

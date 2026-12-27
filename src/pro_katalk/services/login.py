@@ -18,6 +18,8 @@ from pro_katalk.services.screen_lock import hold_screen_lock
 SECONDS_BETWEEN_ATTEMPTS = 3600
 # Logins that worked, automatic or asked, within any such hour: a loop of kicks and logins must end
 MAX_SUCCESSFUL_LOGINS_PER_HOUR = 3
+# After the other-device question, the person may finish what they answered: the same account, one time
+SECONDS_TO_CONTINUE_AFTER_QUESTION = 600
 ATTEMPT_FILE_NAME = "last_attempt.json"
 REMOVE_TOKEN_PURPOSE = "login_remove"
 # Present from the "another device logged in" notice until the chat list is seen again: automatic login waits
@@ -131,8 +133,9 @@ def _attempted_recently_error(summary: str, free_at: float) -> ProKaTalkError:
     )
 
 
-def _record_attempt(name: str) -> None:
-    """The limits are counted for the computer, a rejected password for its account"""
+def _record_attempt(name: str, is_automatic: bool) -> bool:
+    """The limits are counted for the computer, a rejected password for its account.
+    True when this try continues one that ended at the other-device question"""
     last_attempt = _read_last_attempt()
     if _is_password_rejected(last_attempt, name):
         raise wrong_password_error()
@@ -140,10 +143,21 @@ def _record_attempt(name: str) -> None:
     if len(successes) >= MAX_SUCCESSFUL_LOGINS_PER_HOUR:
         raise _attempted_recently_error(
             f"{len(successes)} logins already worked within the hour", min(successes) + SECONDS_BETWEEN_ATTEMPTS)
+    allowed = last_attempt.get("continuation", {})
+    is_continuation = not is_automatic and allowed.get("name") == name and time.time() < allowed.get("until", 0)
     at = last_attempt.get("at", 0)
-    if time.time() - at < SECONDS_BETWEEN_ATTEMPTS:
+    if not is_continuation and time.time() - at < SECONDS_BETWEEN_ATTEMPTS:
         raise _attempted_recently_error("A login was already tried within the hour", at + SECONDS_BETWEEN_ATTEMPTS)
-    _write_last_attempt(time.time())
+    last_attempt.pop("continuation", None)
+    last_attempt["at"] = int(time.time())
+    _write_attempt_record(last_attempt)
+    return is_continuation
+
+
+def _allow_continuation(name: str) -> None:
+    record = _read_last_attempt()
+    record["continuation"] = {"name": name, "until": int(time.time()) + SECONDS_TO_CONTINUE_AFTER_QUESTION}
+    _write_attempt_record(record)
 
 
 def _record_success(name: str) -> None:
@@ -238,13 +252,24 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None) -> CommandResult:
     # The notice may have come up while the screen was being looked at
     if is_automatic:
         _stop_automatic_at_notice(screen)
-    _record_attempt(name)
-    outcome = screen.submit_login(email, password)
+    is_continuation = _record_attempt(name, is_automatic)
+    try:
+        outcome = screen.submit_login(email, password)
+        if outcome not in (LOGIN_SUCCEEDED, LOGIN_REJECTED):
+            screen.raise_if_other_device_dialog_shown()
+    except ProKaTalkError as error:
+        if error.code == "other_device_login_dialog" and not is_continuation:
+            _allow_continuation(name)
+            error.next_steps = [
+                *error.next_steps,
+                "If they confirm and the login screen comes back, run within 10 minutes: "
+                f"pro-katalk login {name}",
+            ]
+        raise
     if outcome == LOGIN_REJECTED:
         _write_last_attempt(time.time(), rejected_name=name)
         raise wrong_password_error()
     if outcome != LOGIN_SUCCEEDED:
-        screen.raise_if_other_device_dialog_shown()
         next_steps = ["Finish any device verification in KakaoTalk, or check the saved password with pro-katalk auth set"]
         if screen.is_wrong_password_shown():
             next_steps.append("The wrong-password text is on screen, perhaps from an earlier try: check the password first")

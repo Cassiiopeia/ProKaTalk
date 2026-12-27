@@ -37,6 +37,9 @@ ALL_CHIP = (22, 62, 30, 12)
 ROW_CONTRAST, MARK_CONTRAST = 14, 8
 # How close to the mark's own colour a pixel is to count as painted by the mark alone
 MARK_COLOUR_TOLERANCE = 4
+# How far from the mark's colour towards the white of its digits a pixel counts as digit. Not one half, where
+# rounding decides, so the same count gives the same shape on any colour of mark
+DIGIT_SHARE, DIGIT_SMALLEST_CONTRAST = 0.45, 8
 # Tried on drawn titles: a margin around the crop and this size read Korean titles best
 TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
 CAPTURE_TIMEOUT_SECONDS = 5.0
@@ -74,8 +77,8 @@ def _find_rows(picture: Image.Image, box: tuple, scale: float) -> list[tuple[int
 def _mark_of(area: Image.Image, background: tuple, scale: float) -> str | None:
     """A filled mark of any colour: thin letter strokes vanish when eroded, the unread mark does not.
 
-    The value comes from the inside of the mark only, which is painted over the row: the same count gives the
-    same value on a plain row and on a highlighted one"""
+    The value is the shape of the digits inside it, not their colours: the app paints the same count orange or
+    pink, and on plain or highlighted rows"""
     solid = _differences(area, background, MARK_CONTRAST).filter(ImageFilter.MinFilter(3))
     if solid.histogram()[255] <= 30 * scale * scale:
         return None
@@ -89,7 +92,16 @@ def _mark_of(area: Image.Image, background: tuple, scale: float) -> str | None:
     height = bottom - top
     # Inside the round ends, where no pixel is mixed with the row behind
     inside = area.crop((left + height // 4, top + height // 8, right - height // 4, bottom - height // 8))
-    return _digest(inside)
+    return _digits_of(inside, colour)
+
+
+def _digits_of(inside: Image.Image, colour: tuple) -> str:
+    channel = min(range(3), key=colour.__getitem__)  # where a white digit stands out most
+    band = inside.getchannel(channel)
+    low, high = colour[channel], band.getextrema()[1]
+    if high - low < DIGIT_SMALLEST_CONTRAST:
+        return _digest(Image.new("L", inside.size))
+    return _digest(band.point(lambda value: 255 if value >= low + DIGIT_SHARE * (high - low) else 0))
 
 
 def _time_value(words: str) -> str:

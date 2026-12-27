@@ -42,6 +42,10 @@ MARK_COLOUR_TOLERANCE = 4
 DIGIT_SHARE, DIGIT_SMALLEST_CONTRAST = 0.45, 8
 # Tried on drawn titles: a margin around the crop and this size read Korean titles best
 TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
+# A title read as nothing, mostly a name of one or two letters, is read again cut to its ink and written twice
+INK_CONTRAST, SMALLEST_GAP = 40, 8
+# Such a second reading is taken only as one word without these: the recognition mixes them up, and spaces too
+LOOK_ALIKES = frozenset(" il|1o0")
 CAPTURE_TIMEOUT_SECONDS = 5.0
 
 
@@ -109,6 +113,27 @@ def _time_value(words: str) -> str:
     return hashlib.sha256("".join(character for character in words if character.isalnum()).encode("utf-8")).hexdigest()[:16]
 
 
+def _written_twice(picture: Image.Image) -> Image.Image | None:
+    background = picture.getpixel((picture.width - 1, 0))
+    box = _differences(picture, background, INK_CONTRAST).getbbox()
+    if box is None:
+        return None
+    ink = picture.crop(box)
+    gap = max(SMALLEST_GAP, ink.height)
+    twice = Image.new("RGB", (ink.width * 2 + gap, ink.height), background)
+    twice.paste(ink, (0, 0))
+    twice.paste(ink, (ink.width + gap, 0))
+    return twice
+
+
+def _word_read_twice(reading: str) -> str:
+    """The title, only when both copies read as the same single word with nothing easily mistaken in it"""
+    words = reading.split()
+    if len(words) != 2 or words[0] != words[1] or LOOK_ALIKES & set(reduce_to_exact_title(words[0])):
+        return ""
+    return words[0]
+
+
 class _ReaderSilent(Exception):
     """Text recognition gave no answer: the other titles are not tried in this look"""
 
@@ -127,7 +152,11 @@ class WindowsChatRowWatcher:
         self.reader.close()
 
     def _title_key(self, picture: Image.Image) -> str:
-        return reduce_to_exact_title(self._words(picture))
+        words = self._words(picture)
+        if not words:
+            twice = _written_twice(picture)
+            words = _word_read_twice(self._words(twice)) if twice else ""
+        return reduce_to_exact_title(words)
 
     def _words(self, picture: Image.Image) -> str:
         """Recognised once per picture: the list rarely changes between two looks"""

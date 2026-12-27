@@ -147,7 +147,7 @@ class WindowsLoginScreen:
                 )
 
     def _is_other_device_question_drawn(self, window_handle: int) -> bool:
-        """Only names the error: nothing is pressed either way, so a misread costs the general code."""
+        """Nothing is pressed either way; a misread as this question allows one more try of the same login."""
         # OCR puts spaces between Korean letters where it likes, so both sides are compared without any
         words = "".join(self._desktop.picture_text(window_handle).split())
         known_texts = [known.replace(" ", "") for known in OTHER_DEVICE_LOGIN_TEXTS]

@@ -1,17 +1,23 @@
 """Proof of a send: the new message of this account, found in the local database of that room."""
 
+import json
 import time
+import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 
 from pro_katalk.core.chat_models import PENDING_LOG_ID, TEXT_MESSAGE_TYPES
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.chat_database_provider import ChatDatabase
+from pro_katalk.services.attachment_listing import FILE_TYPE_CODE
 from pro_katalk.services.chat_reading import _open_chat_database
 
 # How long KakaoTalk gets to write the sent message into its database
 DELIVERY_WAIT_SECONDS = 8.0
 DELIVERY_POLL_SECONDS = 0.5
+# A file message is written once its upload is through
+UPLOAD_CONFIRM_WAIT_SECONDS = 30.0
 # The message column keeps this much of a long text; the whole text goes into an attached file
 STORED_TEXT_LIMIT = 3999
 
@@ -20,6 +26,16 @@ SENT_TEXT_SQL = (
     "SELECT logId, sentAt, message FROM NTChatMessage WHERE chatId = ? AND logId > ? AND logId < ? AND authorId = ? "
     f"AND type IN ({', '.join('?' * len(TEXT_MESSAGE_TYPES))}) ORDER BY logId"
 )
+SENT_FILE_SQL = (
+    "SELECT attachment FROM NTChatMessage WHERE chatId = ? AND logId > ? AND logId < ? AND authorId = ? AND type = ?"
+)
+
+
+def _attachment_name(attachment_text: str | None) -> str | None:
+    try:
+        return json.loads(attachment_text or "").get("name")
+    except (ValueError, AttributeError):
+        return None
 
 
 def _is_same_text(sent_text: str, stored_text: str) -> bool:
@@ -42,6 +58,21 @@ class SentMessageCheck:
     database: ChatDatabase
     chat_id: int
     newest_log_id_before: int
+
+    def has_uploaded_files(self, file_names: list[str]) -> bool:
+        """True once every name, as often as it was sent, is a new own file message. False after the wait"""
+        expected = Counter(unicodedata.normalize("NFC", name) for name in file_names)
+        parameters = (
+            self.chat_id, self.newest_log_id_before, PENDING_LOG_ID, self.database.own_user_id, FILE_TYPE_CODE)
+        deadline = time.monotonic() + UPLOAD_CONFIRM_WAIT_SECONDS
+        while True:
+            rows = self.database.connection.execute(SENT_FILE_SQL, parameters).fetchall()
+            sent = Counter(unicodedata.normalize("NFC", _attachment_name(row[0]) or "") for row in rows)
+            if not expected - sent:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(DELIVERY_POLL_SECONDS)
 
     def find(self, text: str) -> dict:
         """The id and time of the sent message. A new own text that reads differently counts as sent (is_text_changed),

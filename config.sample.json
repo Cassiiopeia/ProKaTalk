@@ -50,6 +50,7 @@
     "self_chat_name": "",
     "maximum_file_megabytes": 300,
     "should_try_windows_file_sending": true,
+    "should_zip_refused_files": true,
     "room_aliases": {}
   }
 }

@@ -54,9 +54,10 @@ class WindowsChatScreenProvider:
     @contextmanager
     def connect(self):
         # Imported here so the checks above can be tested on any OS with a fake desktop
-        from pro_katalk.platform.windows.win32_desktop import Win32Desktop
+        from pro_katalk.platform.windows.win32_room_desktop import Win32RoomDesktop
 
-        desktop = Win32Desktop()
+        # The room desktop can picture a window, which reading the app's send window needs
+        desktop = Win32RoomDesktop()
         if not desktop.list_kakaotalk_windows():
             raise ProKaTalkError("app_not_running", "No KakaoTalk window is on screen", ["Open KakaoTalk, log in, run again"])
         # Once for every command: otherwise a login screen reads as a wrong room or a missing self chat

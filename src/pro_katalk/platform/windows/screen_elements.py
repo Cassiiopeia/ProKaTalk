@@ -16,6 +16,15 @@ CHAT_TAB_POINT = (33, 118)
 LIST_CONTROL_CLASS_NAME = "EVA_VH_ListControl_Dblclk"
 # Height of one search result, at 100% scale
 SEARCH_RESULT_HEIGHT = 72
+# The send window lists a file KakaoTalk does not take (.exe) with a warning mark and name in this colour, and its
+# button sends only the others, or only closes when there are none. Seen on the light theme only
+REFUSED_FILE_COLOUR = (244, 85, 30)
+REFUSED_FILE_COLOUR_TOLERANCE = 8
+REFUSED_FILE_SMALLEST_AREA = 12
+# Left of this are the file icons and thumbnails (100% scale)
+REFUSED_FILE_LEFT = 60
+# Never refused: photos and videos (their thumbnails may hold any colour) and zip, so a refusal never names them
+NEVER_REFUSED_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".mp4", ".mov", ".avi", ".wmv", ".zip")
 # The one-time notice "send photos as one bundle" that comes up after the send window of two or more photos, before
 # anything is sent. Its words are drawn, so only its size (100% scale) tells it apart. Enter is its OK, with bundling on
 PHOTO_BUNDLE_NOTICE_SIZE = (262, 220)

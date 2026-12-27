@@ -27,6 +27,7 @@ class SpeakingStyles:
     default: dict[str, str] = field(default_factory=dict)
     people: dict[int, dict[str, str]] = field(default_factory=dict)  # by account id
     rooms: dict[int, dict[str, str]] = field(default_factory=dict)  # by chat id
+    room_titles: dict[str, dict[str, str]] = field(default_factory=dict)  # by exact title, where rooms have no chat id
 
 
 @dataclass(frozen=True)
@@ -53,11 +54,17 @@ def _parse_levels(entries) -> dict[int, dict[str, str]]:
     return {int(key): _parse_level(entry) for key, entry in entries.items()}
 
 
+def _parse_titles(entries) -> dict[str, dict[str, str]]:
+    if not isinstance(entries, dict):
+        raise invalid_config()
+    return {title: _parse_level(entry) for title, entry in entries.items()}
+
+
 def load_speaking_styles() -> SpeakingStyles:
     """The default level of reaction lives in react.default_reaction, not in this block"""
     config = read_config()
     block = config.get(SETTINGS_KEY, {})
-    if not isinstance(block, dict) or not set(block) <= {"default", "people", "rooms"}:
+    if not isinstance(block, dict) or not set(block) <= {"default", "people", "rooms", "room_titles"}:
         raise invalid_config()
     default = _parse_level(block.get("default", {}))
     if "reaction" in default:
@@ -65,7 +72,8 @@ def load_speaking_styles() -> SpeakingStyles:
     preferences = load_reaction_preferences()
     if "default_reaction" in config.get("react", {}):
         default["reaction"] = preferences.default_reaction
-    return SpeakingStyles(default, _parse_levels(block.get("people", {})), _parse_levels(block.get("rooms", {})))
+    people, rooms = _parse_levels(block.get("people", {})), _parse_levels(block.get("rooms", {}))
+    return SpeakingStyles(default, people, rooms, _parse_titles(block.get("room_titles", {})))
 
 
 def read_room_facts(directory: ChatDirectory, chat_id: int) -> RoomFacts:
@@ -94,8 +102,10 @@ def _find_only_other_member(database: ChatDatabase, member_ids_plist: bytes | No
 
 def resolve_room_style(facts: RoomFacts, styles: SpeakingStyles) -> ResolvedStyle:
     """room > person > default > built-in, value by value"""
+    # Without a chat id the title is all a room has; two look-alike titles are two rooms
+    room = styles.room_titles.get(facts.room_name, {}) if facts.chat_id is None else styles.rooms.get(facts.chat_id, {})
     levels = [
-        ("room", styles.rooms.get(facts.chat_id, {})),
+        ("room", room),
         ("person", styles.people.get(facts.person_id, {})),
         ("default", styles.default),
     ]

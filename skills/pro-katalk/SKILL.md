@@ -118,7 +118,7 @@ Two modes, nothing in between: `assistant` (clearly an AI assistant: its name an
 | "No mark there", "back to normal" | `style set message_mark "" --room "<chat>"`, `style unset [field] [--room or --person]` |
 | "Learn how I talk to them" | `style samples <chat>`, then `style set tone_note "<note>" --room <chat>` |
 
-- `watch` and `read` carry the room's `style`; for any other room run `style preview <chat>` before writing. On Windows only the default style can be set.
+- `watch` and `read` carry the room's `style`; for any other room run `style preview <chat>` before writing. On Windows a style is set for the default or for one room (`--room "<exact title>"` or an alias), not for a person, and `style samples` is not available; a room renamed later does not keep its style.
 - A message you write as the assistant is put together from `style`: `message_mark` and a space in front of `opening`, then the text, then `closing`, each on its own line, empty ones left out. Copy them as given, never write the name or opening from memory. `send` adds nothing, so these lines are in the text the user confirms. Words the user dictated themselves go as they said them. `missing_variables`: a line was dropped; tell the user which value to set.
 - Before the first message in a new style, show the user the example from `style preview` with their text in it.
 - `style samples` only when the user asks. Store a short note on the manner (length, endings, words), never the messages or quotes from them; show the note to the user. They can change it or delete it (`style unset tone_note`).
@@ -374,7 +374,7 @@ A saved video is the higher-quality copy when the message has one (`data.video_q
 - Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `style` for a room or person, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
+- `style --person`, `style samples`, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
 - `search --chat "<exact title>" "<word>"`, `links "<exact title>"` and `mentions "<exact title>"` work on one room at a time, from its export: they open the room (marking it read) and follow the same "only when asked" rule as `read`. There is no search across all rooms: ask which room. `mentions` and `--sender me` need `config self-chat "<title>"`.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.

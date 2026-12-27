@@ -26,7 +26,8 @@ LOCK_VIEW_TITLE = "LockModeView"
 ROW_MARGIN = 4
 AVATAR_LEFT, AVATAR_RIGHT, AVATAR_SMALLEST = 18, 66, 40
 TITLE_LEFT, TITLE_RIGHT_GAP, TITLE_HEIGHT = 76, 84, 23
-TIME_WIDTH, MARK_WIDTH, EDGE_GAP, MARK_EXTRA_HEIGHT = 80, 62, 6, 4
+# The scroll bar's column keeps its colour when a row is highlighted, and would read as a mark: stay left of it
+TIME_WIDTH, MARK_WIDTH, EDGE_GAP, MARK_EXTRA_HEIGHT = 80, 62, 16, 4
 # The first filter chip ("all"), above the list: left, right, top and bottom as distances up and right from the list
 ALL_CHIP = (22, 62, 30, 12)
 # How different from the background a pixel is before it counts, out of 255

@@ -1,14 +1,41 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-26T20:15:38Z",
-    "currentVersion": "0.38.1",
+    "lastUpdated": "2026-12-27T01:21:22Z",
+    "currentVersion": "0.38.2",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 75
+    "totalReleases": 76
   },
   "releases": [
+    {
+      "version": "0.38.2",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-27",
+      "pr_number": 389,
+      "raw_summary": "## Release notes\n\n**Improvements**\n- Windows: reading a room now waits longer (up to 40 seconds) for the \"Save as\" window. If it still fails, only the windows the tool opened are closed\n- Windows: the \"log out of your other device\" question is now reported as its own case. The tool does not press anything in it\n\n**Bug fixes**\n- Windows: after an export, a room you opened in the meantime is no longer closed\n- When the assistant's kept window cannot be used, the answer now says that it is still open and new messages are still marked as read (macOS)",
+      "parsed_changes": {
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Windows: reading a room now waits longer (up to 40 seconds) for the \"Save as\" window. If it still fails, only the windows the tool opened are closed",
+            "Windows: the \"log out of your other device\" question is now reported as its own case. The tool does not press anything in it"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Windows: after an export, a room you opened in the meantime is no longer closed",
+            "When the assistant's kept window cannot be used, the answer now says that it is still open and new messages are still marked as read (macOS)"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.38.1",
       "project_type": "python",

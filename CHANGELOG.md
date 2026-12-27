@@ -1,7 +1,21 @@
 # Changelog
 
-**Current version:** 0.38.1  
-**Last updated:** 2026-12-26T20:15:38Z  
+**Current version:** 0.38.2  
+**Last updated:** 2026-12-27T01:21:22Z  
+
+---
+
+## [0.38.2] - 2026-12-27
+
+**PR:** #389  
+
+**Improvements**
+- Windows: reading a room now waits longer (up to 40 seconds) for the "Save as" window. If it still fails, only the windows the tool opened are closed
+- Windows: the "log out of your other device" question is now reported as its own case. The tool does not press anything in it
+
+**Bug fixes**
+- Windows: after an export, a room you opened in the meantime is no longer closed
+- When the assistant's kept window cannot be used, the answer now says that it is still open and new messages are still marked as read (macOS)
 
 ---
 

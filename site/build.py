@@ -18,11 +18,21 @@ from pro_katalk.services.feature_listing import ENGLISH, KOREAN
 
 SITE = Path(__file__).resolve().parent
 ASSETS = SITE.parent / "assets"
-PICTURES = ("demo.gif", "demo.ko.gif", "demo.tall.gif", "demo.ko.tall.gif", "demo.png", "social-preview.png")
+PICTURES = (
+    "demo.gif",
+    "demo.ko.gif",
+    "demo.tall.gif",
+    "demo.ko.tall.gif",
+    "demo.png",
+    "social-preview.png",
+    "social-preview.ko.png",
+)
 PAGE_NAMES = {ENGLISH: "index.html", KOREAN: "ko.html"}
 SITE_URL = "https://cassiiopeia.github.io/ProKaTalk/"
 # index.html is served at the folder URL, so that is its canonical address
 PAGE_URLS = {ENGLISH: SITE_URL, KOREAN: SITE_URL + "ko.html"}
+# The link preview picture of each page, drawn by site/render_social.py
+SOCIAL_IMAGES = {ENGLISH: SITE_URL + "assets/social-preview.png", KOREAN: SITE_URL + "assets/social-preview.ko.png"}
 PLATFORMS = ((PLATFORM_MACOS, "macOS"), (PLATFORM_WINDOWS, "Windows"))
 # One install command block per agent, the same commands as the table in README.md.
 AGENT_INSTALLS = (
@@ -90,6 +100,7 @@ def render(language: str) -> str:
     texts["agent_installs"] = agent_installs(texts)
     texts["lang"] = language
     texts["page_url"] = PAGE_URLS[language]
+    texts["social_image"] = SOCIAL_IMAGES[language]
     blocks = {"features": features_html(language), "settings": settings_html(language)}
 
     def fill(match: re.Match) -> str:

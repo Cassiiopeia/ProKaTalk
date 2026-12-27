@@ -3,6 +3,7 @@
 import json
 import time
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -59,14 +60,15 @@ class SentMessageCheck:
     newest_log_id_before: int
 
     def has_uploaded_files(self, file_names: list[str]) -> bool:
-        """True once every name is a new own file message: the upload is finished. False after the wait"""
+        """True once every name, as often as it was sent, is a new own file message. False after the wait"""
+        expected = Counter(unicodedata.normalize("NFC", name) for name in file_names)
         parameters = (
             self.chat_id, self.newest_log_id_before, PENDING_LOG_ID, self.database.own_user_id, FILE_TYPE_CODE)
         deadline = time.monotonic() + UPLOAD_CONFIRM_WAIT_SECONDS
         while True:
             rows = self.database.connection.execute(SENT_FILE_SQL, parameters).fetchall()
-            sent_names = [unicodedata.normalize("NFC", _attachment_name(row[0]) or "") for row in rows]
-            if all(unicodedata.normalize("NFC", name) in sent_names for name in file_names):
+            sent = Counter(unicodedata.normalize("NFC", _attachment_name(row[0]) or "") for row in rows)
+            if not expected - sent:
                 return True
             if time.monotonic() >= deadline:
                 return False

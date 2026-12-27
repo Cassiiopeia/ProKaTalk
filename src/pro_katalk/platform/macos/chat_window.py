@@ -353,6 +353,15 @@ class MacosOpenedChat:
                 ["Check which files arrived in the chat before sending any again"],
             )
 
+    def _is_sheet_cancelled(self, sheet) -> bool:
+        """True only when its cancel button was pressed and the sheet went away"""
+        buttons = children_of(sheet, "AXButton")
+        cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
+        if len(cancel_buttons) != 1:
+            return False
+        press(cancel_buttons[0])
+        return wait_until(lambda: find_child(self._window, "AXSheet") is None, FILE_SHEET_WAIT_SECONDS) is not None
+
     def _close_refusal_sheet(self, sheet, file_paths: list[str], texts: list[str]) -> None:
         """Title and refusal text matched: acknowledge or cancel so the next send works, then raise. Nothing is sent"""
         buttons = [button for button in children_of(sheet, "AXButton") if read_attribute(button, "AXTitle")]
@@ -363,9 +372,12 @@ class MacosOpenedChat:
             press(buttons[0])
             # A dialog for the files it does accept would send only a part of them: cancelled
             follow_up = wait_until(lambda: find_child(self._window, "AXSheet"), FOLLOW_UP_SHEET_WAIT_SECONDS)
-            for button in children_of(follow_up, "AXButton") if follow_up is not None else []:
-                if read_attribute(button, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES:
-                    press(button)
+            if follow_up is not None and not self._is_sheet_cancelled(follow_up):
+                raise ProKaTalkError(
+                    "send_not_confirmed",
+                    "KakaoTalk refused a file and then showed another dialog that could not be cancelled",
+                    ["Check the chat window and the chat before sending anything again"],
+                )
         raise _refused_type_error(file_paths, texts)
 
     def _confirm_file_sheet(self, sheet, file_paths: list[str]) -> None:

@@ -1,6 +1,7 @@
 """watch: wait for new messages without opening a room, until a fixed end. Silent until there is something to say."""
 
 import argparse
+import re
 from datetime import datetime, timedelta
 
 from pro_katalk.cli.command_spec import CommandSpec
@@ -10,7 +11,15 @@ from pro_katalk.core.platform_names import PLATFORM_WINDOWS
 from pro_katalk.platform.platform_selection import current_platform_name
 from pro_katalk.services.data_freshness import with_freshness
 from pro_katalk.services.message_watching import WatchRequest
-from pro_katalk.services.watch_running import WatchRun, continue_watch, list_watches, start_watch, stop_watches
+from pro_katalk.services.row_watching import watch_room_row
+from pro_katalk.services.watch_running import (
+    DEFAULT_WATCH_SECONDS,
+    WatchRun,
+    continue_watch,
+    list_watches,
+    start_watch,
+    stop_watches,
+)
 
 SECONDS_PER_UNIT = {"s": 1, "m": 60, "h": 3600}
 # --stop without an id
@@ -24,6 +33,19 @@ def parse_duration(text: str) -> int:
     if not number.isdecimal() or int(number) <= 0:
         raise argparse.ArgumentTypeError("a time such as 90s, 30m or 2h")
     return int(number) * SECONDS_PER_UNIT.get(unit, 1)
+
+
+def parse_seen(text: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{16}\.[0-9a-f]{16}", text):
+        raise argparse.ArgumentTypeError("the value from the next step of new_messages")
+    return text
+
+
+def parse_moment(text: str) -> float:
+    try:
+        return datetime.fromisoformat(text).astimezone().timestamp()
+    except ValueError:
+        raise argparse.ArgumentTypeError("an ISO time such as 2026-12-31T18:30:00") from None
 
 
 def parse_until(text: str) -> int:
@@ -56,6 +78,9 @@ def _add_arguments(parser) -> None:
     end.add_argument("--timeout", type=parse_duration, help="watch for this long: 90s, 30m, 2h (default 30m)")
     end.add_argument("--until", type=parse_until, help="watch until a local time: 18:30 or an ISO time")
     parser.add_argument("--include-own", action="store_true", help="your own messages too")
+    parser.add_argument("--hidden-since", type=parse_moment, help="Windows: go on after room_hidden, as its next step says")
+    parser.add_argument("--seen", type=parse_seen, help="Windows: the unread row already told of, from the next step")
+    parser.add_argument("--unseen-before", type=int, default=0, help="Windows: go on after room_hidden, as its next step says")
     parser.add_argument("--include-muted", action="store_true", help="with --all: muted rooms and channels too")
 
 
@@ -103,13 +128,30 @@ def _quiet_result(run: WatchRun) -> CommandResult:
     )
 
 
-def _run(arguments) -> CommandResult:
-    if current_platform_name() == PLATFORM_WINDOWS:
+def _end_time(arguments) -> int | None:
+    if arguments.timeout:
+        return int(datetime.now().timestamp()) + arguments.timeout
+    return arguments.until
+
+
+def _run_on_windows(arguments) -> CommandResult:
+    """One room, seen as its row in the chat list; no sessions to continue, list or stop"""
+    is_one_room = arguments.room is not None and len(arguments.room) == 1
+    if not is_one_room or arguments.include_own or arguments.include_muted:
         raise ProKaTalkError(
             "not_implemented_on_windows",
-            "Waiting for messages is not built for Windows: opening a room there marks it as read",
-            ["Follow https://github.com/Cassiiopeia/ProKaTalk/issues/206"],
+            "On Windows one room is watched at a time, and only for something new in it",
+            ['pro-katalk watch --room "<exact title>" [--timeout 30m]'],
         )
+    ends_at = _end_time(arguments) or int(datetime.now().timestamp()) + DEFAULT_WATCH_SECONDS
+    return watch_room_row(arguments.room[0], ends_at, arguments.hidden_since, arguments.unseen_before, arguments.seen)
+
+
+def _run(arguments) -> CommandResult:
+    if current_platform_name() == PLATFORM_WINDOWS:
+        return _run_on_windows(arguments)
+    if arguments.hidden_since or arguments.unseen_before or arguments.seen:
+        raise ProKaTalkError("watch_arguments_invalid", "--hidden-since belongs to Windows", ["pro-katalk watch --help"])
     is_new_watch = arguments.continue_id is None and arguments.status is False and arguments.stop is None
     has_new_watch_options = any((arguments.timeout, arguments.until, arguments.include_own, arguments.include_muted))
     if not is_new_watch and has_new_watch_options:
@@ -123,15 +165,12 @@ def _run(arguments) -> CommandResult:
     if arguments.continue_id is not None:
         run = continue_watch(arguments.continue_id)
     else:
-        ends_at = arguments.until
-        if arguments.timeout:
-            ends_at = int(datetime.now().timestamp()) + arguments.timeout
         run = start_watch(WatchRequest(
             chat_selectors=tuple(arguments.room or ()),
             reply_to_selector=arguments.reply_to,
             should_include_own=arguments.include_own,
             should_include_muted_and_channels=arguments.include_muted,
-        ), ends_at)
+        ), _end_time(arguments))
     if run.quiet:
         return with_freshness(_quiet_result(run))
     if run.outcome is None:

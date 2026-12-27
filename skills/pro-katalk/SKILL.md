@@ -133,7 +133,11 @@ Writing as the user (`me`):
 - If someone sincerely asks whether they are talking to an AI, do not claim to be the person: leave the answer to the user.
 - Only the user's own account and voice. Never write as another person.
 
-## Waiting for new messages (macOS)
+## Waiting for new messages
+
+**Windows** (not yet verified with a message really arriving): `pro-katalk watch --room "<exact title>" [--timeout 2h | --until 18:30]`, one room, in the background. It looks only at that room's row in the chat list: nothing is opened, pressed or marked read, and the user can keep using the PC. It says only that something new came (`new_messages`; `was_already_unread` when it was there at the start), never the text: ask the user before `read`, which marks the room read. It waits to the end time even while the row cannot be seen. `room_hidden` (once, after a minute: window minimized or closed to the tray, another tab or filter, search open, the row scrolled away, the room's own window open, KakaoTalk locked, title not read, computer offline, KakaoTalk not connected or not responding): tell the user the reason and run the command in `next` at once. A locked screen is waited through without a word; `came_while_not_seen` means unread messages showed up after such a stretch, at an unknown time. Every answer counts the unseen time (`hidden_seconds`): say it, because for that time **unknown is not "nothing came"**. `room_not_visible` (not started) and `cannot_see_room` (the end came while hidden): tell the user why. After `new_messages`, to be told of the next message while the room stays unread, run the `--seen` command in `next`; without it an unread room answers at once. Rooms whose title cannot be read exactly from the picture (emoji, group rooms showing a member count, some letters such as capital I and small l) are refused: on the one PC tried the titles of only 2 of 4 shown rows could be read, so say the room cannot be watched rather than that nothing came. Once a mark stops counting (300+), further messages within the same minute are not told. Verified only at 100% scale with the light theme. The rest of this section is macOS.
+
+**macOS**
 
 Run `watch` as a background command and act when it ends. It prints nothing until something arrives, so waiting costs no tokens: never call `unread` or `read` in a loop to check.
 
@@ -376,7 +380,7 @@ A saved video is the higher-quality copy when the message has one (`data.video_q
 - Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `style --person`, `style samples`, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
+- `style --person`, `style samples`, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `waiting` and `react` are not available, and `watch` takes one `--room` only (see **Waiting for new messages**): say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
 - `search --chat "<exact title>" "<word>"`, `links "<exact title>"` and `mentions "<exact title>"` work on one room at a time, from its export: they open the room (marking it read) and follow the same "only when asked" rule as `read`. There is no search across all rooms: ask which room. `mentions` and `--sender me` need `config self-chat "<title>"`.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.
@@ -455,4 +459,4 @@ When `data.permission_request` (or `data.permission_requests` from `doctor`) is 
 - Never print, log or commit the account id, database key, password or chat content.
 - Never ask the user to paste a password into chat.
 - Download one photo or file with `attachments <chat> --save <log_id> --to <folder>` (macOS; `--me` is the chat with yourself; never overwrites). Photo and video links last about 3 days, files 14: on `attachment_expired` tell the user the link has expired and to save it from the chat in the KakaoTalk app.
-- Not on Windows yet: `chats`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting`, `react`. Photos and files from a room: `media`.
+- Not on Windows yet: `chats`, `attachments`, `rooms`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `waiting`, `react`. Photos and files from a room: `media`.

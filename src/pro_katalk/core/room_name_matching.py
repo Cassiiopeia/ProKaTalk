@@ -22,6 +22,12 @@ def reduce_to_letters(name: str) -> str:
     return "".join(_fold_small_capital(character) for character in plain_text if character.isalnum())
 
 
+def reduce_to_exact_title(name: str) -> str:
+    """For telling rooms apart when nothing else can: only font styles and case are forgiven"""
+    plain_text = unicodedata.normalize("NFKC", name).casefold()
+    return "".join(_fold_small_capital(character) for character in plain_text).strip()
+
+
 def reduce_to_symbols(name: str) -> str:
     """The only usable key for a name with no letters or digits: normalized text without emoji style selectors."""
     plain_text = unicodedata.normalize("NFKC", name).casefold()

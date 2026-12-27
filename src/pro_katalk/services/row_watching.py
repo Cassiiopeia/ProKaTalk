@@ -18,6 +18,10 @@ REASON_SCREEN_LOCKED = "screen_locked"
 ASLEEP_GAP_SECONDS = 60.0
 
 
+# Said with every answer about what came: the mark is all that is read of a row
+CAPPED_MARK_HINT = "Once the unread mark stops counting (300+), further messages within the same minute are not told"
+
+
 def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -93,6 +97,7 @@ def _new_message(
             "To be told of the next one while this stays unread: "
             f'pro-katalk watch --room "{title}" --until {_moment(ends_at)} --seen {row.unread_mark}.{row.time_mark}',
         ],
+        hints=[CAPPED_MARK_HINT],
     )
 
 
@@ -131,6 +136,7 @@ def _ended(title: str, unseen: Unseen) -> CommandResult:
         summary=summary,
         data=data,
         next_steps=["Tell the user the watch ended and how long the row was not seen; do not start another without their word"],
+        hints=[CAPPED_MARK_HINT],
     )
 
 

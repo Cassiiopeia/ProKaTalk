@@ -28,6 +28,14 @@ def reduce_to_exact_title(name: str) -> str:
     return "".join(_fold_small_capital(character) for character in plain_text).strip()
 
 
+# What the recognition of a drawn title mixes up: these letters and digits, and where spaces are
+LOOK_ALIKES = frozenset(" il|1o0")
+
+
+def has_look_alikes(title: str) -> bool:
+    return bool(LOOK_ALIKES & set(reduce_to_exact_title(title)))
+
+
 def reduce_to_symbols(name: str) -> str:
     """The only usable key for a name with no letters or digits: normalized text without emoji style selectors."""
     plain_text = unicodedata.normalize("NFKC", name).casefold()

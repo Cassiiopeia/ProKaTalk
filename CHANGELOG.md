@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.39.0  
-**Last updated:** 2026-12-27T09:23:52Z  
+**Current version:** 0.39.1  
+**Last updated:** 2026-12-27T09:31:47Z  
+
+---
+
+## [0.39.1] - 2026-12-27
+
+**PR:** #403  
+
+**Improvements**
+- README: the banner at the top now uses the page's look and hero line, and the Korean README shows a Korean banner
 
 ---
 

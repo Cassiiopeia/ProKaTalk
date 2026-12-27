@@ -73,6 +73,10 @@ def _mark_of(area: Image.Image, background: tuple, scale: float) -> str | None:
     return _digest(shape) if is_filled else None
 
 
+class _ReaderSilent(Exception):
+    """Text recognition gave no answer: the other titles are not tried in this look"""
+
+
 class WindowsChatRowWatcher:
     def __init__(self, title: str):
         self.title = title
@@ -94,7 +98,10 @@ class WindowsChatRowWatcher:
             enlarged = framed.resize(
                 (framed.width * TITLE_ENLARGEMENT, framed.height * TITLE_ENLARGEMENT), Image.Resampling.LANCZOS
             )
-            words = reduce_to_exact_title(self.reader.read(enlarged))
+            answer = self.reader.read(enlarged)
+            if answer is None:
+                raise _ReaderSilent
+            words = reduce_to_exact_title(answer)
             if not words:  # not read this time: tried again at the next look
                 return ""
             self.read_titles[digest] = words
@@ -148,7 +155,10 @@ class WindowsChatRowWatcher:
         control, reason = self._find_shown_list(main_window)
         if control is None:
             return RowLook(reason)
-        return self._look_at_list(main_window, control)
+        try:
+            return self._look_at_list(main_window, control)
+        except _ReaderSilent:
+            return RowLook("text_recognition_not_answering")
 
     def _look_at_list(self, main_window: int, control: int) -> RowLook:
         desktop, scale = self.desktop, self.desktop.scale(main_window)

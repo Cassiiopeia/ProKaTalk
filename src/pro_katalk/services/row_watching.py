@@ -14,6 +14,8 @@ LOOK_SECONDS = 2.0
 UNTOLD_HIDDEN_SECONDS = 60.0
 # Nothing the user would want to be called back for: it ends by itself, when they are back
 REASON_SCREEN_LOCKED = "screen_locked"
+# Looks further apart than any look takes: the computer slept
+ASLEEP_GAP_SECONDS = 60.0
 
 
 def _now() -> str:
@@ -36,11 +38,15 @@ class Unseen:
         self.reason = None
         self.counted_to = None
 
+    def count(self, reason: str, seconds: float) -> None:
+        """A stretch that is already over: between two runs, or while the computer slept"""
+        self.seconds[reason] = self.seconds.get(reason, 0.0) + seconds
+
     def add(self, reason: str) -> None:
         now = time.time()
         if self.since is None:
             self.since = self.counted_to = now
-        self.seconds[reason] = self.seconds.get(reason, 0.0) + now - self.counted_to
+        self.count(reason, now - self.counted_to)
         self.reason, self.counted_to = reason, now
 
     def end(self) -> None:
@@ -82,7 +88,10 @@ def _new_message(title: str, unseen: Unseen, was_already_there: bool, came_while
 
 def _hidden_notice(title: str, unseen: Unseen, ends_at: float) -> CommandResult:
     until = datetime.fromtimestamp(ends_at).astimezone().isoformat(timespec="seconds")
-    command = f'pro-katalk watch --room "{title}" --until {until} --hidden-told'
+    # The next run counts from the start of this stretch, so the time between the two is not lost
+    before = round(sum(unseen.seconds.values()) - (unseen.counted_to - unseen.since))
+    since = datetime.fromtimestamp(unseen.since).astimezone().isoformat(timespec="seconds")
+    command = f'pro-katalk watch --room "{title}" --until {until} --hidden-since {since} --unseen-before {max(before, 0)}'
     return CommandResult(
         is_ok=True,
         code="room_hidden",
@@ -115,12 +124,18 @@ def _ended(title: str, unseen: Unseen) -> CommandResult:
     )
 
 
-def watch_room_row(room: str, ends_at: float, was_hidden_told: bool) -> CommandResult:
+def watch_room_row(room: str, ends_at: float, hidden_since: float | None, unseen_before: int) -> CommandResult:
+    """hidden_since: this run goes on from one that told the user the row is hidden, with no mark seen until then"""
     title = resolve_room_title(room)
     watcher = select_chat_row_watcher(title)
     try:
         first = _look(watcher)
         unseen = Unseen()
+        was_hidden_told = hidden_since is not None
+        if was_hidden_told:
+            if unseen_before:
+                unseen.count("earlier_stretches", unseen_before)
+            unseen.count("hidden_before_this_run", max(time.time() - hidden_since, 0.0))
         if first.hidden_reason:
             # A first start needs the row: a title that is doubled or cannot be read is not watched
             if first.hidden_reason != REASON_SCREEN_LOCKED and not was_hidden_told:
@@ -132,7 +147,8 @@ def watch_room_row(room: str, ends_at: float, was_hidden_told: bool) -> CommandR
                 )
             unseen.add(first.hidden_reason)
         elif first.unread_mark:
-            return _new_message(title, unseen, True, False)
+            # After a hidden stretch the mark was not there before it
+            return _new_message(title, unseen, not was_hidden_told, was_hidden_told)
         return _wait(watcher, title, first, unseen, ends_at, was_hidden_told)
     finally:
         watcher.close()
@@ -141,8 +157,16 @@ def watch_room_row(room: str, ends_at: float, was_hidden_told: bool) -> CommandR
 def _wait(
     watcher: ChatRowWatcher, title: str, seen: RowLook, unseen: Unseen, ends_at: float, was_hidden_told: bool
 ) -> CommandResult:
+    # Until the first sight of the row, a mark may be from any time of the hidden stretch
+    is_back_from_unseen = was_hidden_told and seen.hidden_reason is not None
+    looked_at = time.time()
     while time.time() < ends_at:
         time.sleep(max(0.0, min(LOOK_SECONDS, ends_at - time.time())))
+        gap, looked_at = time.time() - looked_at, time.time()
+        if gap >= ASLEEP_GAP_SECONDS:
+            is_back_from_unseen = True
+            if unseen.since is None:  # a stretch going on counts it by itself
+                unseen.count("computer_asleep", gap)
         current = _look(watcher)
         if current.hidden_reason:
             unseen.add(current.hidden_reason)
@@ -150,7 +174,8 @@ def _wait(
             if is_for_the_user and not was_hidden_told and unseen.lasted() >= UNTOLD_HIDDEN_SECONDS:
                 return _hidden_notice(title, unseen, ends_at)
             continue
-        came_while_not_seen = unseen.since is not None
+        came_while_not_seen = unseen.since is not None or is_back_from_unseen
+        is_back_from_unseen = False
         unseen.end()
         # A mark that appears or changes; with an unchanged one (999+) the time still moves
         if current.unread_mark and (current.unread_mark, current.time_mark) != (seen.unread_mark, seen.time_mark):

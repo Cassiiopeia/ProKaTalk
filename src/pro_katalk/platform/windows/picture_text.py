@@ -73,8 +73,8 @@ class PictureReader:
             answers.put(line)
         answers.put(None)  # the process ended
 
-    def read(self, picture: Image.Image) -> str:
-        """"" when it cannot be read. Only the answer carrying this picture's number is taken"""
+    def read(self, picture: Image.Image) -> str | None:
+        """None when the process gave no answer (it is replaced). Only the answer with this picture's number is taken"""
         buffer = io.BytesIO()
         picture.save(buffer, "PNG")
         self.number += 1
@@ -94,7 +94,7 @@ class PictureReader:
             pass
         self.close()
         self._start()
-        return ""
+        return None
 
     def close(self) -> None:
         self.process.kill()
@@ -104,6 +104,6 @@ def read_picture_text(picture: Image.Image) -> str:
     """One picture; "" when it cannot be read"""
     reader = PictureReader()
     try:
-        return reader.read(picture)
+        return reader.read(picture) or ""
     finally:
         reader.close()

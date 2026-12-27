@@ -34,6 +34,13 @@ def parse_duration(text: str) -> int:
     return int(number) * SECONDS_PER_UNIT.get(unit, 1)
 
 
+def parse_moment(text: str) -> float:
+    try:
+        return datetime.fromisoformat(text).astimezone().timestamp()
+    except ValueError:
+        raise argparse.ArgumentTypeError("an ISO time such as 2026-12-31T18:30:00") from None
+
+
 def parse_until(text: str) -> int:
     """HH:MM (today, or tomorrow once that time has passed) or an ISO time in the future; local time"""
     now = datetime.now().astimezone()
@@ -64,7 +71,8 @@ def _add_arguments(parser) -> None:
     end.add_argument("--timeout", type=parse_duration, help="watch for this long: 90s, 30m, 2h (default 30m)")
     end.add_argument("--until", type=parse_until, help="watch until a local time: 18:30 or an ISO time")
     parser.add_argument("--include-own", action="store_true", help="your own messages too")
-    parser.add_argument("--hidden-told", action="store_true", help="Windows: the user already knows why the row is hidden")
+    parser.add_argument("--hidden-since", type=parse_moment, help="Windows: go on after room_hidden, as its next step says")
+    parser.add_argument("--unseen-before", type=int, default=0, help="Windows: go on after room_hidden, as its next step says")
     parser.add_argument("--include-muted", action="store_true", help="with --all: muted rooms and channels too")
 
 
@@ -128,14 +136,14 @@ def _run_on_windows(arguments) -> CommandResult:
             ['pro-katalk watch --room "<exact title>" [--timeout 30m]'],
         )
     ends_at = _end_time(arguments) or int(datetime.now().timestamp()) + DEFAULT_WATCH_SECONDS
-    return watch_room_row(arguments.room[0], ends_at, arguments.hidden_told)
+    return watch_room_row(arguments.room[0], ends_at, arguments.hidden_since, arguments.unseen_before)
 
 
 def _run(arguments) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return _run_on_windows(arguments)
-    if arguments.hidden_told:
-        raise ProKaTalkError("watch_arguments_invalid", "--hidden-told belongs to Windows", ["pro-katalk watch --help"])
+    if arguments.hidden_since or arguments.unseen_before:
+        raise ProKaTalkError("watch_arguments_invalid", "--hidden-since belongs to Windows", ["pro-katalk watch --help"])
     is_new_watch = arguments.continue_id is None and arguments.status is False and arguments.stop is None
     has_new_watch_options = any((arguments.timeout, arguments.until, arguments.include_own, arguments.include_muted))
     if not is_new_watch and has_new_watch_options:

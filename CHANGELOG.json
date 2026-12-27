@@ -1,14 +1,40 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-27T11:48:16Z",
-    "currentVersion": "0.40.0",
+    "lastUpdated": "2026-12-27T18:40:56Z",
+    "currentVersion": "0.40.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 80
+    "totalReleases": 81
   },
   "releases": [
+    {
+      "version": "0.40.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-27",
+      "pr_number": 414,
+      "raw_summary": "## Release notes\n\n### New features\n- Windows (not yet verified): `watch --room \"<exact title>\"` says that something new came into one room, without opening it or marking it read. Receiving a real new message with this command has not been seen yet. Two limits: a room whose title cannot be read from the screen cannot be watched, and once a room's unread mark stops at 300+, further messages within the same minute are not told\n\n### Bug fixes\n- Windows: a file KakaoTalk refuses (such as `.exe`) is no longer reported as sent. Nothing is sent and the zipped command is offered. When no refusal mark is seen for a type that could be refused, the answer asks to check the chat\n- After you cancel the \"logged in on another device\" question, the typed password is now removed after a few seconds instead of about a minute (the cancel case was not yet seen on the real app)",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Windows (not yet verified): `watch --room \"<exact title>\"` says that something new came into one room, without opening it or marking it read. Receiving a real new message with this command has not been seen yet. Two limits: a room whose title cannot be read from the screen cannot be watched, and once a room's unread mark stops at 300+, further messages within the same minute are not told"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Windows: a file KakaoTalk refuses (such as `.exe`) is no longer reported as sent. Nothing is sent and the zipped command is offered. When no refusal mark is seen for a type that could be refused, the answer asks to check the chat",
+            "After you cancel the \"logged in on another device\" question, the typed password is now removed after a few seconds instead of about a minute (the cancel case was not yet seen on the real app)"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.40.0",
       "project_type": "python",

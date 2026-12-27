@@ -1,7 +1,20 @@
 # Changelog
 
-**Current version:** 0.40.0  
-**Last updated:** 2026-12-27T11:48:16Z  
+**Current version:** 0.40.1  
+**Last updated:** 2026-12-27T18:40:56Z  
+
+---
+
+## [0.40.1] - 2026-12-27
+
+**PR:** #414  
+
+**New features**
+- Windows (not yet verified): `watch --room "<exact title>"` says that something new came into one room, without opening it or marking it read. Receiving a real new message with this command has not been seen yet. Two limits: a room whose title cannot be read from the screen cannot be watched, and once a room's unread mark stops at 300+, further messages within the same minute are not told
+
+**Bug fixes**
+- Windows: a file KakaoTalk refuses (such as `.exe`) is no longer reported as sent. Nothing is sent and the zipped command is offered. When no refusal mark is seen for a type that could be refused, the answer asks to check the chat
+- After you cancel the "logged in on another device" question, the typed password is now removed after a few seconds instead of about a minute (the cancel case was not yet seen on the real app)
 
 ---
 

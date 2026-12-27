@@ -294,7 +294,7 @@ One name works for reading and sending: a `chat-alias` nickname also sends (with
 |---|---|---|---|
 | "Send photos without asking" / "사진은 묻지 말고 보내" | Confirmation per kind of send | `config confirm set <action> <ask\|auto\|default>` | macOS, Windows (unverified) |
 | "Always ask me for this room" / "이 방은 꼭 물어봐" | Confirmation per room | `config confirm set <action> <ask\|auto\|default> --room <room>` | macOS, Windows (unverified) |
-| "Don't react before you answer" / "답장할 때 공감은 달지 마" | React to a message before answering it | `config reply-reaction <on\|off>` | macOS (unverified) |
+| "Don't react before you answer" / "답장할 때 공감은 달지 마" | React to a message before answering it | `config reply-reaction <on\|off>` | macOS |
 | "Brief me without asking" / "챙길 것은 묻지 말고 바로 알려 줘" | Briefing without asking | `config briefing <on\|off>` | macOS |
 | "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <room>` | macOS, Windows |
 | "Include the family room again" / "가족방 다시 봐도 돼" | Bring a room back | `config include <room>` | macOS, Windows |
@@ -322,7 +322,7 @@ One name works for reading and sending: a `chat-alias` nickname also sends (with
 | "End with '(sent by AI)'" / "끝에 ‘(AI가 보냄)’을 넣어" | Closing line | `style set closing <value> [--room <room> \| --person <name>]` | macOS, Windows |
 | "Keep it short and polite" / "짧고 정중하게 써" | Tone note | `style set tone_note <value> [--room <room> \| --person <name>]` | macOS, Windows |
 | "Use a thumbs-up in this room" / "이 방에서는 엄지로 눌러" | Reaction per room or person | `style set reaction <value> [--room <room> \| --person <name>]` | macOS |
-| "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set reply_reaction <value> [--room <room> \| --person <name>]` | macOS (unverified) |
+| "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set reply_reaction <value> [--room <room> \| --person <name>]` | macOS |
 
 - "Logging in again": If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand / 다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요. 로그인을 여러 개 저장했다면, 손으로 다른 계정에 로그인했어도 이 도구가 마지막으로 쓴 계정으로 로그인해요
 <!-- settings:end -->

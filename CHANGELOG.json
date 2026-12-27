@@ -1,14 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-27T01:21:22Z",
-    "currentVersion": "0.38.2",
+    "lastUpdated": "2026-12-27T03:31:39Z",
+    "currentVersion": "0.38.3",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 76
+    "totalReleases": 77
   },
   "releases": [
+    {
+      "version": "0.38.3",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-27",
+      "pr_number": 393,
+      "raw_summary": "## Release notes\n\n* **Bug fixes**\n  * When you pressed OK on the \"other device\" question and came back to the sign-in screen, you can now sign in to the same account once more without waiting an hour. The total of three sign-ins per hour stays as it was",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "When you pressed OK on the \"other device\" question and came back to the sign-in screen, you can now sign in to the same account once more without waiting an hour. The total of three sign-ins per hour stays as it was"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.38.2",
       "project_type": "python",

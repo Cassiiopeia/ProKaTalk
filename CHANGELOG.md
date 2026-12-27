@@ -1,7 +1,16 @@
 # Changelog
 
-**Current version:** 0.38.2  
-**Last updated:** 2026-12-27T01:21:22Z  
+**Current version:** 0.38.3  
+**Last updated:** 2026-12-27T03:31:39Z  
+
+---
+
+## [0.38.3] - 2026-12-27
+
+**PR:** #393  
+
+**Bug fixes**
+- When you pressed OK on the "other device" question and came back to the sign-in screen, you can now sign in to the same account once more without waiting an hour. The total of three sign-ins per hour stays as it was
 
 ---
 

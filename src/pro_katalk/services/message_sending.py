@@ -50,7 +50,7 @@ def _send_and_watch_upload(chat, outgoing: OutgoingFiles, identity) -> None:
     check = prepare_sent_message_check(identity.chat_id) if identity and zip_names else None
     outgoing.is_upload_pending = bool(zip_names)
     try:
-        chat.send_files(outgoing.send_paths)
+        outgoing.unproven_paths = chat.send_files(outgoing.send_paths) or []
     except ProKaTalkError as error:
         # Refused by type: nothing was handed over
         outgoing.is_upload_pending = outgoing.is_upload_pending and error.code != "file_type_not_supported"
@@ -268,6 +268,12 @@ def send_message(
         summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
         if outgoing.zipped:
             hints.append("Sent as a zip (data.zipped_files): tell the user the receiver has to unzip it")
+        if outgoing.unproven_paths:
+            plan["check_in_chat_files"] = outgoing.unproven_paths
+            hints.append(
+                "KakaoTalk may not take this file type (data.check_in_chat_files): do not say it was sent before it is "
+                "seen in the chat with read or view"
+            )
         if quote and not plan["quote"]["is_quote_confirmed"]:
             return CommandResult(
                 is_ok=False, code="quote_not_confirmed",

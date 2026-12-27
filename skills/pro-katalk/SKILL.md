@@ -55,7 +55,7 @@ In the answer, keep what the chat says apart from what you infer: quote the date
 |---|---|
 | Send text (runs in the background) | `pro-katalk send "<room>" "<text>"` |
 | Send photos, videos, files (KakaoTalk comes to the front for a few seconds) | `pro-katalk send "<room>" --file PATH [--file PATH ...]` |
-| Send a file KakaoTalk refuses | `.apk` is sent as a zip of the same name without asking for anything else (`data.zipped_files`, in the preview too): tell the user the receiver has to unzip it. Another refused type answers `file_type_not_supported`: after the user's yes, run the command in `next` (it adds `--zip`, which zips every `--file`) |
+| Send a file KakaoTalk refuses | `.apk` is sent as a zip of the same name without asking for anything else (`data.zipped_files`, in the preview too): tell the user the receiver has to unzip it. Another refused type answers `file_type_not_supported`: after the user's yes, run the command in `next` (it adds `--zip`, which zips every `--file`). On Windows a sent answer with `data.check_in_chat_files` is not proof: look with `read` or `view`, and say it was sent only after the file is there |
 | Send to the user's own chat | `pro-katalk send --me "<text>"` |
 | Send to a room by its id from `chats` (macOS) | `pro-katalk send --chat-id <id> "<text>"`; same checks and the same yes as by name |
 | Check the room without sending | add `--dry-run` |

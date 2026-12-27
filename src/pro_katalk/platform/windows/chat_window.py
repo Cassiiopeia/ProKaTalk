@@ -131,8 +131,9 @@ class WindowsOpenedChat:
         if not _is_true_within(self._is_input_empty, SEND_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The text is still in the message box", ["Check the chat window"])
 
-    def send_files(self, file_paths: list[str]) -> None:
-        """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it."""
+    def send_files(self, file_paths: list[str]) -> list[str]:
+        """Opt-in: the files are dropped on the chat window > the app's own send dialog > confirm it.
+        Returns the files whose type could be refused: no refusal mark seen is not proof that they went."""
         self.raise_if_draft_in_input()
         self.focus_input()
         if not self._is_safe_to_type():
@@ -157,22 +158,23 @@ class WindowsOpenedChat:
         if not _is_true_within(lambda: self._desktop.foreground_window() == dialog_handle, FOCUS_WAIT_SECONDS):
             self._desktop.close_window(dialog_handle)
             raise _nothing_sent("unexpected_file_dialog", "The file dialog is not in front")
-        self._raise_if_file_refused(dialog_handle, file_paths)
+        refusable = self._raise_if_file_refused(dialog_handle, file_paths)
         self._desktop.press_enter()
         # This very window: a notice may take its place within a few milliseconds
         has_closed = lambda: dialog_handle not in self._desktop.list_kakaotalk_windows()  # noqa: E731
         if not _is_true_within(has_closed, FILE_DIALOG_CLOSE_WAIT_SECONDS):
             raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
         self._answer_follow_up(windows_before | {dialog_handle})
+        return refusable
 
-    def _raise_if_file_refused(self, dialog_handle: int, file_paths: list[str]) -> None:
+    def _raise_if_file_refused(self, dialog_handle: int, file_paths: list[str]) -> list[str]:
         """Enter on a send window with a refused file sends the rest, or nothing, and looks like success: close it."""
         refusable = [path for path in file_paths if Path(path).suffix.lower() not in screen_elements.NEVER_REFUSED_SUFFIXES]
         if not refusable:
-            return
+            return []
         time.sleep(DIALOG_PAINT_SECONDS)
         if not _shows_refused_file(self._desktop.capture_window(dialog_handle), self._desktop.scale(dialog_handle)):
-            return
+            return refusable
         self._desktop.close_window(dialog_handle)
         # Which of them it was is only drawn, so all that could be are named
         raise ProKaTalkError(

@@ -200,7 +200,9 @@ def _texts_under(element, depth: int) -> list[str]:
 
 def _refused_type_error(file_paths: list[str], sheet_texts: list[str]) -> ProKaTalkError:
     """Names the refused files when the dialog lists them, otherwise every file of this send"""
-    shown = unicodedata.normalize("NFC", " ".join(sheet_texts))
+    prefix = screen_elements.ACCEPTED_FILE_LIST_PREFIX
+    end = next((index for index, text in enumerate(sheet_texts) if text.startswith(prefix)), len(sheet_texts))
+    shown = unicodedata.normalize("NFC", " ".join(sheet_texts[:end]))
     listed = [path for path in file_paths if unicodedata.normalize("NFC", Path(path).name) in shown]
     return ProKaTalkError(
         "file_type_not_supported",

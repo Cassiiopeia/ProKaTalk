@@ -19,6 +19,8 @@ FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 �
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
 # The file dialog lists a refused type under this text, with one acknowledge button; seen in Korean only
 REFUSED_FILE_TEXTS = ("지원하지 않는 형식",)
+# Heads the list of the files the dialog would still send, after the refused ones
+ACCEPTED_FILE_LIST_PREFIX = "전송할 파일"
 # Message menu item that opens the reaction picker: the exact title only (neighbors delete and hide messages)
 REACTION_MENU_TITLE = "리액션"
 # Menu and bars of one message (Korean KakaoTalk)

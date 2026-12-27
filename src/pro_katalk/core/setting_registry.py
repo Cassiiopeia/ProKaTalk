@@ -168,7 +168,6 @@ SETTINGS: tuple[Setting, ...] = (
         command="config reply-reaction <on|off>", scopes=(SCOPE_ALL, SCOPE_ROOM, SCOPE_PERSON),
         # The reaction itself still follows the react confirmation, so turning this on asks nothing less
         loosens=never_loosens, say_name="reply-reaction", say_position=35,
-        unverified_platforms=(PLATFORM_MACOS,),
         platforms=(PLATFORM_MACOS,), is_strict=False, simple_command_name="reply-reaction",
         simple_command_position=25,
         saved_texts=("A message the assistant answers gets a reaction first",

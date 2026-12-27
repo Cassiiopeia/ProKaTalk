@@ -26,7 +26,7 @@ def read_conversation(chat: str, limit: int, since: str | None, until: str | Non
     parse_time_range(since, until)
     if current_platform_name() == PLATFORM_WINDOWS:
         history = read_history(chat, limit, since, until)
-        # No chat ids on Windows: only the default style applies there
+        # No chat ids on Windows: a room's style is found by its title
         style = describe_room_style(RoomFacts(room_name=history.data["chat"]), load_speaking_styles())
         return replace(history, data={**history.data, "style": style})
     styles = load_speaking_styles()

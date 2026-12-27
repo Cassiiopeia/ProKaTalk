@@ -120,7 +120,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `unread`: Unread messages | ✅ | — |
 | `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
 | `watch`, `waiting`: Wait for new messages and see who has not answered | ✅ | — |
-| `assistant`: Answer when you call it in a room you turned it on for, until a time | unverified | — |
+| `assistant`: Answer when you call it in a room you turned it on for, until a time | ✅ | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
 | `attachments`: Photos and files in chats | ✅ | — |
@@ -129,10 +129,10 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
 | `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `react`: Add a reaction to a message | ✅ | — |
-| `send --quote`: Answer one message as KakaoTalk's quoted reply | unverified | — |
-| `edit`: Change the text of a message you sent | unverified | — |
-| `delete`: Delete your own message: on this computer only, or for everyone in the chat | unverified | — |
-| `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
+| `send --quote`: Answer one message as KakaoTalk's quoted reply | ✅ | — |
+| `edit`: Change the text of a message you sent | ✅ | — |
+| `delete`: Delete your own message: on this computer only, or for everyone in the chat | ✅ | — |
+| `style`: Say how messages are written, per person or room (Windows: per room, not per person): as an assistant or as you | ✅ | ✅ |
 | `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
@@ -152,7 +152,7 @@ Say it to your agent; no file to edit.
 |---|---|---|---|
 | Send photos without asking | Confirmation per kind of send | ✅ | unverified |
 | Always ask me for this room | Confirmation per room | ✅ | unverified |
-| Don't react before you answer | React to a message before answering it | unverified | — |
+| Don't react before you answer | React to a message before answering it | ✅ | — |
 | Brief me without asking | Briefing without asking | ✅ | — |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
@@ -180,7 +180,7 @@ Say it to your agent; no file to edit.
 | End with '(sent by AI)' | Closing line | ✅ | ✅ |
 | Keep it short and polite | Tone note | ✅ | ✅ |
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
-| No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
+| No reaction before replies to Mina | Reaction before a reply per room or person | ✅ | — |
 
 - Logging in again: If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand
 <!-- settings:end -->

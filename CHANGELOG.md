@@ -1,7 +1,18 @@
 # Changelog
 
-**Current version:** 0.38.3  
-**Last updated:** 2026-12-27T03:31:39Z  
+**Current version:** 0.39.0  
+**Last updated:** 2026-12-27T09:23:52Z  
+
+---
+
+## [0.39.0] - 2026-12-27
+
+**PR:** #400  
+
+**Improvements**
+- Project page: a shared link now shows a picture in the page's look, with the hero line and a KakaoTalk room, and a Korean one for the Korean page
+- Windows: a room can have its own speaking style, kept under the room's exact title
+- README and documentation: rows that a release was seen doing on macOS are marked as working there
 
 ---
 

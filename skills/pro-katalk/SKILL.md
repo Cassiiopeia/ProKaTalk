@@ -9,7 +9,7 @@ Drives the KakaoTalk desktop app on this computer. Every command prints one JSON
 
 ## Before you start
 
-Skill version: `0.38.3`
+Skill version: `0.39.0`
 
 ```bash
 pro-katalk --version
@@ -118,7 +118,7 @@ Two modes, nothing in between: `assistant` (clearly an AI assistant: its name an
 | "No mark there", "back to normal" | `style set message_mark "" --room "<chat>"`, `style unset [field] [--room or --person]` |
 | "Learn how I talk to them" | `style samples <chat>`, then `style set tone_note "<note>" --room <chat>` |
 
-- `watch` and `read` carry the room's `style`; for any other room run `style preview <chat>` before writing. On Windows only the default style can be set.
+- `watch` and `read` carry the room's `style`; for any other room run `style preview <chat>` before writing. On Windows a style is set for the default or for one room (`--room "<exact title>"` or an alias), not for a person, and `style samples` is not available; a room renamed later does not keep its style.
 - A message you write as the assistant is put together from `style`: `message_mark` and a space in front of `opening`, then the text, then `closing`, each on its own line, empty ones left out. Copy them as given, never write the name or opening from memory. `send` adds nothing, so these lines are in the text the user confirms. Words the user dictated themselves go as they said them. `missing_variables`: a line was dropped; tell the user which value to set.
 - Before the first message in a new style, show the user the example from `style preview` with their text in it.
 - `style samples` only when the user asks. Store a short note on the manner (length, endings, words), never the messages or quotes from them; show the note to the user. They can change it or delete it (`style unset tone_note`).
@@ -294,7 +294,7 @@ One name works for reading and sending: a `chat-alias` nickname also sends (with
 |---|---|---|---|
 | "Send photos without asking" / "사진은 묻지 말고 보내" | Confirmation per kind of send | `config confirm set <action> <ask\|auto\|default>` | macOS, Windows (unverified) |
 | "Always ask me for this room" / "이 방은 꼭 물어봐" | Confirmation per room | `config confirm set <action> <ask\|auto\|default> --room <room>` | macOS, Windows (unverified) |
-| "Don't react before you answer" / "답장할 때 공감은 달지 마" | React to a message before answering it | `config reply-reaction <on\|off>` | macOS (unverified) |
+| "Don't react before you answer" / "답장할 때 공감은 달지 마" | React to a message before answering it | `config reply-reaction <on\|off>` | macOS |
 | "Brief me without asking" / "챙길 것은 묻지 말고 바로 알려 줘" | Briefing without asking | `config briefing <on\|off>` | macOS |
 | "Leave the family room out" / "가족방은 보지 마" | Rooms to leave out | `config exclude <room>` | macOS, Windows |
 | "Include the family room again" / "가족방 다시 봐도 돼" | Bring a room back | `config include <room>` | macOS, Windows |
@@ -322,7 +322,7 @@ One name works for reading and sending: a `chat-alias` nickname also sends (with
 | "End with '(sent by AI)'" / "끝에 ‘(AI가 보냄)’을 넣어" | Closing line | `style set closing <value> [--room <room> \| --person <name>]` | macOS, Windows |
 | "Keep it short and polite" / "짧고 정중하게 써" | Tone note | `style set tone_note <value> [--room <room> \| --person <name>]` | macOS, Windows |
 | "Use a thumbs-up in this room" / "이 방에서는 엄지로 눌러" | Reaction per room or person | `style set reaction <value> [--room <room> \| --person <name>]` | macOS |
-| "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set reply_reaction <value> [--room <room> \| --person <name>]` | macOS (unverified) |
+| "No reaction before replies to Mina" / "민아한테는 공감 먼저 달지 마" | Reaction before a reply per room or person | `style set reply_reaction <value> [--room <room> \| --person <name>]` | macOS |
 
 - "Logging in again": If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand / 다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요. 로그인을 여러 개 저장했다면, 손으로 다른 계정에 로그인했어도 이 도구가 마지막으로 쓴 계정으로 로그인해요
 <!-- settings:end -->
@@ -374,7 +374,7 @@ A saved video is the higher-quality copy when the message has one (`data.video_q
 - Files are sent through the app's own send window (`send "<room>" --file PATH`); `config windows-files off` stops it.
 - `send --me` needs the title of the user's own chat window. Ask the user for it, then `config self-chat "<title>"`.
 - KakaoTalk comes to the front while the text is typed.
-- `style` for a room or person, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
+- `style --person`, `style samples`, `rooms`, `chats`, `attachments`, `recover-account`, `notices`, `posts`, `unread`, `members`, `calls`, `events`, `watch`, `waiting` and `react` are not available: say so plainly. Board posts and notices on Windows: `view` the room. Read with `read`, `view` and `media`. `export --chat "<exact title>"` writes the same history to CSV or Excel. `login` works.
 - `search --chat "<exact title>" "<word>"`, `links "<exact title>"` and `mentions "<exact title>"` work on one room at a time, from its export: they open the room (marking it read) and follow the same "only when asked" rule as `read`. There is no search across all rooms: ask which room. `mentions` and `--sender me` need `config self-chat "<title>"`.
 - `history` and `messages` are older names of `read` and still work.
 - Keep hands off the PC while a command runs: it uses KakaoTalk's own windows and keys.

@@ -46,9 +46,10 @@ def px(value: float) -> int:
 
 
 class Painter:
-    def __init__(self, fonts: Path) -> None:
+    def __init__(self, fonts: Path, size: tuple[int, int] = (WIDTH, HEIGHT)) -> None:
         self.fonts = fonts
-        self.image = Image.new("RGB", (px(WIDTH), px(HEIGHT)), PAPER)
+        self.size = size
+        self.image = Image.new("RGB", (px(size[0]), px(size[1])), PAPER)
         self.draw = ImageDraw.Draw(self.image)
 
     def font(self, weight: str, size: float) -> ImageFont.FreeTypeFont:
@@ -98,7 +99,7 @@ class Painter:
         self.draw.line([(px(x + 18 * unit), px(y + 20 * unit)), (px(x + 14 * unit), px(y + 24 * unit))], fill=INK, width=stroke)
 
     def save(self, path: Path) -> None:
-        self.image.resize((WIDTH, HEIGHT), Image.LANCZOS).save(path, optimize=True)
+        self.image.resize(self.size, Image.LANCZOS).save(path, optimize=True)
 
 
 def headline_lines(texts: dict) -> list[tuple[str, bool]]:

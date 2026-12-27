@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../../assets/banner.svg" alt="ProKaTalk: AI 에이전트를 위한 카카오톡" width="100%">
+<img src="../../assets/banner.ko.png" alt="ProKaTalk. 카톡, 말만 하면 끝." width="100%">
 
 **카톡방에 무슨 말이 오갔는지 에이전트에게 묻고, 답장까지 맡기세요.**
 

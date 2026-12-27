@@ -15,6 +15,8 @@ LOGIN_REJECTED = "rejected"
 LOGIN_UNANSWERED = "unanswered"
 # The other-device question came up and the chat list was not reached afterwards
 LOGIN_QUESTION_OPEN = "question_open"
+# The wrong-password text came up after the question: what was rejected is not certain
+LOGIN_REJECTED_AFTER_QUESTION = "rejected_after_question"
 # How long the person has to answer the other-device question before the typed password is removed
 QUESTION_ANSWER_WAIT_SECONDS = 60.0
 # The only titles the notice button is pressed under
@@ -68,23 +70,31 @@ class LoginAnswerWatch:
         if is_chat_list_shown:
             return LOGIN_SUCCEEDED
         self.has_seen_question = self.has_seen_question or is_question_shown
-        # After the question the password was already accepted: a later wrong-password text is from an emptied form
-        if self.has_seen_question:
-            return None
         if not is_wrong_password_shown:
             self._is_message_stale = False
             return None
-        return None if self._is_message_stale else LOGIN_REJECTED
+        if self._is_message_stale or is_question_shown:
+            return None
+        return LOGIN_REJECTED_AFTER_QUESTION if self.has_seen_question else LOGIN_REJECTED
 
 
 def unfinished_question_error() -> ProKaTalkError:
-    """The password was accepted; only the answer about the other device is missing"""
+    """Only when no rejection was seen: the answer about the other device is missing"""
     return ProKaTalkError(
         "other_device_login_dialog",
         "KakaoTalk asked whether to log out the other device and the login was not finished; "
-        "the typed password was removed from the form, and it was not rejected",
+        "the typed password was removed from the form; no rejection of it was seen",
         ["Do not say the password is wrong. If the question is still open, the user cancels it",
          "Only when the user says to log the other device out: pro-katalk login --take-over"],
+    )
+
+
+def rejected_after_question_error() -> ProKaTalkError:
+    """No further try is offered: the hourly limit applies and the account is not marked"""
+    return ProKaTalkError(
+        "login_rejected_after_question",
+        "KakaoTalk rejected the login after the question about the other device; no further attempt is made",
+        ["Do not retry. Tell the user to check the KakaoTalk window; whether the password is wrong is not certain"],
     )
 
 

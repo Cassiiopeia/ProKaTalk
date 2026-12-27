@@ -19,9 +19,9 @@ def _marker_path():
 
 
 def clear_left_password(screen: LoginScreen) -> None:
-    """A killed earlier run could not empty the field: done before anything else"""
-    if _marker_path().exists():
-        screen.clear_password_field()
+    """A killed earlier run could not empty the field: done before anything else.
+    The marker stays until the field was emptied, or the chat list shows there is no form any more"""
+    if _marker_path().exists() and (screen.clear_password_field() or screen.is_chat_list_shown()):
         _marker_path().unlink(missing_ok=True)
 
 

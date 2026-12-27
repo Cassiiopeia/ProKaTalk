@@ -49,11 +49,11 @@ class LoginScreen(Protocol):
         """Cancels a question left open, so the login can be typed again; nothing else is pressed."""
         ...
 
-    def clear_password_field(self) -> None:
-        """Empties the password field of the login form, if the form is shown."""
+    def clear_password_field(self) -> bool:
+        """Empties the password field of the login form; False when the form is not there to empty."""
         ...
 
     def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
-        """One attempt > succeeded, rejected, question_open or unanswered. is_take_over confirms the
+        """One attempt > succeeded, rejected, rejected_after_question, question_open or unanswered. is_take_over confirms the
         other-device question; without it nothing is pressed and the person gets a short time to answer."""
         ...

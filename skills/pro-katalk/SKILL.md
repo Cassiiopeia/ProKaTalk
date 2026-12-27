@@ -398,6 +398,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `login_account_needed`, `login_unknown_name`, `login_name_needed`, `login_name_taken` | Show the names, ask the user which; automatic login never switches accounts |
 | `login_not_saved` | Ask the user to run `pro-katalk auth set` in a terminal. Never ask for the password in chat |
 | `other_device_login_dialog` | The password was accepted: never call it wrong. Confirming signs the other device out: ask the user, never press it yourself. The command waits a short time for the user's click, then empties the password field (a question still open has to be cancelled). When the user says to log the other device out, run the `login --take-over` in `next` (allowed for 10 minutes, one time) |
+| `login_rejected_after_question` | Rejected after the other-device question: do not retry and do not call the password wrong for certain; ask the user to look at KakaoTalk |
 | `take_over_unsupported` | Windows: the user confirms the question in KakaoTalk while `pro-katalk login` waits |
 | `login_dialog_open` | A KakaoTalk dialog is waiting on the login screen: ask the user to read and answer it (it may log out another device), never press it yourself |
 | `login_wrong_password` | KakaoTalk rejected the account or password: ask the user to run `pro-katalk auth set`; do not retry, the account can be locked |

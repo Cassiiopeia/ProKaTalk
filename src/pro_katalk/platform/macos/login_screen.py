@@ -40,6 +40,8 @@ from pro_katalk.platform.macos.response_probe import is_app_answering
 
 # The server round trip after pressing the button
 LOGIN_RESULT_WAIT_SECONDS = 30.0
+# The buttons of the other-device question can appear a little after its text
+TAKE_OVER_BUTTON_WAIT_SECONDS = 5.0
 # The login form coming up after the logged-out notice is closed
 NOTICE_CLOSE_WAIT_SECONDS = 5.0
 # Time a typed login field needs before the next one
@@ -142,12 +144,13 @@ class MacosLoginScreen:
             press(buttons[1])
             wait_until(lambda: not is_other_device_dialog_shown(running_kakaotalk()), NOTICE_CLOSE_WAIT_SECONDS)
 
-    def clear_password_field(self) -> None:
+    def clear_password_field(self) -> bool:
         if not self.is_login_form_still_shown():
-            return
-        window = self._main_window()
-        for field in _descendants(window, "AXSecureTextField")[:1]:
+            return False
+        fields = _descendants(self._main_window(), "AXSecureTextField")[:1]
+        for field in fields:
             write_attribute(field, "AXValue", "")
+        return bool(fields)
 
     def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
         window = self._main_window()
@@ -210,7 +213,10 @@ class MacosLoginScreen:
         answer = wait_until(lambda: read_answer() or watch.has_seen_question, LOGIN_RESULT_WAIT_SECONDS)
         if not watch.has_seen_question:
             return answer or LOGIN_UNANSWERED
-        buttons = find_take_over_buttons(running_kakaotalk()) if is_take_over else None
-        if buttons:
+        if is_take_over:
+            buttons = wait_until(lambda: find_take_over_buttons(running_kakaotalk()), TAKE_OVER_BUTTON_WAIT_SECONDS)
+            # Not certainly the question: nothing is pressed and the password does not stay
+            if not buttons:
+                return LOGIN_QUESTION_OPEN
             press(buttons[0])
         return wait_until(read_answer, QUESTION_ANSWER_WAIT_SECONDS) or LOGIN_QUESTION_OPEN

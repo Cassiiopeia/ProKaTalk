@@ -10,7 +10,9 @@ from pro_katalk.core.pro_katalk_paths import resolve_work_folder
 from pro_katalk.platform.login_dialogs import (
     LOGIN_QUESTION_OPEN,
     LOGIN_REJECTED,
+    LOGIN_REJECTED_AFTER_QUESTION,
     LOGIN_SUCCEEDED,
+    rejected_after_question_error,
     unfinished_question_error,
     wrong_password_error,
 )
@@ -299,6 +301,9 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None, is_take_over: bool
             outcome = screen.submit_login(email, password, is_take_over)
         if outcome == LOGIN_QUESTION_OPEN:
             raise unfinished_question_error()
+        # The time of this try stays recorded: the hourly limit applies, with no extra try
+        if outcome == LOGIN_REJECTED_AFTER_QUESTION:
+            raise rejected_after_question_error()
         if outcome not in (LOGIN_SUCCEEDED, LOGIN_REJECTED):
             screen.raise_if_other_device_dialog_shown()
     except ProKaTalkError as error:

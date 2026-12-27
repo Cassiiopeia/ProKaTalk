@@ -186,10 +186,12 @@ class WindowsLoginScreen:
     def cancel_other_device_question(self) -> None:
         """Never reached: nothing is pressed on Windows."""
 
-    def clear_password_field(self) -> None:
+    def clear_password_field(self) -> bool:
         form = self._login_form()
-        if form is not None:
-            self._desktop.set_control_text(form[2], "")
+        if form is None:
+            return False
+        self._desktop.set_control_text(form[2], "")
+        return True
 
     def _is_question_shown(self) -> bool:
         if OTHER_DEVICE_QUESTION in self._dialog_kinds():

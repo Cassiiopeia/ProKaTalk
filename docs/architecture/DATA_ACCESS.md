@@ -58,9 +58,11 @@ Muted rooms are recognised by `pushAlert = 0` (room or open link); this has not 
 
 `briefing` reads the rooms active since `--since` (24 hours), their newest 30 messages, schedules, notices and polls in one call. Fixed rules pick the candidates; the agent judges them. `--demo` runs the same code on made-up chats in memory.
 
-## Windows: waiting for messages (research only, not built)
+## Windows: waiting for messages
 
-The chat list is one custom-drawn control with no element per row, so it can only be read as a picture. Windows notification access (`UserNotificationListener`) would need a permission from the user and works only when KakaoTalk raises a system notification, which has not been checked on a Windows PC; muted rooms raise none. `watch` and `waiting` answer `not_implemented_on_windows`.
+The chat list is one custom-drawn control with no element per row, so it can only be read as a picture. Windows notification access (`UserNotificationListener`) would need a permission from the user and works only when KakaoTalk raises a system notification, which has not been checked on a Windows PC; muted rooms raise none, so notifications are not used. `waiting` answers `not_implemented_on_windows`.
+
+`watch --room` takes the chat list window's own picture every 2 seconds (`PrintWindow`, also when covered) and keeps it in memory. It recognises only the title of each shown row to find the room, then compares that row's unread mark and time with what they were; previews and other marks are not read. Nothing is opened or pressed, so nothing is marked read. A row that cannot be seen is answered as unknown with the reason, never as silence. Limits: a room of the same title that is not on screen cannot be noticed; a title followed by a member count is not matched; only 100% scale with the light theme was run.
 
 ## In the database but not used yet
 
@@ -100,11 +102,11 @@ Limits: positions in the drawer and the main window are pixels at 100% scale tim
 |---|---|
 | `search`, `links`, `mentions` across all rooms | There is no database: every room would have to be opened, which marks it as read. One room works |
 | `chats`, `rooms` | The chat list is one drawn control with no element per row; names could only be guessed from pictures |
-| `unread`, `watch`, `waiting`, `briefing` | They need the chat list or system notifications (see above); neither gives dependable text |
+| `unread`, `waiting`, `briefing` | They need the chat list or system notifications (see above); neither gives dependable text |
 | `recover-account` | It only serves the database reader, and no key can be derived from on-disk values on a current build |
 | `style` for a person, `style samples` | Both need account ids or message rows from the database. The default style works, and a room's style is kept under its exact title |
 | `notices`, `posts`, `members`, `calls`, `events`, `attachments` | Not built yet (#210). Pictures of the window (`view`, `media`) are what can be read today. Whether the app's export or its screens could give the same output: not checked |
-| `assistant` | Not built. Waiting for a call needs new messages to be noticed, which `watch` does not do on Windows either (see above) |
+| `assistant` | Not built. Waiting for a call needs new messages to be noticed, and on Windows `watch` only says that something came, without its text (see above) |
 | `react`, `send --quote`, `edit`, `delete` (also `--for-everyone`, on macOS since 0.36.0) | Not built. They act on one message chosen by its `log_id` from the database, which Windows does not have. Whether the app's own screen could be used to choose a message instead: not checked |
 | `forward` | Not built. It takes a message by `log_id` as above. Forwarding from the app's screen: not checked |
 | Controlling KakaoTalk's own window and settings | Being researched on both systems, not built on either. On Windows: not checked |

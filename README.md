@@ -119,7 +119,7 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `notices`, `posts`: Room notices, Talk board posts and polls | ✅ | — |
 | `unread`: Unread messages | ✅ | — |
 | `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
-| `watch`, `waiting`: Wait for new messages and see who has not answered | ✅ | — |
+| `watch`, `waiting`: Wait for new messages and see who has not answered (Windows: one room, only that something new came) | ✅ | unverified |
 | `assistant`: Answer when you call it in a room you turned it on for, until a time | ✅ | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |

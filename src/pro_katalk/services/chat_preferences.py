@@ -35,6 +35,7 @@ class SendPreferences:
     self_chat_name: str = ""
     maximum_file_megabytes: int = DEFAULT_MAXIMUM_FILE_MEGABYTES
     should_try_windows_file_sending: bool = True
+    should_zip_refused_files: bool = True
     room_aliases: dict[str, RoomAlias] = field(default_factory=dict)  # keyed by reduce_to_alias_key
 
     def find_room_alias(self, name: str) -> RoomAlias | None:
@@ -84,6 +85,7 @@ def load_send_preferences() -> SendPreferences:
         read_setting("send.self_chat_name"),
         read_setting("send.maximum_file_megabytes"),
         read_setting("send.should_try_windows_file_sending"),
+        read_setting("send.should_zip_refused_files"),
         _parse_room_aliases(read_setting("send.room_aliases")),
     )
 

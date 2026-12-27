@@ -162,6 +162,7 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
+| Do not zip my files | Zip files KakaoTalk refuses | ✅ | ✅ |
 | Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
 | Answer when I say 'assistant' | Words that call the assistant besides its name | ✅ | — |
 | Reset my settings | Reset settings | ✅ | ✅ |

@@ -1,29 +1,28 @@
 """The user's yes before a send: a one-time token tied to exactly what was shown."""
 
-from pathlib import Path
-
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.services.confirmation_token import CONFIRMATION_LIFETIME_SECONDS, claim_token, issue_token
+from pro_katalk.services.outgoing_files import OutgoingFiles
 
 PURPOSE = "send"
 
 
 def _shown(
-    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, reaction: dict | None,
+    room_name: str, text: str | None, outgoing: OutgoingFiles, room_key: int | None, reaction: dict | None,
     quote: dict | None,
 ) -> list:
     """What the token stands for: a changed room, text, file, reaction or quoted message needs a new yes."""
-    files = [[path, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] for path in file_paths]
+    files = [file.confirmation_mark() for file in outgoing.files]
     return [room_name, room_key, text, files, reaction, quote]
 
 
 def request_confirmation(
-    room_name: str, text: str | None, file_paths: list[str], room_key: int | None, room: dict | None,
+    room_name: str, text: str | None, outgoing: OutgoingFiles, room_key: int | None, room: dict | None,
     is_always_confirm: bool, reaction: dict | None = None, quote: dict | None = None,
 ) -> CommandResult:
     """Nothing is sent: answer with what would be, and the token that sends it."""
-    token = issue_token(PURPOSE, _shown(room_name, text, file_paths, room_key, reaction, quote))
+    token = issue_token(PURPOSE, _shown(room_name, text, outgoing, room_key, reaction, quote))
     return CommandResult(
         is_ok=False,
         code="confirmation_required",
@@ -33,7 +32,9 @@ def request_confirmation(
             # kind, member count and last message: how the user tells rooms of one title apart
             "room": room,
             "text": text,
-            "files": file_paths,
+            "files": [file.original_path for file in outgoing.files],
+            # The files that leave as a zip, and the name the receiver sees
+            "zipped_files": outgoing.zipped,
             # The reaction that goes on the answered message first, or why none does
             "reaction": reaction,
             # The message this one quotes, or none
@@ -56,11 +57,11 @@ def request_confirmation(
 
 
 def consume_confirmation(
-    token: str, room_name: str, text: str | None, file_paths: list[str], room_key: int | None,
+    token: str, room_name: str, text: str | None, outgoing: OutgoingFiles, room_key: int | None,
     reaction: dict | None = None, quote: dict | None = None,
 ) -> None:
     """Accept a token once, for the same room and content, or raise."""
-    if not claim_token(PURPOSE, token, _shown(room_name, text, file_paths, room_key, reaction, quote)):
+    if not claim_token(PURPOSE, token, _shown(room_name, text, outgoing, room_key, reaction, quote)):
         raise ProKaTalkError(
             "confirmation_invalid",
             "The confirmation is unknown, used, expired or for something else; nothing was sent",

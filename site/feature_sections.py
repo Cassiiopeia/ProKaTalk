@@ -82,6 +82,16 @@ def _working_platforms(feature: Feature) -> list[str]:
     return [platform for platform, status in feature.status_by_platform.items() if status == STATUS_WORKS]
 
 
+def _marked_platforms(working: list[str], existing: list[str]) -> list[str]:
+    """Where it ran. What exists on one system only is marked there also before it ran, so no row reads as both."""
+    return working or (existing if len(existing) == 1 else [])
+
+
+def _feature_marks(feature: Feature) -> list[str]:
+    existing = [name for name, status in feature.status_by_platform.items() if status in (STATUS_WORKS, STATUS_UNVERIFIED)]
+    return _marked_platforms(_working_platforms(feature), existing)
+
+
 def features_html(language: str) -> str:
     guide = load_guide()
     groups = {**{key: names[language] for key, names in guide["groups"].items()}, FALLBACK_GROUP: EXTRA_GROUP[language]}
@@ -92,7 +102,7 @@ def features_html(language: str) -> str:
         group = guide["features"].get(feature.key, {}).get("group", FALLBACK_GROUP)
         rows.setdefault(group, []).append(
             f'<li><div><b>{escape(words["title"])}</b><span>{escape(words["line"])}</span></div><div>{say}</div>'
-            f'<p class="chips">{_chips(_working_platforms(feature))}</p></li>'
+            f'<p class="chips">{_chips(_feature_marks(feature))}</p></li>'
         )
     jumps = "".join(f'<a href="#all-{key}">{title}</a>' for key, title in groups.items() if key in rows)
     return f'<nav class="jumps" aria-label="{JUMP_LABEL[language]}">{jumps}</nav>' + "".join(
@@ -116,7 +126,8 @@ def settings_html(language: str) -> str:
     items = ""
     for saying in setting_entries().values():
         title, say = _saying_words(saying, language)
-        items += (f'<li><b>{escape(title)}</b><p class="chips">{_chips(_working_systems(saying))}</p>'
+        marks = _marked_platforms(_working_systems(saying), list(saying.platforms))
+        items += (f'<li><b>{escape(title)}</b><p class="chips">{_chips(marks)}</p>'
                   f'<q class="say">{escape(say)}</q></li>')
     return f'<ul class="settings land">{items}</ul>'
 

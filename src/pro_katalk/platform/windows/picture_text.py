@@ -6,6 +6,7 @@ import os
 import queue
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 from PIL import Image
@@ -13,7 +14,8 @@ from PIL import Image
 # Starting PowerShell and reading one small window takes about a second
 READ_TIMEOUT_SECONDS = 20.0
 # Windows PowerShell can call the WinRT OCR directly, so nothing has to be installed beyond the display language.
-# Each input line is one picture and each output line its words, both base64: the picture never becomes a file
+# Each input line is "number picture" and each output line "number words", base64: the picture never becomes a file.
+# A failed recognition answers with no words, never with those of the picture before
 SCRIPT = """
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -28,22 +30,30 @@ function Wait-Result($operation, $type) {
 }
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 while ($null -ne ($line = [Console]::In.ReadLine())) {
-    $memory = New-Object System.IO.MemoryStream(,[Convert]::FromBase64String($line))
+    $number, $data = $line -split ' ', 2
+    $text = ''
+    try {
+    $memory = New-Object System.IO.MemoryStream(,[Convert]::FromBase64String($data))
     $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($memory)
     $type = [Windows.Graphics.Imaging.BitmapDecoder]
     $decoder = Wait-Result ($type::CreateAsync($stream)) ($type)
     $bitmap = Wait-Result ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
     $text = (Wait-Result ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])).Text
-    [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))
     $memory.Dispose()
+    } catch { $text = '' }
+    [Console]::Out.WriteLine($number + ' ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$text)))
 }
 """
 
 
 class PictureReader:
-    """One OCR process for as long as the reader lives"""
+    """One OCR process for as long as the reader lives, replaced when it stops answering"""
 
     def __init__(self):
+        self.number = 0
+        self._start()
+
+    def _start(self) -> None:
         # The full path, so that no other program named powershell is picked up
         powershell = Path(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
         encoded = base64.b64encode(SCRIPT.encode("utf-16-le")).decode()
@@ -55,30 +65,43 @@ class PictureReader:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.answers: queue.Queue[bytes | None] = queue.Queue()
-        threading.Thread(target=self._collect, daemon=True).start()
+        threading.Thread(target=self._collect, args=(self.process, self.answers), daemon=True).start()
 
-    def _collect(self) -> None:
-        for line in self.process.stdout:
-            self.answers.put(line)
-        self.answers.put(None)  # the process ended
+    @staticmethod
+    def _collect(process: subprocess.Popen, answers: queue.Queue) -> None:
+        for line in process.stdout:
+            answers.put(line)
+        answers.put(None)  # the process ended
 
     def read(self, picture: Image.Image) -> str:
-        """Raises when no answer comes: silence must not look like a picture without words"""
+        """"" when it cannot be read. Only the answer carrying this picture's number is taken"""
         buffer = io.BytesIO()
         picture.save(buffer, "PNG")
-        self.process.stdin.write(base64.b64encode(buffer.getvalue()) + b"\n")
-        self.process.stdin.flush()
-        answer = self.answers.get(timeout=READ_TIMEOUT_SECONDS)
-        if answer is None:
-            raise RuntimeError("the picture reader ended")
-        return base64.b64decode(answer.strip()).decode("utf-8", "replace").strip()
+        self.number += 1
+        number = str(self.number).encode()
+        deadline = time.monotonic() + READ_TIMEOUT_SECONDS
+        try:
+            self.process.stdin.write(number + b" " + base64.b64encode(buffer.getvalue()) + b"\n")
+            self.process.stdin.flush()
+            while True:
+                answer = self.answers.get(timeout=max(0.0, deadline - time.monotonic()))
+                if answer is None:
+                    break
+                answered, _, words = answer.strip().partition(b" ")
+                if answered == number:
+                    return base64.b64decode(words).decode("utf-8", "replace").strip()
+        except (queue.Empty, OSError):
+            pass
+        self.close()
+        self._start()
+        return ""
 
     def close(self) -> None:
         self.process.kill()
 
 
 def read_picture_text(picture: Image.Image) -> str:
-    """One picture. Raises when it cannot be read"""
+    """One picture; "" when it cannot be read"""
     reader = PictureReader()
     try:
         return reader.read(picture)

@@ -4,12 +4,14 @@ Only the title of each shown row is recognised, to find the wanted one. Previews
 
 import ctypes
 import hashlib
+import threading
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-from pro_katalk.core.room_name_matching import reduce_to_comparison_key
+from pro_katalk.core.room_name_matching import reduce_to_exact_title
 from pro_katalk.platform.chat_row_watcher import RowLook
 from pro_katalk.platform.windows import screen_elements, user_session
+from pro_katalk.platform.windows.app_health import AppHealth
 from pro_katalk.platform.windows.chat_window import find_chat_window
 from pro_katalk.platform.windows.picture_text import PictureReader
 from pro_katalk.platform.windows.room_opening import is_locked_or_logged_out
@@ -28,8 +30,11 @@ TIME_WIDTH, MARK_WIDTH, EDGE_GAP, MARK_EXTRA_HEIGHT = 80, 62, 6, 4
 # The first filter chip ("all"), above the list: left, right, top and bottom as distances up and right from the list
 ALL_CHIP = (22, 62, 30, 12)
 # How different from the background a pixel is before it counts, out of 255
-ROW_CONTRAST, MARK_CONTRAST, TIME_CONTRAST = 14, 30, 50
-TITLE_ENLARGEMENT = 3
+# The mark of a muted room is faint, so marks count from a small difference on
+ROW_CONTRAST, MARK_CONTRAST, TIME_CONTRAST = 14, 12, 50
+# Tried on drawn titles: a margin around the crop and this size read Korean titles best
+TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
+CAPTURE_TIMEOUT_SECONDS = 5.0
 
 
 def _differences(picture: Image.Image, background: tuple, contrast: int) -> Image.Image:
@@ -71,7 +76,9 @@ def _mark_of(area: Image.Image, background: tuple, scale: float) -> str | None:
 class WindowsChatRowWatcher:
     def __init__(self, title: str):
         self.title = title
-        self.wanted = reduce_to_comparison_key(title)
+        self.wanted = reduce_to_exact_title(title)
+        self.health = AppHealth()
+        self.capture: threading.Thread | None = None
         self.desktop = Win32RoomDesktop()
         self.reader = PictureReader()
         self.read_titles: dict[str, str] = {}
@@ -83,11 +90,25 @@ class WindowsChatRowWatcher:
         """Recognised once per picture: the list rarely changes between two looks"""
         digest = _digest(picture)
         if digest not in self.read_titles:
-            enlarged = picture.resize(
-                (picture.width * TITLE_ENLARGEMENT, picture.height * TITLE_ENLARGEMENT), Image.Resampling.LANCZOS
+            framed = ImageOps.expand(picture, TITLE_MARGIN, picture.getpixel((0, 0)))
+            enlarged = framed.resize(
+                (framed.width * TITLE_ENLARGEMENT, framed.height * TITLE_ENLARGEMENT), Image.Resampling.LANCZOS
             )
-            self.read_titles[digest] = reduce_to_comparison_key(self.reader.read(enlarged))
+            words = reduce_to_exact_title(self.reader.read(enlarged))
+            if not words:  # not read this time: tried again at the next look
+                return ""
+            self.read_titles[digest] = words
         return self.read_titles[digest]
+
+    def _capture(self, main_window: int) -> Image.Image | None:
+        """None when the window does not draw itself in time; no second try while the first still waits"""
+        if self.capture is not None and self.capture.is_alive():
+            return None
+        drawn: list[Image.Image] = []
+        self.capture = threading.Thread(target=lambda: drawn.append(self.desktop.capture_window(main_window)), daemon=True)
+        self.capture.start()
+        self.capture.join(CAPTURE_TIMEOUT_SECONDS)
+        return drawn[0] if drawn else None
 
     def _find_shown_list(self, main_window: int) -> tuple[int | None, str | None]:
         """(room list control, or why there is none)"""
@@ -121,6 +142,9 @@ class WindowsChatRowWatcher:
         # An open room marks what arrives as read, so its row never gets a mark
         if find_chat_window(desktop, self.title) is not None:
             return RowLook("room_window_open")
+        problem = self.health.problem(main_window)
+        if problem:
+            return RowLook(problem)
         control, reason = self._find_shown_list(main_window)
         if control is None:
             return RowLook(reason)
@@ -128,7 +152,9 @@ class WindowsChatRowWatcher:
 
     def _look_at_list(self, main_window: int, control: int) -> RowLook:
         desktop, scale = self.desktop, self.desktop.scale(main_window)
-        picture = desktop.capture_window(main_window)
+        picture = self._capture(main_window)
+        if picture is None:
+            return RowLook("kakaotalk_not_responding")
         box = desktop.control_box(main_window, control)
         left, top, right, _ = box
 

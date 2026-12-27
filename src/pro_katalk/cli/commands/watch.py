@@ -64,6 +64,7 @@ def _add_arguments(parser) -> None:
     end.add_argument("--timeout", type=parse_duration, help="watch for this long: 90s, 30m, 2h (default 30m)")
     end.add_argument("--until", type=parse_until, help="watch until a local time: 18:30 or an ISO time")
     parser.add_argument("--include-own", action="store_true", help="your own messages too")
+    parser.add_argument("--hidden-told", action="store_true", help="Windows: the user already knows why the row is hidden")
     parser.add_argument("--include-muted", action="store_true", help="with --all: muted rooms and channels too")
 
 
@@ -127,12 +128,14 @@ def _run_on_windows(arguments) -> CommandResult:
             ['pro-katalk watch --room "<exact title>" [--timeout 30m]'],
         )
     ends_at = _end_time(arguments) or int(datetime.now().timestamp()) + DEFAULT_WATCH_SECONDS
-    return watch_room_row(arguments.room[0], ends_at)
+    return watch_room_row(arguments.room[0], ends_at, arguments.hidden_told)
 
 
 def _run(arguments) -> CommandResult:
     if current_platform_name() == PLATFORM_WINDOWS:
         return _run_on_windows(arguments)
+    if arguments.hidden_told:
+        raise ProKaTalkError("watch_arguments_invalid", "--hidden-told belongs to Windows", ["pro-katalk watch --help"])
     is_new_watch = arguments.continue_id is None and arguments.status is False and arguments.stop is None
     has_new_watch_options = any((arguments.timeout, arguments.until, arguments.include_own, arguments.include_muted))
     if not is_new_watch and has_new_watch_options:

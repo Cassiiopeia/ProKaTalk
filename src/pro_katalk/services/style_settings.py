@@ -16,9 +16,11 @@ from pro_katalk.services.chat_preferences import is_chat_id_text
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, resolve_chat_id
 from pro_katalk.services.config_file import read_config, write_config
 from pro_katalk.services.reaction_preferences import check_reaction_setting
+from pro_katalk.services.room_reading import resolve_room_title
 from pro_katalk.services.safety_loosening import check_loosening
 from pro_katalk.services.speaking_styles import (
     SETTINGS_KEY,
+    RoomFacts,
     SpeakingStyles,
     describe_room_style,
     load_speaking_styles,
@@ -39,9 +41,18 @@ def _require_chat_database() -> None:
     if current_platform_name() == PLATFORM_WINDOWS:
         raise ProKaTalkError(
             "not_implemented_on_windows",
-            "Styles of a room or a person need chat ids, which Windows does not have yet; only the default style works there",
-            ["pro-katalk style set <field> <value>"],
+            "A person's style and style samples need the chat database, which Windows does not have; "
+            "the default style and a room's style work there",
+            ['pro-katalk style set <field> <value> --room "<exact title>"'],
         )
+
+
+def _room_facts(room: str) -> RoomFacts:
+    """Windows knows a room by its exact title only (or an alias of it)"""
+    if current_platform_name() == PLATFORM_WINDOWS:
+        return RoomFacts(room_name=resolve_room_title(room))
+    database = open_database()
+    return read_room_facts(ChatDirectory(database), resolve_chat_id(room, database))
 
 
 def _find_person_id(database, selector: str) -> int:
@@ -77,10 +88,12 @@ def _find_person_id(database, selector: str) -> int:
     )
 
 
-def _resolve_target(room: str | None, person: str | None) -> tuple[str, int | None]:
-    """(level, key): default, or rooms by chat id, or people by account id"""
+def _resolve_target(room: str | None, person: str | None) -> tuple[str, int | str | None]:
+    """(level, key): default, rooms by chat id (by title on Windows), or people by account id"""
     if room is None and person is None:
         return "default", None
+    if room is not None and current_platform_name() == PLATFORM_WINDOWS:
+        return "room_titles", resolve_room_title(room)
     _require_chat_database()
     database = open_database()
     if room is not None:
@@ -88,22 +101,22 @@ def _resolve_target(room: str | None, person: str | None) -> tuple[str, int | No
     return "people", _find_person_id(database, person)
 
 
-def _stored_level(config: dict, level: str, key: int | None) -> dict:
+def _stored_level(config: dict, level: str, key: int | str | None) -> dict:
     block = config.setdefault(SETTINGS_KEY, {})
     if level == "default":
         return block.setdefault("default", {})
     return block.setdefault(level, {}).setdefault(str(key), {})
 
 
-def _entry_of(styles: SpeakingStyles, level: str, key: int | None) -> dict:
+def _entry_of(styles: SpeakingStyles, level: str, key: int | str | None) -> dict:
     if level == "default":
         return styles.default
-    return (styles.people if level == "people" else styles.rooms).get(key, {})
+    return getattr(styles, level).get(key, {})
 
 
 def _save(config: dict) -> None:
     """A person or room without any value left is dropped"""
-    for level in ("people", "rooms"):
+    for level in ("people", "rooms", "room_titles"):
         entries = config.get(SETTINGS_KEY, {}).get(level, {})
         for key in [key for key, entry in entries.items() if not entry]:
             del entries[key]
@@ -167,6 +180,8 @@ def set_style(
     hints = []
     if field_name == "assistant_name" and cleaned and is_weak_name(cleaned):
         hints.append("This name is one letter or an ordinary word: it will often be read as maybe a call. Tell the user")
+    if level == "room_titles":
+        hints.append("Kept under this exact title: a room with another title, or renamed later, does not get it")
     return CommandResult(
         is_ok=True,
         hints=hints,
@@ -208,9 +223,7 @@ def unset_style(
 def show_styles(room: str | None) -> CommandResult:
     styles = load_speaking_styles()
     if room is not None:
-        _require_chat_database()
-        database = open_database()
-        facts = read_room_facts(ChatDirectory(database), resolve_chat_id(room, database))
+        facts = _room_facts(room)
         style = resolve_room_style(facts, styles)
         return CommandResult(
             is_ok=True,
@@ -233,7 +246,8 @@ def show_styles(room: str | None) -> CommandResult:
             "variables": [f"{{{name}}}" for name in TEMPLATE_VARIABLES],
             "default": styles.default,
             "people": _named_entries(styles.people, "person_id"),
-            "rooms": _named_entries(styles.rooms, "chat_id"),
+            "rooms": _named_entries(styles.rooms, "chat_id")
+            + [{"name": title, "style": entry} for title, entry in styles.room_titles.items()],
         },
     )
 
@@ -247,9 +261,7 @@ def _named_entries(entries: dict[int, dict], key_name: str) -> list[dict]:
 
 
 def preview_style(room: str) -> CommandResult:
-    _require_chat_database()
-    database = open_database()
-    facts = read_room_facts(ChatDirectory(database), resolve_chat_id(room, database))
+    facts = _room_facts(room)
     style = describe_room_style(facts, load_speaking_styles())
     first_line, *other_lines = [line for line in (style["opening"], MESSAGE_PLACEHOLDER, style["closing"]) if line]
     if style["message_mark"]:

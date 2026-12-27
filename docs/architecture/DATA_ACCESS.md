@@ -102,7 +102,7 @@ Limits: positions in the drawer and the main window are pixels at 100% scale tim
 | `chats`, `rooms` | The chat list is one drawn control with no element per row; names could only be guessed from pictures |
 | `unread`, `watch`, `waiting`, `briefing` | They need the chat list or system notifications (see above); neither gives dependable text |
 | `recover-account` | It only serves the database reader, and no key can be derived from on-disk values on a current build |
-| `style` for a room or a person | Styles are kept by chat id, which Windows does not have. The default style works |
+| `style` for a person, `style samples` | Both need account ids or message rows from the database. The default style works, and a room's style is kept under its exact title |
 | `notices`, `posts`, `members`, `calls`, `events`, `attachments` | Not built yet (#210). Pictures of the window (`view`, `media`) are what can be read today. Whether the app's export or its screens could give the same output: not checked |
 | `assistant` | Not built. Waiting for a call needs new messages to be noticed, which `watch` does not do on Windows either (see above) |
 | `react`, `send --quote`, `edit`, `delete` (also `--for-everyone`, on macOS since 0.36.0) | Not built. They act on one message chosen by its `log_id` from the database, which Windows does not have. Whether the app's own screen could be used to choose a message instead: not checked |

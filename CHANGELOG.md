@@ -1,7 +1,19 @@
 # Changelog
 
-**Current version:** 0.40.1  
-**Last updated:** 2026-12-27T18:40:56Z  
+**Current version:** 0.41.0  
+**Last updated:** 2026-12-28T05:38:12Z  
+
+---
+
+## [0.41.0] - 2026-12-28
+
+**PR:** #417  
+
+**New features**
+- Windows (not yet verified on the real chat list): `watch --room` now warns when the watched title can be mistaken for a similar one, such as titles that differ only in a space or in `I` and `l`, `O` and `0`, or `머` and `미`
+
+**Bug fixes**
+- Windows: a room title in the chat list that was read as nothing, mostly a name of one to three letters, is read once more. On drawn titles 324 of 576 pictures are now read exactly, 289 before
 
 ---
 

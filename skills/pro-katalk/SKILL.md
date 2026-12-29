@@ -9,7 +9,7 @@ Drives the KakaoTalk desktop app on this computer. Every command prints one JSON
 
 ## Before you start
 
-Skill version: `0.41.0`
+Skill version: `0.41.1`
 
 ```bash
 pro-katalk --version

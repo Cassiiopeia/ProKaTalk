@@ -308,8 +308,11 @@ def send_message(
     except ProKaTalkError as error:
         if error.code == "file_type_not_supported":
             # Only what did not go: files of an earlier paste must not leave twice
-            command = _zipped_send_command(chat_name, chat_id, text, error.data.get("not_sent_files") or resolved_paths)
-            error.next_steps.append(f"To send as zip (the receiver has to unzip), after the user agrees: {command}")
+            # An empty list means nothing is certain to be unsent: then no command is offered
+            paths_to_send = error.data.get("not_sent_files", resolved_paths)
+            if paths_to_send:
+                command = _zipped_send_command(chat_name, chat_id, text, paths_to_send)
+                error.next_steps.append(f"To send as zip (the receiver has to unzip), after the user agrees: {command}")
         raise
     finally:
         outgoing.discard_zips()

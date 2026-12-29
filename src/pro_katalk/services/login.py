@@ -187,6 +187,14 @@ def _record_question(name: str, is_continuation: bool) -> bool:
     return is_allowed
 
 
+def _continuation_step(name: str, can_take_over: bool) -> str:
+    """What the one extra run is for. Where the question cannot be confirmed for the user, they answer it first"""
+    if can_take_over:
+        return f"If they say to log the other device out, run within 10 minutes: pro-katalk login {name} --take-over"
+    return ("If they confirmed the question in KakaoTalk and it is still on the login screen, "
+            f"run once more within 10 minutes: pro-katalk login {name}")
+
+
 def _record_success(name: str) -> None:
     """The try that worked no longer blocks the next one; only its time is kept, for the hourly count"""
     record = _read_last_attempt()
@@ -300,7 +308,7 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None, is_take_over: bool
         with guarded_password_entry():
             outcome = screen.submit_login(email, password, is_take_over)
         if outcome == LOGIN_QUESTION_OPEN:
-            raise unfinished_question_error()
+            raise unfinished_question_error(screen.can_take_over())
         # The time of this try stays recorded: the hourly limit applies, with no extra try
         if outcome == LOGIN_REJECTED_AFTER_QUESTION:
             raise rejected_after_question_error()
@@ -308,11 +316,7 @@ def _log_in_once(is_automatic: bool, wanted_name: str | None, is_take_over: bool
             screen.raise_if_other_device_dialog_shown()
     except ProKaTalkError as error:
         if error.code == "other_device_login_dialog" and _record_question(name, is_continuation):
-            error.next_steps = [
-                *error.next_steps,
-                "If they say to log the other device out, run within 10 minutes: "
-                f"pro-katalk login {name} --take-over",
-            ]
+            error.next_steps = [*error.next_steps, _continuation_step(name, screen.can_take_over())]
         raise
     if outcome == LOGIN_REJECTED:
         _write_last_attempt(time.time(), rejected_name=name)

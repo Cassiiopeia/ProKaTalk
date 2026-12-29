@@ -98,14 +98,20 @@ class LoginAnswerWatch:
         return LOGIN_REJECTED_AFTER_QUESTION if self.has_seen_question else LOGIN_REJECTED
 
 
-def unfinished_question_error() -> ProKaTalkError:
+def unfinished_question_error(can_take_over: bool) -> ProKaTalkError:
     """Only when no rejection was seen: the answer about the other device is missing"""
+    if can_take_over:
+        answer_steps = [
+            "If the question is still open, the user cancels it",
+            "Only when the user says to log the other device out: pro-katalk login --take-over",
+        ]
+    else:
+        answer_steps = ["If the question is still open, the user answers it in KakaoTalk: confirming logs the other device out"]
     return ProKaTalkError(
         "other_device_login_dialog",
         "KakaoTalk asked whether to log out the other device and the login was not finished; "
         "the typed password was removed from the form; no rejection of it was seen",
-        ["Do not say the password is wrong. If the question is still open, the user cancels it",
-         "Only when the user says to log the other device out: pro-katalk login --take-over"],
+        ["Do not say the password is wrong", *answer_steps],
     )
 
 

@@ -20,6 +20,7 @@ from pro_katalk.services.confirmation_policy import (
     ACTION_SEND_TEXT,
     load_confirmation_policy,
 )
+from pro_katalk.services.file_sending import STATE_SENT, send_files_by_kind
 from pro_katalk.services.outgoing_files import OutgoingFiles, prepare_outgoing_files
 from pro_katalk.services.quote_reply import check_quoted, plan_quote
 from pro_katalk.services.reaction_target import recall_title_for
@@ -44,39 +45,52 @@ def _files_sent_but_not_text(file_paths: list[str], error: Exception) -> ProKaTa
     )
 
 
-def _send_and_watch_upload(chat, outgoing: OutgoingFiles, identity) -> None:
-    """The zips stay until the database shows them uploaded; unzipped files need no watching"""
-    zip_names = [zipped["sent_as"] for zipped in outgoing.zipped]
-    check = prepare_sent_message_check(identity.chat_id) if identity and zip_names else None
-    outgoing.is_upload_pending = bool(zip_names)
+def _name_originals(data: dict, outgoing: OutgoingFiles) -> None:
+    """The window works on the zips; the answer names the files the caller gave"""
+    original_by_send_path = {file.send_path: file.original_path for file in outgoing.files}
+    for key in ("sent_files", "uncertain_files", "not_sent_files", "refused_files"):
+        if key in data:
+            data[key] = [original_by_send_path.get(path, path) for path in data[key]]
+
+
+def _send_outgoing_files(chat, outgoing: OutgoingFiles, identity) -> dict:
+    """One paste per kind > proof in the database. The zips stay until the upload is seen finished"""
+    outgoing.is_upload_pending = bool(outgoing.zipped)
     try:
-        outgoing.unproven_paths = chat.send_files(outgoing.send_paths) or []
+        files_state, unconfirmed, outgoing.unproven_paths = send_files_by_kind(
+            chat, outgoing.send_paths, identity.chat_id if identity else None)
     except ProKaTalkError as error:
-        # Refused by type: nothing was handed over
-        outgoing.is_upload_pending = outgoing.is_upload_pending and error.code != "file_type_not_supported"
+        is_something_handed_over = bool(error.data.get("sent_files") or error.data.get("uncertain_files"))
+        outgoing.is_upload_pending = outgoing.is_upload_pending and is_something_handed_over
+        _name_originals(error.data, outgoing)
         raise
-    if check and check.has_uploaded_files(zip_names):
-        outgoing.is_upload_pending = False
+    outgoing.is_upload_pending = outgoing.is_upload_pending and files_state != STATE_SENT
+    delivery = {"files_state": files_state}
+    if unconfirmed:
+        delivery["uncertain_files"] = unconfirmed
+        _name_originals(delivery, outgoing)
+    return delivery
 
 
 def _send_files_then_text(chat, outgoing: OutgoingFiles, text: str | None, identity) -> dict:
     """Files > text > find the text in the database; the answer is what was found there"""
     file_paths = [file.original_path for file in outgoing.files]
+    delivery = {}
     if file_paths:
         try:
-            _send_and_watch_upload(chat, outgoing, identity)
+            delivery = _send_outgoing_files(chat, outgoing, identity)
         except ProKaTalkError as error:
             if text:
                 error.data["text_state"] = "not_sent"
                 error.next_steps.append("The text was not sent")
             raise
     if not text:
-        return {}
+        return delivery
     # Taken before Enter, so only a newer message counts as proof
     check = prepare_sent_message_check(identity.chat_id) if identity else None
     try:
         chat.send_text(text)
-        return check.find(text) if check else {}
+        return {**delivery, **(check.find(text) if check else {})}
     except Exception as error:
         if not file_paths:
             raise
@@ -265,7 +279,8 @@ def send_message(
             with contextlib.suppress(ProKaTalkError, OSError):
                 update_grant(identity.chat_id, lambda grant: grant.sent_log_ids.append(delivery["log_id"]))
         hints = ["Large files keep uploading in KakaoTalk after this returns: do not quit the app right away"]
-        summary = "Sent: the message is in the chat" if delivery else "Handed to KakaoTalk"
+        is_proven = delivery.get("is_delivered") or delivery.get("files_state") == STATE_SENT
+        summary = "Sent: the message is in the chat" if is_proven else "Handed to KakaoTalk"
         if outgoing.zipped:
             hints.append("Sent as a zip (data.zipped_files): tell the user the receiver has to unzip it")
         if outgoing.unproven_paths:
@@ -280,14 +295,24 @@ def send_message(
                 summary="The text left, but the database does not show it as a quoted reply", data={**plan, **delivery},
                 next_steps=["Do not send it again: ask the user to look at the chat"],
             )
+        if delivery.get("uncertain_files"):
+            return CommandResult(
+                is_ok=False, code="files_not_confirmed",
+                summary="Handed to KakaoTalk, but data.uncertain_files are not in the chat yet", data={**plan, **delivery},
+                next_steps=["Do not send them again: ask the user to look at the chat (a long video can take a while)"],
+            )
         if delivery.get("is_text_changed"):
             summary = "Sent, but the chat holds it with a different text"
             hints.append("Never send this text again: tell the user and let them look at the chat")
         return CommandResult(is_ok=True, code="sent", summary=summary, data={**plan, **delivery}, hints=hints)
     except ProKaTalkError as error:
         if error.code == "file_type_not_supported":
-            command = _zipped_send_command(chat_name, chat_id, text, resolved_paths)
-            error.next_steps.append(f"To send as zip (the receiver has to unzip), after the user agrees: {command}")
+            # Only what did not go: files of an earlier paste must not leave twice
+            # An empty list means nothing is certain to be unsent: then no command is offered
+            paths_to_send = error.data.get("not_sent_files", resolved_paths)
+            if paths_to_send:
+                command = _zipped_send_command(chat_name, chat_id, text, paths_to_send)
+                error.next_steps.append(f"To send as zip (the receiver has to unzip), after the user agrees: {command}")
         raise
     finally:
         outgoing.discard_zips()

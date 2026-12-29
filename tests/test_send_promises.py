@@ -633,3 +633,52 @@ def test_a_kept_window_that_cannot_be_used_is_not_called_closed(assistant, monke
     monkeypatch.setattr(assistant_room, "is_kept_window_left_open", lambda chat_id: is_left_open)
     data = run_with_yes(capsys, "assistant", "on", "work", "--until", "24:00", "--keep-window")["data"]
     assert data["keep_window_korean"].startswith(said) and data["is_window_kept"] is False
+
+
+def test_a_send_that_stops_partway_never_calls_an_unfinished_file_sent_or_offers_it_again(monkeypatch, tmp_path):
+    """One paste per kind: after a failure the earlier pastes are looked at again, and only proven files count as sent"""
+    from pro_katalk.services import file_sending
+
+    photo, video, program = (tmp_path / name for name in ("a.jpg", "v.mp4", "x.exe"))
+    for path in (photo, video, program):
+        path.write_bytes(b"made-up")
+    # state of each paste by its row types: at send time, then when looked at again after the failure
+    states = {}
+
+    class Check:
+        def find(self, file_count, wait_seconds, row_types):
+            readings = states[row_types[0]]
+            return readings.pop(0) if len(readings) > 1 else readings[0]
+
+    class Chat:
+        def __init__(self, stops_at, is_closing):
+            self.stops_at, self.is_closing, self.is_alive = stops_at, is_closing, True
+
+        def is_app_running(self):
+            return self.is_alive
+
+        def send_files(self, file_paths):
+            if file_paths != [str(self.stops_at)]:
+                return []
+            self.is_alive = not self.is_closing
+            raise ProKaTalkError("file_type_not_supported", "Refused; nothing was sent", [], {"is_nothing_pressed": True})
+
+    monkeypatch.setattr(file_sending, "prepare_sent_file_check", lambda chat_id: Check())
+
+    def stopped(paths, stops_at, is_closing=False):
+        with pytest.raises(ProKaTalkError) as error:
+            file_sending.send_files_by_kind(Chat(stops_at, is_closing), [str(path) for path in paths], 1)
+        return error.value
+
+    # an unconfirmed photo, then a refused file: the photo is not left out
+    states.update({2: [file_sending.STATE_MISSING], 5: [file_sending.STATE_MISSING]})
+    error = stopped([photo, program], program)
+    assert error.data["uncertain_files"] == [str(photo)] and error.data["sent_files"] == []
+    # a video still uploading when the app closes is not "sent"
+    states.update({3: [file_sending.STATE_UPLOADING], 5: [file_sending.STATE_MISSING]})
+    error = stopped([video, program], program, is_closing=True)
+    assert error.data["sent_files"] == [] and str(video) in error.data["uncertain_files"]
+    # refused, yet a row of it exists: nothing is offered to send again
+    states.update({5: [file_sending.STATE_UPLOADING]})
+    error = stopped([program], program)
+    assert error.data["not_sent_files"] == [] and error.data["uncertain_files"] == [str(program)]

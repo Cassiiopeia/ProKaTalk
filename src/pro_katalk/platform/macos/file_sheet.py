@@ -33,7 +33,7 @@ def _refused_type_error(file_paths: list[str], sheet_texts: list[str]) -> ProKaT
         "file_type_not_supported",
         "KakaoTalk does not accept this file type; nothing was sent",
         ["Tell the user which files were refused"],
-        data={"refused_files": listed or file_paths, "sent_files": []},
+        data={"refused_files": listed or file_paths, "sent_files": [], "is_nothing_pressed": True},
     )
 
 

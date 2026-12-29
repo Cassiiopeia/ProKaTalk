@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.41.0  
-**Last updated:** 2026-12-28T05:38:12Z  
+**Current version:** 0.41.1  
+**Last updated:** 2026-12-29T02:01:22Z  
+
+---
+
+## [0.41.1] - 2026-12-29
+
+**PR:** #418  
+
+**Bug fixes**
+- macOS: photos, videos and other files given in one `send` are now pasted one kind at a time, after a mixed paste was once seen with KakaoTalk closing. After every paste the app must still be running and the files must show up in the chat
+- When a send stops partway, the answer says which files went, which may have and which did not. A file that is still uploading or not yet seen is never reported as sent, and only files that certainly did not go are offered again
 
 ---
 

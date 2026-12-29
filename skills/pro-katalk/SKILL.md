@@ -415,7 +415,7 @@ Every failure carries `summary` and `next`: do what `next` says, asking the user
 | `app_not_running` | `open -b com.kakao.KakaoTalkMac`, then retry |
 | `confirmation_required`, `confirmation_invalid`, `change_confirmation_required` | Show the room and content (or `data.change`), ask, then `--confirm <token>`; an invalid token means run again without it |
 | `upload_failed`, `send_not_confirmed`, `partly_sent` | Part may be in the chat: check it before sending again, never resend `data.sent_files` |
-| `file_type_not_supported` | Nothing was sent: say which of `data.refused_files` KakaoTalk does not take, and offer the zipped command in `next` (the receiver has to unzip) |
+| `file_type_not_supported` | Say which of `data.refused_files` KakaoTalk does not take, and offer the zipped command in `next` (the receiver has to unzip). Nothing was sent, unless `data.sent_files` names files of an earlier paste: say those went and never send them again |
 | `zip_not_made` | Nothing was sent: the file could not be read or the disk is full |
 | `file_dialog_already_open` | A dialog is open in that chat window: ask the user to close it, then run again |
 | `draft_in_input` | The user has unsent text in that chat. Ask them to send or clear it |

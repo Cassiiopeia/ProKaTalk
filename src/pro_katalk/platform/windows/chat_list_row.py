@@ -44,6 +44,11 @@ DIGIT_SHARE, DIGIT_SMALLEST_CONTRAST = 0.45, 8
 TITLE_ENLARGEMENT, TITLE_MARGIN = 4, 12
 # A title read as nothing, mostly a name of one or two letters, is read again cut to its ink and written twice
 INK_CONTRAST, SMALLEST_GAP = 40, 8
+# A title still blank is read a third time the same way, in grey and larger
+THIRD_ENLARGEMENT = 6
+# The recognition adds and drops spaces. A blank run this wide, as a share of the title's height, may be a space: a name
+# with more spaces than the picture has such runs is not this title
+SPACE_SHARE = 0.12
 # Such a second reading is taken only as one word without anything easily mistaken in it
 CAPTURE_TIMEOUT_SECONDS = 5.0
 
@@ -112,6 +117,29 @@ def _time_value(words: str) -> str:
     return hashlib.sha256("".join(character for character in words if character.isalnum()).encode("utf-8")).hexdigest()[:16]
 
 
+def _count_spaces(picture: Image.Image) -> int:
+    """How many blank runs inside the title are wide enough to be a space"""
+    ink = _differences(picture, picture.getpixel((picture.width - 1, 0)), INK_CONTRAST)
+    box = ink.getbbox()
+    if box is None:
+        return 0
+    spaces = blank = 0
+    for has_ink in ink.crop(box).getprojection()[0]:
+        if has_ink:
+            spaces += blank >= SPACE_SHARE * picture.height
+            blank = 0
+        else:
+            blank += 1
+    return spaces
+
+
+def _dark_on_light(picture: Image.Image) -> Image.Image:
+    grey = picture.convert("L")
+    if grey.getpixel((grey.width - 1, 0)) < 128:
+        grey = ImageOps.invert(grey)
+    return grey.convert("RGB")
+
+
 def _written_twice(picture: Image.Image) -> Image.Image | None:
     background = picture.getpixel((picture.width - 1, 0))
     box = _differences(picture, background, INK_CONTRAST).getbbox()
@@ -155,16 +183,23 @@ class WindowsChatRowWatcher:
         if not words:
             twice = _written_twice(picture)
             words = _word_read_twice(self._words(twice)) if twice else ""
-        return reduce_to_exact_title(words)
+        if not words:
+            twice = _written_twice(_dark_on_light(picture))
+            words = _word_read_twice(self._words(twice, THIRD_ENLARGEMENT, Image.Resampling.BICUBIC)) if twice else ""
+        title = reduce_to_exact_title(words)
+        # Only ever takes a match away: an icon after a title adds a run, so a name with fewer spaces is left to the letters
+        if title == self.wanted and _count_spaces(picture) < len(self.wanted.split()) - 1:
+            return ""
+        return title
 
-    def _words(self, picture: Image.Image) -> str:
+    def _words(
+        self, picture: Image.Image, enlargement: int = TITLE_ENLARGEMENT, resampling=Image.Resampling.LANCZOS
+    ) -> str:
         """Recognised once per picture: the list rarely changes between two looks"""
-        digest = _digest(picture)
+        digest = f"{_digest(picture)}x{enlargement}"
         if digest not in self.read_words:
             framed = ImageOps.expand(picture, TITLE_MARGIN, picture.getpixel((0, 0)))
-            enlarged = framed.resize(
-                (framed.width * TITLE_ENLARGEMENT, framed.height * TITLE_ENLARGEMENT), Image.Resampling.LANCZOS
-            )
+            enlarged = framed.resize((framed.width * enlargement, framed.height * enlargement), resampling)
             answer = self.reader.read(enlarged)
             if answer is None:
                 raise _ReaderSilent

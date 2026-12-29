@@ -29,6 +29,17 @@ LOOK_ALIKE_HINT = (
 )
 
 
+# The width of the chat list is the user's: the tool never changes it
+WIDEN_STEP = (
+    "A narrow chat list cuts names short, and a cut name is never matched: ask the user whether they will widen the chat "
+    "list window. Do not resize it yourself"
+)
+
+
+def _steps_for(reason: str) -> list[str]:
+    return [WIDEN_STEP] if reason == "row_not_shown_or_title_not_read" else []
+
+
 def _hints(title: str) -> list[str]:
     return [CAPPED_MARK_HINT, *([LOOK_ALIKE_HINT] if has_look_alikes(title) else [])]
 
@@ -123,7 +134,7 @@ def _hidden_notice(title: str, unseen: Unseen, ends_at: float) -> CommandResult:
         code="room_hidden",
         summary=f"The room's row cannot be seen now ({unseen.reason}): the user can bring it back",
         data={"chat": title, "reason": unseen.reason, "ends_at": until, **unseen.describe()},
-        next_steps=[f"Tell the user the reason once, and at once keep waiting: {command}"],
+        next_steps=[f"Tell the user the reason once, and at once keep waiting: {command}", *_steps_for(unseen.reason)],
         hints=_hints(title),
     )
 
@@ -174,7 +185,8 @@ def watch_room_row(
                 raise ProKaTalkError(
                     "room_not_visible",
                     f"Watching did not start: the room's row cannot be seen ({first.hidden_reason})",
-                    ["Tell the user why; once the chat list shows the room, run the same watch again"],
+                    ["Tell the user why; once the chat list shows the room, run the same watch again",
+                     *_steps_for(first.hidden_reason)],
                     data={"chat": title, "reason": first.hidden_reason},
                 )
             unseen.add(first.hidden_reason)

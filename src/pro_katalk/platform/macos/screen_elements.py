@@ -17,6 +17,10 @@ MEMBER_COUNT_LABEL = "Count Label"
 # File confirm sheet: one of these titles, a cancel button and one send button
 FILE_SHEET_TITLES = ("파일 전송", "Send File", "사진 전송", "동영상 전송")
 CANCEL_BUTTON_TITLES = ("취소", "Cancel")
+# The file dialog lists a refused type under this text, with one acknowledge button; seen in Korean only
+REFUSED_FILE_TEXTS = ("지원하지 않는 형식",)
+# Heads the list of the files the dialog would still send, after the refused ones
+ACCEPTED_FILE_LIST_PREFIX = "전송할 파일"
 # Message menu item that opens the reaction picker: the exact title only (neighbors delete and hide messages)
 REACTION_MENU_TITLE = "리액션"
 # Menu and bars of one message (Korean KakaoTalk)
@@ -27,6 +31,10 @@ EDIT_BAR_LABEL = "메시지 수정"
 EDIT_BUTTON_TITLE = "수정"
 CLOSE_BAR_BUTTON_TITLE = "닫기"
 DELETE_HERE_MENU_TITLE = "나에게서만 삭제"
+# Deletes at once: KakaoTalk asks nothing, so the tool has asked before this is pressed
+DELETE_EVERYONE_MENU_TITLE = "모두에게서 삭제"
+# What stays in the list where a message was deleted for everyone: a centered text row that is no message
+DELETED_NOTICE_TEXT = "메시지가 삭제되었습니다."
 SELECTION_CONFIRM_TITLE = "확인"
 SELECTION_CANCEL_TITLE = "취소"
 DIALOG_ACKNOWLEDGE_TITLES = ("확인", "OK")
@@ -42,6 +50,7 @@ SHARE_CANCEL_TITLES = ("취소",)
 SHARE_SELF_BADGE = "badge me"
 # Check mark of a picker row while it is not chosen; a chosen one carries another image name
 SHARE_CHECK_PREFIX = "common btn "
+# The name begins so while unchosen; dark mode adds " dark"
 SHARE_UNCHECKED_IMAGE = "common btn checkoff"
 # How message rows describe their attachment (Korean KakaoTalk UI, checked on 26.10.0)
 PHOTO_DESCRIPTION_PATTERN = r"사진( \d+/(\d+))?"

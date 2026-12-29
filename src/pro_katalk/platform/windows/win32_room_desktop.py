@@ -10,6 +10,7 @@ import win32gui
 import win32ui
 from PIL import Image
 
+from pro_katalk.platform.windows.picture_text import read_picture_text
 from pro_katalk.platform.windows.win32_desktop import Win32Desktop
 
 PRINT_WINDOW_FULL_CONTENT = 2
@@ -83,6 +84,23 @@ class Win32RoomDesktop(Win32Desktop):
             source.DeleteDC()
             win32gui.ReleaseDC(window_handle, window_context)
 
+    def picture_text(self, window_handle: int) -> str:
+        """Words drawn in the window, for dialogs that have no text to ask for; "" when unreadable."""
+        try:
+            return read_picture_text(self.capture_window(window_handle))
+        except Exception:  # whatever failed, the caller still has its general answer
+            return ""
+
+    def is_owned_by(self, window_handle: int, owner_handle: int) -> bool:
+        """Through the chain of owners, so a message box of our own dialog counts too."""
+        try:
+            owner = win32gui.GetWindow(window_handle, win32con.GW_OWNER)
+            while owner and owner != owner_handle:
+                owner = win32gui.GetWindow(owner, win32con.GW_OWNER)
+        except win32gui.error:  # gone meanwhile: nothing of ours to touch
+            return False
+        return owner == owner_handle
+
     def post_click(self, window_handle: int, x: int, y: int, hold_seconds: float = INPUT_SETTLE_SECONDS) -> None:
         """Click a point of the window without moving the user's mouse."""
         window_left, window_top = win32gui.GetWindowRect(window_handle)[:2]
@@ -142,6 +160,10 @@ class Win32RoomDesktop(Win32Desktop):
 
     def press_escape(self) -> None:
         self._press(win32con.VK_ESCAPE)
+
+    def has_control(self, window_handle: int, class_name: str, control_id: int) -> bool:
+        controls = self.list_child_controls(window_handle, class_name, visible_only=False)
+        return any(win32gui.GetDlgCtrlID(control) == control_id for control in controls)
 
     def save_in_dialog(self, dialog_handle: int, file_name_control_id: int, save_button_id: int, path: Path) -> bool:
         """Type the path into the standard save dialog and press its save button."""

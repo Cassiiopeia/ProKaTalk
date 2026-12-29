@@ -54,6 +54,7 @@ class SharedLine:
     text: str  # "" unless kind is text
     is_own: bool
     sent_at: int  # epoch seconds
+    deleted_below: int = 0  # messages deleted for everyone between this one and the next shareable one
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class MessageLine:
     text: str
     is_own: bool
     sent_at: int  # epoch seconds
+    deleted_below: int = 0  # messages deleted for everyone between this one and the next text message
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,10 @@ def is_same_clock(clock_label: str, sent_at: int) -> bool:
 class ReactionPicker(Protocol):
     def list_reactions(self) -> list[tuple[str, str]]:
         """(set name, button description) of every usable reaction, in screen order"""
+        ...
+
+    def list_set(self, set_name: str, start_share: float) -> list[tuple[str, str]]:
+        """list_reactions of one set only, found from where the saved list had it; empty when not met"""
         ...
 
     def press_reaction(self, index: int, should_still_press: Callable[[], bool]) -> None:
@@ -136,7 +142,15 @@ class OpenedChat(Protocol):
         """Deletes on this computer only; macOS only"""
         ...
 
-    def send_files(self, file_paths: list[str]) -> None: ...
+    def delete_message_for_everyone(
+        self, history: list[MessageLine], target_index: int, should_still_press: Callable[[], bool]
+    ) -> None:
+        """Deletes for everyone in the chat, at once and for good; macOS only"""
+        ...
+
+    def send_files(self, file_paths: list[str]) -> list[str] | None:
+        """Returns the files the screen cannot prove were taken (Windows); None or empty when there are none"""
+        ...
 
     def is_app_running(self) -> bool: ...
 

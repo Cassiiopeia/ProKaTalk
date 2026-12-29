@@ -52,6 +52,14 @@ def loosens_when_an_item_goes(before: object, after: object) -> bool:
     return any(item not in after for item in before)
 
 
+def loosens_when_it_grows(before: object, after: object) -> bool:
+    return after > before
+
+
+def loosens_when_an_item_is_added(before: object, after: object) -> bool:
+    return any(item not in before for item in after)
+
+
 def decided_by_its_command(before: object, after: object) -> bool:
     """Depends on other settings or the room: the command of this setting works it out and takes the token"""
     raise NotImplementedError("this setting has its own command for loosening")
@@ -118,14 +126,36 @@ def _confirm_setting(action: str, label: str, label_korean: str, example: str, e
     )
 
 
+def _hidden_number(key: str, default: int, label: str, label_korean: str) -> Setting:
+    """A tuning number: read from config.json when written there, offered by no command"""
+    return Setting(
+        key, KIND_INTEGER, default, label, label_korean,
+        new_install_value=NOT_WRITTEN, platforms=(PLATFORM_MACOS,), is_strict=False,
+    )
+
+
 # The order is the order of a new config.json
 SETTINGS: tuple[Setting, ...] = (
+    _hidden_number("receiving.no_connection_seconds", 120,
+                   "Seconds without a connection before a wait ends", "연결이 없으면 기다리기를 끝내는 시간(초)"),
+    _hidden_number("receiving.no_response_seconds", 60,
+                   "Seconds without an answer before a wait ends", "응답이 없으면 기다리기를 끝내는 시간(초)"),
+    _hidden_number("receiving.usual_quiet_days", 14,
+                   "Days of messages that show how long quiet usually lasts", "평소 조용한 시간을 보는 기간(일)"),
+    _hidden_number("receiving.response_seconds", 5,
+                   "Seconds KakaoTalk has to answer before it counts as not answering", "카톡이 응답해야 하는 시간(초)"),
+    _hidden_number("receiving.usual_messages_while_quiet", 10,
+                   "Messages these hours usually bring before quiet is mentioned", "이 시간대에 평소 오는 글 수"),
+    _hidden_number("receiving.quiet_notice_minutes", 60,
+                   "Quiet shorter than this is never mentioned", "이보다 짧은 조용함은 알리지 않는 시간(분)"),
     Setting(
         "assistant.should_look_without_asking", KIND_BOOL, False,
         "Briefing without asking", "브리핑을 바로 보기",
         ("Brief me without asking",), ("챙길 것은 묻지 말고 바로 알려 줘",),
         command="config briefing <on|off>", say_name="briefing", say_position=40,
         loosens=never_loosens,
+        # `briefing` itself is not on Windows, so the sentence has nothing to skip the question for there
+        platforms=(PLATFORM_MACOS,),
         is_strict=False, simple_command_name="briefing", simple_command_position=30,
         saved_texts=("The briefing is now shown without asking first", "The briefing is now shown only after asking"),
         shown_position=30,
@@ -138,7 +168,6 @@ SETTINGS: tuple[Setting, ...] = (
         command="config reply-reaction <on|off>", scopes=(SCOPE_ALL, SCOPE_ROOM, SCOPE_PERSON),
         # The reaction itself still follows the react confirmation, so turning this on asks nothing less
         loosens=never_loosens, say_name="reply-reaction", say_position=35,
-        unverified_platforms=(PLATFORM_MACOS,),
         platforms=(PLATFORM_MACOS,), is_strict=False, simple_command_name="reply-reaction",
         simple_command_position=25,
         saved_texts=("A message the assistant answers gets a reaction first",
@@ -152,8 +181,12 @@ SETTINGS: tuple[Setting, ...] = (
         loosens=loosens_when_turned_on,
         say_name="auto-login", say_position=125, unverified_platforms=BOTH_PLATFORMS,
         shown_position=45, shown_name="is_auto_login_enabled", replaces_key="auto_login.is_enabled",
-        turn_on_warning="If KakaoTalk is in use on another computer, that one may be logged out",
-        turn_on_warning_korean="다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요",
+        turn_on_warning="If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it "
+        "uses the one this tool used last, even if you signed in with another by hand",
+        turn_on_warning_korean=(
+            "다른 컴퓨터에서 카톡을 쓰는 중이면 그쪽이 로그아웃될 수 있어요. "
+            "로그인을 여러 개 저장했다면, 손으로 다른 계정에 로그인했어도 이 도구가 마지막으로 쓴 계정으로 로그인해요"
+        ),
         is_saved_login_needed=True, simple_command_name="auto-login", simple_command_position=40,
         saved_texts=("Logging in again by itself was turned on", "Logging in again by itself was turned off"),
     ),
@@ -174,7 +207,7 @@ SETTINGS: tuple[Setting, ...] = (
         "excluded_chat_ids", KIND_LIST, [],
         "Rooms to leave out", "보지 않을 방",
         ("Leave the family room out",), ("가족방은 보지 마",),
-        command="config exclude <chat_id>", say_name="exclude", say_position=50,
+        command="config exclude <room>", say_name="exclude", say_position=50,
         loosens=loosens_when_an_item_goes,
         platforms=(PLATFORM_MACOS,), say_platforms=BOTH_PLATFORMS, scopes=(SCOPE_ROOM,),
         shown_position=80,
@@ -251,6 +284,16 @@ SETTINGS: tuple[Setting, ...] = (
         shown_position=50,
     ),
     Setting(
+        "send.should_zip_refused_files", KIND_BOOL, True,
+        "Zip files KakaoTalk refuses", "거절되는 파일 압축해서 보내기",
+        ("Do not zip my files",), ("파일은 압축하지 말고 보내",),
+        command="config zip-refused-files <on|off>", say_name="zip-refused-files", say_position=121,
+        loosens=never_loosens,
+        simple_command_name="zip-refused-files", simple_command_position=21,
+        saved_texts=("Zipping refused files was turned on", "Zipping refused files was turned off"),
+        shown_position=55,
+    ),
+    Setting(
         "send.room_aliases", KIND_MAP, {}, "Room names that send text without asking", "묻지 않고 글을 보내는 방 이름",
         ("From now on 'lunch' means that room",), ("앞으로 '점심'은 그 방이야",), command="alias add <name> <title>",
         loosens=decided_by_its_command,
@@ -259,6 +302,74 @@ SETTINGS: tuple[Setting, ...] = (
     # Replaced by confirm.*; still read so an older config.json keeps asking as it did
     Setting("send.requires_confirmation", KIND_BOOL, True, "The old on/off switch", "예전 확인 스위치",
             command="config confirmation <on|off>", new_install_value=NOT_WRITTEN, loosens=loosens_when_turned_off),
+    Setting(
+        "assistant.call_words", KIND_LIST, ["비서", "AI비서"],
+        "Words that call the assistant besides its name", "이름 말고 비서를 부르는 말",
+        ("Answer when I say 'assistant'",), ("내가 '비서'라고 부르면 답해",),
+        command="config call-words <word,word|none>", loosens=loosens_when_an_item_is_added,
+        platforms=(PLATFORM_MACOS,), say_name="call-words", say_position=130, shown_position=120,
+    ),
+    Setting(
+        "assistant.call_forms", KIND_LIST, ["야", "아", "얌", "님", "년", "년아", ",", "!", "~"],
+        "Endings that make the name a call", "이름 뒤에 붙으면 부름이 되는 꼴",
+        ("Count 'hey Mori?' as a call too",), ("'모리?' 도 부른 걸로 해",),
+        command="config call-forms <forms>", loosens=loosens_when_an_item_is_added,
+        platforms=(PLATFORM_MACOS,), say_name="call-forms", say_position=137, shown_position=127,
+    ),
+    Setting(
+        "assistant.call_reaction", KIND_TEXT, "auto",
+        "Reaction the moment the assistant is called", "부르면 바로 다는 공감",
+        ("Put a check on my call right away", "No reaction when I call you"),
+        ("부르면 바로 체크 달아", "부를 때 공감은 달지 마"),
+        command="config call-reaction <key|auto|off>", loosens=never_loosens, is_blank_allowed=False,
+        platforms=(PLATFORM_MACOS,), say_name="call-reaction", say_position=131, shown_position=121,
+    ),
+    Setting(
+        "assistant.answers_per_call", KIND_INTEGER, 3,
+        "Unasked answers to one call", "부름 하나에 바로 보내는 답의 수",
+        ("Answer one call up to 5 times",), ("한 번 부르면 답은 5개까지",),
+        command="config answers-per-call <number>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="answers-per-call", say_position=132,
+        simple_command_name="answers-per-call", simple_command_position=50,
+        saved_texts=("The number of answers to one call was saved",), shown_position=122,
+    ),
+    Setting(
+        "assistant.calls_per_person", KIND_INTEGER, 5,
+        "Calls of one other person heard in 10 minutes", "다른 사람 한 명이 10분 안에 부를 수 있는 횟수",
+        ("Let others call you 3 times in ten minutes",), ("다른 사람은 10분에 3번까지만 부를 수 있게 해",),
+        command="config calls-per-person <number>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="calls-per-person", say_position=135,
+        simple_command_name="calls-per-person", simple_command_position=55,
+        saved_texts=("The call limit for other people was saved",), shown_position=125,
+    ),
+    Setting(
+        "assistant.answer_within_minutes", KIND_INTEGER, 10,
+        "How old a call may be and still be answered without asking (minutes)", "묻지 않고 답하는 부름의 나이(분)",
+        ("Answer calls up to 30 minutes old",), ("30분 안에 부른 것까지는 바로 답해",),
+        command="config answer-within-minutes <minutes>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="answer-within-minutes", say_position=136,
+        simple_command_name="answer-within-minutes", simple_command_position=65,
+        saved_texts=("The age limit of a call was saved",), shown_position=126,
+    ),
+    Setting(
+        "assistant.follow_up_minutes", KIND_INTEGER, 3,
+        "Minutes a follow-up is heard without the calling word", "부르는 말 없이 이어 말해도 듣는 시간(분)",
+        ("Keep listening for 5 minutes after you answer",), ("답한 뒤 5분은 그냥 말해도 들어",),
+        command="config follow-up-minutes <minutes>", loosens=loosens_when_it_grows,
+        platforms=(PLATFORM_MACOS,), say_name="follow-up-minutes", say_position=133,
+        simple_command_name="follow-up-minutes", simple_command_position=60,
+        saved_texts=("The follow-up time was saved",), shown_position=123,
+    ),
+    Setting(
+        "assistant.should_say_it_is_working", KIND_BOOL, False,
+        "Say 'checking' when an answer takes over a minute", "답이 1분 넘게 걸리면 '확인하고 있어요' 보내기",
+        ("Tell them you are checking if it takes long",), ("오래 걸리면 확인하고 있다고 말해",),
+        command="config working-note <on|off>", loosens=loosens_when_turned_on,
+        platforms=(PLATFORM_MACOS,), say_name="working-note", say_position=134,
+        simple_command_name="working-note", simple_command_position=70,
+        saved_texts=("A long answer is now announced first", "A long answer is no longer announced"),
+        shown_position=124,
+    ),
 )
 SETTINGS_BY_KEY = {setting.key: setting for setting in SETTINGS}
 
@@ -273,7 +384,7 @@ COMMAND_SAYINGS: tuple[tuple, ...] = (
      "config confirm set <action> <ask|auto|default> --room <room>", BOTH_PLATFORMS, (PLATFORM_WINDOWS,)),
     (60, "include", "Bring a room back", "뺀 방 되돌리기",
      "Include the family room again", "가족방 다시 봐도 돼",
-     "config include <chat_id>", BOTH_PLATFORMS),
+     "config include <room>", BOTH_PLATFORMS),
     (80, "remove-chat-alias", "Remove a nickname", "별칭 지우기",
      "Forget the nickname 'lunch'", "‘점심방’ 별칭 지워 줘",
      "config remove-chat-alias <name>", BOTH_PLATFORMS),

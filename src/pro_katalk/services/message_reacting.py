@@ -1,7 +1,7 @@
 """react: add a reaction to one message. A press must never take one away, so unsure means nothing is pressed."""
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
@@ -9,6 +9,7 @@ from pro_katalk.core.reaction_catalog import FALLBACK_REACTION, bare_name, build
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
 from pro_katalk.platform.platform_selection import select_chat_screen_provider
+from pro_katalk.services.assistant_grants import remember_screen_title
 from pro_katalk.services.automatic_login import log_in_if_asked
 from pro_katalk.services.chat_directory import open_database
 from pro_katalk.services.chat_preferences import load_send_preferences
@@ -18,11 +19,18 @@ from pro_katalk.services.data_freshness import SIGN_IN_NEXT_STEP, describe_fresh
 from pro_katalk.services.reaction_counting import ReactionState, find_ids_by_name, read_reaction_state
 from pro_katalk.services.reaction_listing import require_cached_catalog
 from pro_katalk.services.reaction_preferences import (
+    load_cached_catalog,
     load_learned_id,
     save_catalog,
     save_learned_id,
 )
-from pro_katalk.services.reaction_target import ReactionTarget, load_target, pick_verified_room, resolve_screen_room
+from pro_katalk.services.reaction_target import (
+    ReactionTarget,
+    load_target,
+    pick_verified_room,
+    recall_title_for,
+    resolve_screen_room,
+)
 from pro_katalk.services.screen_lock import hold_screen_lock
 from pro_katalk.services.speaking_styles import load_speaking_styles, resolve_chat_style
 
@@ -33,6 +41,12 @@ GENERIC_NAME = "이모티콘"
 ROOM_SYNC_SECONDS = 1.5
 CONFIRM_WAIT_SECONDS = 8.0
 CONFIRM_POLL_SECONDS = 0.5
+# Refusals before any press that a second look can get past
+NOTHING_PRESSED_CODES = ("reaction_target_moved", "message_menu_not_opened", "reaction_picker_not_opened")
+PRESS_ATTEMPTS = 3
+PRESS_RETRY_SECONDS = 1.0
+# Refusals in a window kept open after which the room is opened the usual way
+KEPT_WINDOW_FALL_BACK_CODES = (*NOTHING_PRESSED_CODES, "title_proof_too_weak", "reaction_target_uncertain")
 
 
 @dataclass(frozen=True)
@@ -171,7 +185,7 @@ def _ask_first(
 
 def _ensure_receiving(database: ChatDatabase) -> None:
     """A signed-out app syncs nothing, so what the database says about reactions may be old"""
-    freshness = describe_freshness(database)
+    freshness = describe_freshness(database, is_quiet_included=False)
     if freshness and (freshness["warning"] or freshness["is_signed_in"] is False):
         raise ProKaTalkError("not_receiving", "KakaoTalk is not receiving; no reaction was changed", [SIGN_IN_NEXT_STEP])
 
@@ -207,6 +221,7 @@ class ReactionPlan:
     set_descriptions: list[str]
     wanted_id: tuple | None
     wanted_name: str
+    set_start: float  # where the set begins in the saved list, 0 to 1
 
 
 def plan_reaction(database: ChatDatabase, chat_id: int, room_name: str | None, request: ReactRequest) -> ReactionPlan:
@@ -219,13 +234,30 @@ def plan_reaction(database: ChatDatabase, chat_id: int, room_name: str | None, r
     return ReactionPlan(
         request, chat_id, room_name, key, set_name, _descriptions_of_set(cached, set_name),
         _find_wanted_id(database, cached, key), bare_name(cached[index][1]),
+        [name for name, _ in cached].index(set_name) / len(cached),
     )
 
 
-def press_in_open_chat(database: ChatDatabase, chat, plan: ReactionPlan) -> CommandResult:
+def press_in_open_chat(
+    database: ChatDatabase, chat, plan: ReactionPlan, is_kept_window: bool = False
+) -> CommandResult:
+    """A busy room moves the message while the picker opens: nothing was pressed then, so look again"""
+    for _ in range(PRESS_ATTEMPTS - 1):
+        try:
+            return _press_once(database, chat, plan, is_kept_window)
+        except ProKaTalkError as error:
+            if error.code not in NOTHING_PRESSED_CODES:
+                raise
+            time.sleep(PRESS_RETRY_SECONDS)
+    return _press_once(database, chat, plan, is_kept_window)
+
+
+def _press_once(database: ChatDatabase, chat, plan: ReactionPlan, is_kept_window: bool) -> CommandResult:
     """Check again > press > confirm, in a chat window that is already proven to be the room"""
     request = plan.request
-    time.sleep(ROOM_SYNC_SECONDS)
+    # A window that stayed open is already in step; a room just opened is not yet
+    if not is_kept_window:
+        time.sleep(ROOM_SYNC_SECONDS)
     _ensure_receiving(database)
     # Read again: the room may have moved on, and opening it syncs its reactions
     target = load_target(database, plan.chat_id, plan.room_name, request.log_id)
@@ -237,9 +269,14 @@ def press_in_open_chat(database: ChatDatabase, chat, plan: ReactionPlan) -> Comm
     def should_still_press() -> bool:
         return read_reaction_state(database, plan.chat_id, request.log_id).own == state.own
 
-    with chat.open_reaction_picker(target.history, target.index, request.screen_title is not None) as picker:
-        entries = picker.list_reactions()
-        save_catalog(entries)
+    # A window found by its record alone must also prove itself by its rows, as one named by --title does
+    is_room_unproven = request.screen_title is not None or is_kept_window
+    with chat.open_reaction_picker(target.history, target.index, is_room_unproven) as picker:
+        # Only the wanted set: reading every set takes longer than the reaction may
+        entries = picker.list_set(plan.set_name, plan.set_start)
+        if _descriptions_of_set(entries, plan.set_name) != plan.set_descriptions:
+            entries = picker.list_reactions()
+            save_catalog(entries)
         if _descriptions_of_set(entries, plan.set_name) != plan.set_descriptions:
             raise ProKaTalkError(
                 "reaction_list_changed",
@@ -261,32 +298,81 @@ def press_in_open_chat(database: ChatDatabase, chat, plan: ReactionPlan) -> Comm
     return _result("reacted", "The reaction was added", reaction=plan.key)
 
 
-def react_to_message(request: ReactRequest) -> CommandResult:
-    """Resolve the key > answer if nothing is to press > the user's yes > open > check again > press > confirm"""
+def _react_in_kept_window(database: ChatDatabase, plan: ReactionPlan) -> CommandResult | None:
+    """None: the window is not usable now, so the room is opened the usual way"""
+    with hold_screen_lock(), select_chat_screen_provider().kept_chat(plan.chat_id) as chat:
+        if chat is None:
+            return None
+        try:
+            return press_in_open_chat(database, chat, plan, is_kept_window=True)
+        except ProKaTalkError as error:
+            if error.code in KEPT_WINDOW_FALL_BACK_CODES:
+                return None
+            raise
+
+
+def react_to_message(request: ReactRequest, is_granted: bool = False, is_window_kept: bool = False) -> CommandResult:
+    """is_granted: the assistant's time-limited yes for this room covers this reaction.
+    is_window_kept: the user chose to keep this room's window open, so it is used and left open"""
     database = open_database()
     send_preferences = load_send_preferences()
+    if request.screen_title is None and request.chat_selector.isdecimal():
+        title = recall_title_for(database, int(request.chat_selector))
+        request = replace(request, screen_title=title)
     chat_id, room_name = resolve_screen_room(request.chat_selector, request.screen_title, database, send_preferences)
     target = load_target(database, chat_id, room_name, request.log_id)
-    plan = plan_reaction(database, chat_id, room_name, request)
+    # A fresh setup has no saved list. Under the assistant's yes it is read below, once nothing is left to ask
+    is_list_to_be_read = is_granted and not load_cached_catalog()
+    plan = None if is_list_to_be_read else plan_reaction(database, chat_id, room_name, request)
     state = read_reaction_state(database, chat_id, request.log_id)
-    if state.own:
+    if plan and state.own:
         answer = _answer_without_pressing(state, plan.wanted_id, request, plan.wanted_name)
         if answer:
             return answer
 
     # A reaction that will ask first does not log in (judged by the database name, before the app is looked at)
-    log_in_if_asked(is_only_asking=request.confirm_token is None and load_confirmation_policy().needs_confirmation(
-        ACTION_REACT, room_name or "", room_name is None, chat_id=chat_id))
+    granted = (ACTION_REACT,) if is_granted else ()
+    policy = load_confirmation_policy().allowing(chat_id, room_name is None, granted)
+    is_asking_first = request.confirm_token is None and policy.needs_confirmation(
+        ACTION_REACT, room_name or "", room_name is None, chat_id=chat_id)
+    # A room that asks is not opened for the list: without it there is nothing to ask about
+    if is_list_to_be_read and (is_asking_first or request.confirm_token is not None):
+        require_cached_catalog()
+    may_use_kept_window = (
+        is_window_kept and plan is not None and request.confirm_token is None and not is_asking_first
+        and not send_preferences.should_always_confirm_room(request.screen_title or room_name or "")
+    )
+    if may_use_kept_window:
+        result = _react_in_kept_window(database, plan)
+        if result is not None:
+            return result
+    log_in_if_asked(is_only_asking=is_asking_first)
     with hold_screen_lock(), select_chat_screen_provider().connect() as screen:
         picked = pick_verified_room(screen, chat_id, room_name, request.screen_title, send_preferences)
         identity = picked.identity
-        needs_confirmation = picked.should_always_confirm or load_confirmation_policy().needs_confirmation(
-            ACTION_REACT, picked.row.name, picked.row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF),
+        is_self_chat = picked.row.is_self or bool(identity and identity.kind == ROOM_KIND_SELF)
+        needs_confirmation = picked.should_always_confirm or policy.needs_confirmation(
+            ACTION_REACT, picked.row.name, is_self_chat,
             is_title_shared=picked.shared_title_proof is not None, chat_id=chat_id,
         )
         if needs_confirmation or request.confirm_token is not None:
+            if plan is None:
+                require_cached_catalog()
             preview = _ask_first(request, plan.key, plan.set_descriptions, picked.row.name, target)
             if preview:
                 return preview
-        with screen.open_chat(picked.row) as chat:
-            return press_in_open_chat(database, chat, plan)
+        # A room that shares its title, or asked first, is not kept: its window could not be trusted later
+        keeps = is_window_kept and not needs_confirmation and picked.shared_title_proof is None
+        keep_arguments = {"should_keep_open": True, "kept_chat_id": chat_id} if keeps else {}
+        with screen.open_chat(picked.row, **keep_arguments) as chat:
+            if plan is None:
+                with chat.open_reaction_picker(
+                    target.history, target.index, request.screen_title is not None
+                ) as picker:
+                    save_catalog(picker.list_reactions())
+                plan = plan_reaction(database, chat_id, room_name, request)
+            result = press_in_open_chat(database, chat, plan)
+    # Only a press proved the rows: an answer without one says nothing about the title
+    if request.screen_title is not None and result.code == "reacted":
+        remember_screen_title(chat_id, request.screen_title)
+    return result

@@ -5,7 +5,13 @@ import subprocess
 import AppKit
 
 from pro_katalk.core.errors import ProKaTalkError
-from pro_katalk.platform.login_dialogs import LOGIN_DIALOG_TEXTS, OTHER_DEVICE_QUESTION, classify_login_dialog
+from pro_katalk.platform.login_dialogs import (
+    LOGIN_DIALOG_TEXTS,
+    OTHER_DEVICE_QUESTION,
+    QUESTION_CONFIRM_TITLES,
+    classify_login_dialog,
+    is_take_over_question,
+)
 from pro_katalk.platform.macos import screen_elements
 from pro_katalk.platform.macos.accessibility import application_element, children_of, frame_of, read_attribute, wait_until
 from pro_katalk.platform.macos.kakaotalk_locations import KAKAOTALK_BUNDLE_IDENTIFIER
@@ -81,6 +87,19 @@ def find_login_dialogs(running_application) -> list[tuple[str, list]]:
     return found
 
 
+def find_take_over_buttons(running_application) -> tuple | None:
+    """(confirm, cancel) of the other-device question, only when its text and both buttons are certain"""
+    application = application_element(running_application.processIdentifier())
+    for window in read_attribute(application, "AXWindows") or []:
+        for elements in _dialog_groups(window, DIALOG_SEARCH_DEPTH):
+            buttons = [e for e in elements if _is_titled_button(e) and _is_inside(e, window)]
+            titles = [read_attribute(button, "AXTitle") for button in buttons]
+            if is_take_over_question([_text_of(e) for e in elements], titles):
+                is_first_confirm = titles[0] in QUESTION_CONFIRM_TITLES
+                return (buttons[0], buttons[1]) if is_first_confirm else (buttons[1], buttons[0])
+    return None
+
+
 def is_other_device_dialog_shown(running_application) -> bool:
     """The question whether to log out the other device is on screen"""
     return any(kind == OTHER_DEVICE_QUESTION for kind, _ in find_login_dialogs(running_application))
@@ -91,7 +110,15 @@ def other_device_login_error() -> ProKaTalkError:
     return ProKaTalkError(
         "other_device_login_dialog",
         "KakaoTalk asks whether to log out the other device and log in here; nothing was done",
-        ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+        ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them",
+         "Only when the user says to log the other device out: pro-katalk login --take-over"],
+    )
+
+
+def nothing_sent_error(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
+    return ProKaTalkError(
+        code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"],
+        {**(data or {}), "is_nothing_pressed": True},
     )
 
 

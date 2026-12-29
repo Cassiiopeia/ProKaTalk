@@ -1,5 +1,5 @@
 # Publishes the npm launcher (npm/) with Trusted Publishing (OIDC): no token is stored anywhere.
-# Runs when a GitHub release is published, or by hand with the tag to publish.
+# Runs when a GitHub release is published, when publish-release.yml starts it, or by hand with the tag to publish.
 
 name: publish-npm
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ProKaTalk: KakaoTalk for your AI agent" width="100%">
+<img src="assets/banner.png" alt="ProKaTalk. KakaoTalk? Just say the word." width="100%">
 
 **Ask your agent what was said in a KakaoTalk room, and have it answer for you.**
 
@@ -119,7 +119,8 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `notices`, `posts`: Room notices, Talk board posts and polls | ✅ | — |
 | `unread`: Unread messages | ✅ | — |
 | `links`, `mentions`: Shared links and mentions (Windows: one room at a time) | ✅ | ✅ |
-| `watch`, `waiting`: Wait for new messages and see who has not answered | ✅ | — |
+| `watch`, `waiting`: Wait for new messages and see who has not answered (Windows: one room, only that something new came) | ✅ | unverified |
+| `assistant`: Answer when you call it in a room you turned it on for, until a time | ✅ | — |
 | `briefing`: A short briefing of what needs you, for the agent to talk through | ✅ | — |
 | `members`, `calls`, `events`: Room members, call history and schedules | ✅ | — |
 | `attachments`: Photos and files in chats | ✅ | — |
@@ -128,16 +129,16 @@ Copy a sentence, swap in your own room and person, and paste it to your agent.
 | `send`: Send text and files to a verified chat | ✅ | ✅ |
 | `forward`: Forward messages to another room with KakaoTalk's share | ✅ | — |
 | `react`: Add a reaction to a message | ✅ | — |
-| `send --quote`: Answer one message as KakaoTalk's quoted reply | unverified | — |
-| `edit`: Change the text of a message you sent | unverified | — |
-| `delete`: Delete your own message on this computer only: it stays on your phone and for everyone else | unverified | — |
-| `style`: Say how messages are written, per person or room (Windows: default style only): as an assistant or as you | ✅ | ✅ |
+| `send --quote`: Answer one message as KakaoTalk's quoted reply | ✅ | — |
+| `edit`: Change the text of a message you sent | ✅ | — |
+| `delete`: Delete your own message: on this computer only, or for everyone in the chat | ✅ | — |
+| `style`: Say how messages are written, per person or room (Windows: per room, not per person): as an assistant or as you | ✅ | ✅ |
 | `alias`: Name rooms, then send to them without confirming each time | ✅ | ✅ |
 | `config`: Change settings by asking, without editing files | ✅ | ✅ |
 | `view`, `open`: Open a room and take pictures of its window | ✅ | ✅ |
 | `media`: Download a room's photos, videos and files | ✅ | ✅ |
 | `rooms`: Cached room names from the app screen | ✅ | — |
-| `login`: Log in again: asked for, one login with what is saved in the OS keychain | ✅ | ✅ |
+| `login`: Log in again: asked for, one login with a login saved in the OS keychain (several can be saved by name) | ✅ | ✅ |
 <!-- features:end -->
 
 A dash means that feature does not run on that system; `pro-katalk features` reports each one.
@@ -151,8 +152,8 @@ Say it to your agent; no file to edit.
 |---|---|---|---|
 | Send photos without asking | Confirmation per kind of send | ✅ | unverified |
 | Always ask me for this room | Confirmation per room | ✅ | unverified |
-| Don't react before you answer | React to a message before answering it | unverified | — |
-| Brief me without asking | Briefing without asking | ✅ | ✅ |
+| Don't react before you answer | React to a message before answering it | ✅ | — |
+| Brief me without asking | Briefing without asking | ✅ | — |
 | Leave the family room out | Rooms to leave out | ✅ | ✅ |
 | Include the family room again | Bring a room back | ✅ | ✅ |
 | Call this room 'lunch' | Room nickname | ✅ | ✅ |
@@ -161,8 +162,17 @@ Say it to your agent; no file to edit.
 | My own chat is called 'Memo' | Name of your own chat | — | ✅ |
 | Use a heart as my reaction | Default reaction | ✅ | — |
 | Do not send files | File sending on Windows | — | ✅ |
+| Do not zip my files | Zip files KakaoTalk refuses | ✅ | ✅ |
 | Log in again by yourself when KakaoTalk logs out | Logging in again | unverified | unverified |
+| Answer when I say 'assistant' | Words that call the assistant besides its name | ✅ | — |
 | Reset my settings | Reset settings | ✅ | ✅ |
+| Put a check on my call right away | Reaction the moment the assistant is called | ✅ | — |
+| Answer one call up to 5 times | Unasked answers to one call | ✅ | — |
+| Keep listening for 5 minutes after you answer | Minutes a follow-up is heard without the calling word | ✅ | — |
+| Tell them you are checking if it takes long | Say 'checking' when an answer takes over a minute | ✅ | — |
+| Let others call you 3 times in ten minutes | Calls of one other person heard in 10 minutes | ✅ | — |
+| Answer calls up to 30 minutes old | How old a call may be and still be answered without asking (minutes) | ✅ | — |
+| Count 'hey Mori?' as a call too | Endings that make the name a call | ✅ | — |
 | Write as me from now on | As an assistant or as you | ✅ | ✅ |
 | Call the assistant 'Sprout' | Assistant name | ✅ | ✅ |
 | Use 'Alex' as my name | Your name | ✅ | ✅ |
@@ -171,9 +181,9 @@ Say it to your agent; no file to edit.
 | End with '(sent by AI)' | Closing line | ✅ | ✅ |
 | Keep it short and polite | Tone note | ✅ | ✅ |
 | Use a thumbs-up in this room | Reaction per room or person | ✅ | — |
-| No reaction before replies to Mina | Reaction before a reply per room or person | unverified | — |
+| No reaction before replies to Mina | Reaction before a reply per room or person | ✅ | — |
 
-- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out
+- Logging in again: If KakaoTalk is in use on another computer, that one may be logged out. With several saved logins it uses the one this tool used last, even if you signed in with another by hand
 <!-- settings:end -->
 
 ## How it works
@@ -197,4 +207,4 @@ This repository is managed with [projectops](https://github.com/Cassiiopeia/proj
 Key derivation and the app-automation approach build on [kakaocli](https://github.com/silver-flight-group/kakaocli) (MIT) by Silver Flight Group. ProKaTalk is [MIT](LICENSE); the attribution and kakaocli's license text are in [NOTICE](NOTICE). KakaoTalk is a trademark of Kakao Corp.; this is an independent project.
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.33.0 (2026-12-26)
+## Latest version : v0.41.0 (2026-12-28)

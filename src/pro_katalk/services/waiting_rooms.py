@@ -4,10 +4,12 @@ import time
 
 from pro_katalk.core.chat_models import (
     CHAT_KIND_DIRECT,
+    DELETED_HERE_STATUS,
     DELETED_TYPE_FLAG,
     PENDING_LOG_ID,
     SYSTEM_EVENT_TYPE,
     cut_long_text,
+    sent_condition,
 )
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
 from pro_katalk.services.chat_reading import (
@@ -45,8 +47,10 @@ def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
             continue
         # Who wrote last among what the other side has: not an unsent or a deleted message
         last = database.connection.execute(
-            f"{MESSAGE_SQL} WHERE m.chatId = ? AND m.type != ? AND m.type < ? AND m.logId != ? ORDER BY m.logId DESC LIMIT 1",
-            (chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID),
+            f"{MESSAGE_SQL} WHERE m.chatId = ? AND m.type != ? AND {sent_condition('m.')} AND m.logId != ? "
+            # Theirs that the user deleted here counts as not there; an earlier question of theirs still waits
+            f"AND (coalesce(m.status, 0) != {DELETED_HERE_STATUS} OR m.authorId = ?) ORDER BY m.logId DESC LIMIT 1",
+            (chat_id, SYSTEM_EVENT_TYPE, DELETED_TYPE_FLAG, PENDING_LOG_ID, database.own_user_id),
         ).fetchone()
         if last is None:
             continue
@@ -64,6 +68,7 @@ def list_waiting_rooms(days: int, limit: int) -> tuple[list[dict], list[dict]]:
 
 def _has_own_message_since(database, chat_id: int, since: int) -> bool:
     return database.connection.execute(
-        "SELECT 1 FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND sentAt >= ? AND type < ? AND logId != ? LIMIT 1",
+        f"SELECT 1 FROM NTChatMessage WHERE chatId = ? AND authorId = ? AND sentAt >= ? AND {sent_condition()} "
+        "AND logId != ? LIMIT 1",
         (chat_id, database.own_user_id, since, DELETED_TYPE_FLAG, PENDING_LOG_ID),
     ).fetchone() is not None

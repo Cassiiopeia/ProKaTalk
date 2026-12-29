@@ -8,6 +8,14 @@ class LoginScreen(Protocol):
         """False only when the app is certainly not running."""
         ...
 
+    def has_network_connection(self) -> bool | None:
+        """Whether the running app is connected to anything; None when it cannot be told. Nothing is opened."""
+        ...
+
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        """False when the running app answers no read in time; None when it cannot be told."""
+        ...
+
     def is_login_screen_shown(self) -> bool:
         """True only when the login screen is certain: logging in elsewhere signs other devices out."""
         ...
@@ -33,6 +41,19 @@ class LoginScreen(Protocol):
         login_dialog_open for the logged-out notice it cannot close."""
         ...
 
-    def submit_login(self, email: str, password: str) -> str:
-        """One attempt > succeeded, rejected (wrong account or password) or unanswered."""
+    def can_take_over(self) -> bool:
+        """Whether the other-device question can be confirmed here with certainty."""
+        ...
+
+    def cancel_other_device_question(self) -> None:
+        """Cancels a question left open, so the login can be typed again; nothing else is pressed."""
+        ...
+
+    def clear_password_field(self) -> bool:
+        """Empties the password field of the login form; False when the form is not there to empty."""
+        ...
+
+    def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
+        """One attempt > succeeded, rejected, rejected_after_question, question_open or unanswered. is_take_over confirms the
+        other-device question; without it nothing is pressed and the person gets a short time to answer."""
         ...

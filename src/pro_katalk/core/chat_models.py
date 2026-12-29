@@ -50,11 +50,19 @@ MESSAGE_TYPE_LABELS = {
 TEXT_MESSAGE_TYPES = (1, 26)
 # NTChatMessage.status of a message deleted on this computer only ("나에게서만 삭제"): the row stays in the database
 DELETED_HERE_STATUS = 2
+# Bit of NTChatMessage.type of a message deleted for everyone ("모두에게서 삭제")
+DELETED_FOR_EVERYONE_TYPE_FLAG = 16384
 
 
 def not_deleted_here_condition(status_column: str = "status") -> str:
     """SQL condition; name the table in a joined query"""
     return f"coalesce({status_column}, 0) != {DELETED_HERE_STATUS}"
+
+
+def sent_condition(table: str = "") -> str:
+    """SQL condition for who has answered: not deleted for everyone. One deleted on this computer only is still
+    with the other side, so it counts, though its content is hidden. Takes DELETED_TYPE_FLAG as its parameter"""
+    return f"({table}type < ? OR coalesce({table}status, 0) = {DELETED_HERE_STATUS})"
 
 
 def cut_long_text(message_fields: dict, maximum_characters: int) -> dict:

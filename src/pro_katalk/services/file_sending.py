@@ -109,6 +109,9 @@ def _stopped_partway(
             data={"reason": type(error).__name__})
     is_batch_sent = batch_state == STATE_SENT
     error.data.pop("is_nothing_pressed", None)
+    if sent:
+        # The window only knows its own paste: "nothing was sent" would be untrue for the whole command
+        error.summary = f"{error.summary.removesuffix('; nothing was sent')}; earlier files of this send had already gone"
     error.data.update(
         sent_files=[*sent, *batch] if is_batch_sent else sent,
         uncertain_files=[] if is_batch_sent or is_nothing_pressed else batch,
@@ -117,16 +120,17 @@ def _stopped_partway(
     return error
 
 
-def send_files_by_kind(chat, file_paths: list[str], chat_id: int | None) -> tuple[str, list[str]]:
-    """(weakest state of the batches, files handed over but not in the chat yet). A closed app or a failure raises;
+def send_files_by_kind(chat, file_paths: list[str], chat_id: int | None) -> tuple[str, list[str], list[str]]:
+    """(weakest state of the batches, files handed over but not in the chat yet, files a refusal could not be ruled
+    out for). A closed app or a failure raises;
     a batch that only has not appeared yet does not stop the next one"""
     batches = group_by_kind(file_paths)
-    states, sent, unconfirmed = [], [], []
+    states, sent, unconfirmed, unproven = [], [], [], []
     for number, batch in enumerate(batches):
         check = prepare_sent_file_check(chat_id) if chat_id is not None else None
         later = [path for later_batch in batches[number + 1:] for path in later_batch]
         try:
-            chat.send_files(batch)
+            unproven += chat.send_files(batch) or []
             state = check.find(len(batch), _wait_seconds(batch)) if check else STATE_UNVERIFIED
             if not chat.is_app_running():
                 raise ProKaTalkError("app_closed_while_sending", "KakaoTalk closed while the files were being sent")
@@ -142,4 +146,4 @@ def send_files_by_kind(chat, file_paths: list[str], chat_id: int | None) -> tupl
             sent += batch
         states.append(state)
     weakest = next((s for s in (STATE_UNCONFIRMED, STATE_UPLOADING, STATE_UNVERIFIED) if s in states), STATE_SENT)
-    return weakest, unconfirmed
+    return weakest, unconfirmed, unproven

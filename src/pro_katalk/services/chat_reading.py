@@ -24,6 +24,7 @@ from pro_katalk.core.system_events import describe_system_event
 from pro_katalk.platform.chat_database_provider import ChatDatabase
 from pro_katalk.platform.platform_selection import select_chat_database_provider
 from pro_katalk.services.chat_preferences import is_chat_id_text, load_chat_preferences, load_send_preferences
+from pro_katalk.services.deleted_here import hide_deleted_here
 
 DEFAULT_CHAT_LIMIT = 30
 DEFAULT_MESSAGE_LIMIT = 50
@@ -55,7 +56,9 @@ LEFT JOIN NTUser u ON u.rowid = (SELECT min(rowid) FROM NTUser WHERE userId = m.
 
 
 def _open_chat_database() -> ChatDatabase:
-    return select_chat_database_provider().open_chat_database()
+    database = select_chat_database_provider().open_chat_database()
+    hide_deleted_here(database.connection)
+    return database
 
 
 def _classify_chat_kind(link_id: int, direct_member_user_id: int) -> str:
@@ -184,6 +187,9 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     chat_id = preferences.chat_id_by_alias.get(chat_selector)
     if chat_id is None and is_chat_id_text(chat_selector):
         chat_id = int(chat_selector)
+    send_alias = load_send_preferences().find_room_alias(chat_selector) if chat_id is None else None
+    if send_alias and send_alias.is_self_chat:
+        chat_id = find_self_chat_id(database)
     if chat_id is not None:
         if chat_id in preferences.excluded_chat_ids:
             raise ProKaTalkError(
@@ -198,6 +204,10 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
     ).fetchall()
     matched_rows = _match_chat_names(rows, chat_selector)
     _refuse_excluded_title(chat_selector, rows, preferences.excluded_chat_ids, database)
+    if send_alias:
+        # The alias stands for one exact title; a room titled like the alias itself makes the word unclear
+        titled_like_alias = [row for row in rows if row[6] == chat_selector and row[6] != send_alias.title]
+        matched_rows = [row for row in rows if row[6] == send_alias.title] + titled_like_alias
     if not matched_rows:
         # Untitled groups carry no name in the table: match the member names that chats lists
         matched_rows = _match_chat_names(_name_untitled_groups(rows, database), chat_selector)
@@ -211,6 +221,15 @@ def resolve_chat_id(chat_selector: str, database: ChatDatabase) -> int:
             data={"candidates": [{"chat_id": row[0], "name": row[6]} for row in matched_rows[:AMBIGUOUS_CHAT_CANDIDATE_LIMIT]]},
         )
     return matched_rows[0][0]
+
+
+def list_excluded_rooms(database: ChatDatabase) -> list[tuple[int, str]]:
+    """(chat id, name) of the rooms left out: names only, no message is read"""
+    excluded_chat_ids = load_chat_preferences().excluded_chat_ids
+    rows = database.connection.execute(f"SELECT * FROM ({CHAT_SUMMARY_SQL})").fetchall()
+    excluded_rows = [row for row in rows if row[0] in excluded_chat_ids]
+    named = [row for row in excluded_rows if row[6]] + _name_untitled_groups(excluded_rows, database)
+    return [(row[0], row[6]) for row in named]
 
 
 def _refuse_excluded_title(

@@ -260,6 +260,19 @@
         "say": "What do I need to deal with today?"
       }
     },
+    "assistant": {
+      "group": "assistant",
+      "ko": {
+        "title": "방 맡기기",
+        "line": "맡긴 방에서 부르면 바로 답해요. 기한이 지나면 꺼져요.",
+        "say": "오늘까지 이 방은 네가 답해"
+      },
+      "en": {
+        "title": "Answer when called",
+        "line": "Answers in a room you hand over, until the time you set.",
+        "say": "Answer in this room until tonight when I call you"
+      }
+    },
     "watch": {
       "group": "assistant",
       "ko": {

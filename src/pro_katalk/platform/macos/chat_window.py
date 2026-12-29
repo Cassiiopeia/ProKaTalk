@@ -22,7 +22,12 @@ from pro_katalk.platform.macos.accessibility import (
     wait_until,
     write_attribute,
 )
-from pro_katalk.platform.macos.kakaotalk_application import is_other_device_dialog_shown, other_device_login_error
+from pro_katalk.platform.macos.file_sheet import FILE_SHEET_WAIT_SECONDS, confirm_file_sheet
+from pro_katalk.platform.macos.kakaotalk_application import (
+    is_other_device_dialog_shown,
+    nothing_sent_error,
+    other_device_login_error,
+)
 from pro_katalk.platform.macos.keyboard_and_clipboard import (
     KEY_CODE_RETURN,
     KEY_CODE_V,
@@ -31,6 +36,7 @@ from pro_katalk.platform.macos.keyboard_and_clipboard import (
     press_key,
 )
 from pro_katalk.platform.macos.message_changing import (
+    delete_message_for_everyone,
     delete_message_here,
     edit_message,
     finish_refused_edit,
@@ -38,13 +44,21 @@ from pro_katalk.platform.macos.message_changing import (
 )
 from pro_katalk.platform.macos.message_reaction import open_reaction_picker, read_shown_messages
 from pro_katalk.platform.macos.message_sharing import open_share_picker
-from pro_katalk.platform.macos.own_window_record import is_own_window, remember_own_window
+from pro_katalk.platform.macos.own_window_record import (
+    find_recorded_window,
+    forget_kept_window,
+    is_kept_window,
+    is_own_window,
+    is_surely_gone,
+    mark_kept_window_closed,
+    read_kept_window,
+    remember_kept_window,
+    remember_own_window,
+)
 from pro_katalk.platform.macos.window_capture import capture_window_pages
 
 WINDOW_WAIT_SECONDS = 5.0
 ROW_SELECT_WAIT_SECONDS = 2.0
-# Large videos take a while to be read into the confirm sheet
-FILE_SHEET_WAIT_SECONDS = 20.0
 # How long to watch the history for a failed upload
 UPLOAD_WATCH_SECONDS = 8.0
 # Time for KakaoTalk to show its "closing cancels the upload" question
@@ -60,13 +74,6 @@ AX_ERROR_INVALID_ELEMENT = -25202
 SHARE_WINDOW_SETTLE_SECONDS = 1.5
 # Pause between the two reads that have to agree
 HISTORY_SETTLE_SECONDS = 0.7
-
-
-def _nothing_sent(code: str, summary: str, data: dict | None = None) -> ProKaTalkError:
-    return ProKaTalkError(
-        code, f"{summary}; nothing was sent", ["Keep hands off the Mac and run the command again"],
-        {**(data or {}), "is_nothing_pressed": True},
-    )
 
 
 def windows_titled(application, title: str) -> list:
@@ -125,7 +132,7 @@ def _chat_not_opened(running_application, summary: str, data: dict | None = None
     """The other-device question can sit over a visible chat list and swallow the open"""
     if is_other_device_dialog_shown(running_application):
         return other_device_login_error()
-    error = _nothing_sent("chat_not_opened", summary, data)
+    error = nothing_sent_error("chat_not_opened", summary, data)
     error.next_steps = [
         "Close any alert or dialog on this Mac and keep hands off it",
         "Then run the command again; if it had --confirm, that token is used up, so run it without it for a new preview",
@@ -193,7 +200,7 @@ class MacosOpenedChat:
         time.sleep(FOCUS_SETTLE_SECONDS)
         focused_element = read_attribute(self._application, "AXFocusedUIElement")
         if focused_element != self._input_field:
-            raise _nothing_sent("chat_input_not_focused", "The message input of this chat is not focused")
+            raise nothing_sent_error("chat_input_not_focused", "The message input of this chat is not focused")
 
     @contextmanager
     def quoting(self, history, target_index: int):
@@ -222,15 +229,20 @@ class MacosOpenedChat:
         self.raise_if_draft_in_input()
         delete_message_here(self._window, _history_area(self._window), history, target_index, should_still_press)
 
+    def delete_message_for_everyone(self, history, target_index: int, should_still_press) -> None:
+        raise_window(self._window)
+        self.raise_if_draft_in_input()
+        delete_message_for_everyone(_history_area(self._window), history, target_index, should_still_press)
+
     def raise_if_draft_in_input(self) -> None:
         if read_attribute(self._input_field, "AXValue"):
-            raise _nothing_sent("draft_in_input", "The chat already has unsent text, which would be lost")
+            raise nothing_sent_error("draft_in_input", "The chat already has unsent text, which would be lost")
 
     def send_text(self, text: str) -> None:
         self.raise_if_draft_in_input()
         self._focus_input()
         if not write_attribute(self._input_field, "AXValue", text):
-            raise _nothing_sent("text_not_entered", "The text could not be entered")
+            raise nothing_sent_error("text_not_entered", "The text could not be entered")
         # Checked again because anything may have taken the keyboard while the text was entered
         if read_attribute(self._application, "AXFocusedUIElement") != self._input_field:
             self._stop_before_enter(text, "chat_input_not_focused", "The message input of this chat lost the keyboard")
@@ -242,7 +254,7 @@ class MacosOpenedChat:
             raise ProKaTalkError("send_not_confirmed", "The text is still in the input box", ["Check the chat window"])
 
     def _stop_before_enter(self, own_text: str, code: str, summary: str) -> None:
-        error = _nothing_sent(code, summary)
+        error = nothing_sent_error(code, summary)
         if not clear_own_text(
                 lambda: read_attribute(self._input_field, "AXValue"),
                 lambda value: write_attribute(self._input_field, "AXValue", value), own_text):
@@ -305,14 +317,17 @@ class MacosOpenedChat:
         # One fixed start for both counts: an older failure leaving a sliding window would hide a new one
         first_row = max(len(_history_rows(self._window)) - HISTORY_ROWS_TO_CHECK, 0)
         failed_before = _count_failed_uploads(self._window, first_row)
+        # A dialog that was there before is not ours: none of its buttons are pressed
+        if find_child(self._window, "AXSheet") is not None:
+            raise nothing_sent_error("file_dialog_already_open", "A dialog is already open in this chat window")
         with brought_to_front(self._running_application), clipboard_holding_files(file_paths):
             self._focus_input()
             press_key(self._process_identifier, KEY_CODE_V, is_command_held=True)
             sheet = wait_until(lambda: find_child(self._window, "AXSheet"), FILE_SHEET_WAIT_SECONDS)
             if sheet is None:
-                raise _nothing_sent("file_dialog_missing", "The file confirm dialog did not appear")
+                raise nothing_sent_error("file_dialog_missing", "The file confirm dialog did not appear")
             # Inside the block: KakaoTalk reads the file while uploading, so the clipboard must still hold it
-            self._confirm_file_sheet(sheet)
+            confirm_file_sheet(self._window, sheet, file_paths)
             has_failed = wait_until(lambda: _count_failed_uploads(self._window, first_row) > failed_before, UPLOAD_WATCH_SECONDS)
         if has_failed:
             raise ProKaTalkError(
@@ -321,26 +336,15 @@ class MacosOpenedChat:
                 ["Check which files arrived in the chat before sending any again"],
             )
 
-    def _confirm_file_sheet(self, sheet) -> None:
-        texts = [read_attribute(child, "AXValue") for child in children_of(sheet)]
-        buttons = children_of(sheet, "AXButton")
-        cancel_buttons = [b for b in buttons if read_attribute(b, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES]
-        # Untitled buttons (an extra control in newer KakaoTalk sheets) are not send buttons
-        send_buttons = [b for b in buttons if b not in cancel_buttons and read_attribute(b, "AXTitle")]
-        is_file_sheet = any(text in screen_elements.FILE_SHEET_TITLES for text in texts)
-        if not is_file_sheet or len(cancel_buttons) != 1 or len(send_buttons) != 1:
-            for button in cancel_buttons:
-                press(button)
-            raise _nothing_sent("unexpected_file_dialog", "The file dialog looks different than expected")
-        press(send_buttons[0])
-        if wait_until(lambda: find_child(self._window, "AXSheet") is None, FILE_SHEET_WAIT_SECONDS) is None:
-            raise ProKaTalkError("send_not_confirmed", "The file dialog did not close", ["Check the chat window"])
-
-
 @contextmanager
 def open_chat_window(
-    running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False
+    running_application, application, main_window, row: ChatRow, find_fresh_row, should_keep_open: bool = False,
+    kept_chat_id: int | None = None,
 ):
+    # A record already there is a window the user closed (their wish holds until the assistant is turned on again)
+    # or one of ours that is only unseen now: either way none is opened to keep, and the record is not written over
+    if kept_chat_id is not None and read_kept_window(kept_chat_id):
+        should_keep_open, kept_chat_id = False, None
     already_open = windows_titled(application, row.name)
     # A window carries only a name: a friend with the user's name would look like the self chat
     if already_open and row.is_self and not (len(already_open) == 1 and is_own_window(running_application, already_open[0])):
@@ -357,26 +361,83 @@ def open_chat_window(
         raise _chat_not_opened(running_application, "No single window with the requested chat name opened")
     input_field = wait_until(lambda: _message_input(windows[0]), WINDOW_WAIT_SECONDS)
     if input_field is None:
-        raise _nothing_sent("input_not_found", "The message input was not found")
+        raise nothing_sent_error("input_not_found", "The message input was not found")
     if row.is_self and should_keep_open and not already_open:
         remember_own_window(running_application, windows[0])
+    # Only a window this command opened: one the user had open stays theirs
+    if kept_chat_id is not None and not already_open:
+        remember_kept_window(running_application, windows[0], kept_chat_id, row.name)
     try:
         yield MacosOpenedChat(running_application, application, windows[0], input_field)
     finally:
         # Close only what this command opened, unless the caller asked for the room to stay
-        if not already_open and not should_keep_open:
-            _close_unless_uploading(windows[0])
+        if not already_open and not should_keep_open and _close_unless_uploading(windows[0]):
+            # An open right after a close would find the window still going away
+            wait_until(lambda: not windows_titled(application, row.name), WINDOW_WAIT_SECONDS)
 
 
-def _close_unless_uploading(window) -> None:
-    """KakaoTalk asks before closing a window that is still uploading: answer no and leave it open."""
+def _recorded_window(application, record: dict):
+    """The window of the record when the app lists it now; None says nothing about whether it still exists"""
+    return find_recorded_window(record, read_attribute(application, "AXWindows") or [])
+
+
+def is_usable_kept_window(running_application, application, record: dict) -> bool:
+    window = _recorded_window(application, record)
+    return window is not None and is_kept_window(running_application, window, record)
+
+
+def find_kept_chat(running_application, application, chat_id: int) -> MacosOpenedChat | None:
+    """The window kept for that room, when it can be used without stepping on the user; None otherwise.
+    A window that surely is gone was closed by the user, which is remembered"""
+    record = read_kept_window(chat_id)
+    if not record:
+        return None
+    window = _recorded_window(application, record)
+    if window is None:
+        if is_surely_gone(running_application, record):
+            mark_kept_window_closed(chat_id)
+        return None
+    # There after all, so the user did not close it
+    mark_kept_window_closed(chat_id, False)
+    is_only_one = len(windows_titled(application, record.get("title"))) == 1
+    if not is_only_one or not is_kept_window(running_application, window, record):
+        return None
+    input_field = _message_input(window)
+    if input_field is None or read_attribute(input_field, "AXValue"):
+        return None
+    return MacosOpenedChat(running_application, application, window, input_field)
+
+
+def close_kept_chat(running_application, application, chat_id: int) -> None:
+    """The record goes only when the window is surely gone, or the user moved it and so took it over. Anything in
+    the way (typing, an upload, another desktop, a screen that cannot be read) leaves it for a later command"""
+    record = read_kept_window(chat_id)
+    if not record:
+        return
+    window = _recorded_window(application, record)
+    if window is None:
+        if not is_surely_gone(running_application, record):
+            return
+    elif is_kept_window(running_application, window, record):
+        input_field = _message_input(window)
+        if input_field is None or read_attribute(input_field, "AXValue") or not _close_unless_uploading(window):
+            return
+    elif frame_of(window) is None:
+        return
+    forget_kept_window(chat_id)
+
+
+def _close_unless_uploading(window) -> bool:
+    """KakaoTalk asks before closing a window that is still uploading: answer no and leave it open.
+    True when the window is on its way out."""
     close_button = read_attribute(window, "AXCloseButton")
     if close_button is None:
-        return
+        return False
     press(close_button)
     question = wait_until(lambda: find_child(window, "AXSheet"), CLOSE_QUESTION_WAIT_SECONDS)
     if question is None:
-        return
+        return True
     for button in children_of(question, "AXButton"):
         if read_attribute(button, "AXTitle") in screen_elements.CANCEL_BUTTON_TITLES:
             press(button)
+    return False

@@ -1,5 +1,6 @@
 """Command result: the single JSON shape every command prints (ok, code, summary, data, next)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -17,6 +18,8 @@ class CommandResult:
     data: dict[str, Any] = field(default_factory=dict)
     next_steps: list[str] = field(default_factory=list)  # commands or actions to run next
     hints: list[str] = field(default_factory=list)  # facts an agent would otherwise guess wrong
+    # Run once the answer is printed: what must not count as done while the process can still be cut off
+    after_output: Callable[[], None] | None = field(default=None, compare=False)
 
     def to_json_dict(self) -> dict[str, Any]:
         return {

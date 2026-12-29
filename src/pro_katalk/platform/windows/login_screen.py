@@ -5,9 +5,14 @@ import time
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.platform.login_dialogs import (
     LOGGED_OUT_NOTICE,
+    LOGGED_OUT_TEXTS,
+    LOGIN_QUESTION_OPEN,
     LOGIN_UNANSWERED,
+    OTHER_DEVICE_LOGIN_TEXTS,
     OTHER_DEVICE_QUESTION,
+    QUESTION_ANSWER_WAIT_SECONDS,
     WRONG_PASSWORD,
+    ClosedQuestionWatch,
     LoginAnswerWatch,
     classify_login_dialog,
 )
@@ -65,6 +70,14 @@ class WindowsLoginScreen:
         # Unused for now: Windows answers come from the app's screen, so there is no stale database
         return bool(self._desktop.list_kakaotalk_windows())
 
+    def has_network_connection(self) -> bool | None:
+        # Unused: Windows has no local copy to go stale and no waiting on one
+        return None
+
+    def is_app_responding(self, timeout_seconds: float) -> bool | None:
+        # Unused: nothing on Windows waits on the app
+        return None
+
     def is_screen_locked(self) -> bool:
         return user_session.is_screen_locked()
 
@@ -94,14 +107,17 @@ class WindowsLoginScreen:
     def is_wrong_password_shown(self) -> bool:
         return WRONG_PASSWORD in self._dialog_kinds()
 
+    def _other_device_error(self) -> ProKaTalkError:
+        return ProKaTalkError(
+            "other_device_login_dialog",
+            f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
+            ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
+        )
+
     def raise_if_other_device_dialog_shown(self) -> None:
         kinds = self._dialog_kinds()
         if OTHER_DEVICE_QUESTION in kinds:
-            raise ProKaTalkError(
-                "other_device_login_dialog",
-                f"KakaoTalk asks whether to log out the other device and log in here; {self._describe_done()}",
-                ["Ask the user: confirming in KakaoTalk logs the other device out. Do not press it for them"],
-            )
+            raise self._other_device_error()
         if LOGGED_OUT_NOTICE in kinds:
             raise ProKaTalkError(
                 "login_dialog_open",
@@ -120,6 +136,8 @@ class WindowsLoginScreen:
         for handle in self._desktop.list_kakaotalk_windows():
             is_app_window = self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
             if is_app_window and not self._desktop.window_title(handle):
+                if self._is_other_device_question_drawn(handle):
+                    raise self._other_device_error()
                 summary = (
                     "The login was submitted and a KakaoTalk dialog is waiting"
                     if self._is_login_submitted
@@ -130,6 +148,14 @@ class WindowsLoginScreen:
                     summary,
                     ["Ask the user to read and answer it: it may log out another device. Do not press it for them"],
                 )
+
+    def _is_other_device_question_drawn(self, window_handle: int) -> bool:
+        """Nothing is pressed either way; a misread as this question allows one more try of the same login."""
+        # OCR puts spaces between Korean letters where it likes, so both sides are compared without any
+        words = "".join(self._desktop.picture_text(window_handle).split())
+        known_texts = [known.replace(" ", "") for known in OTHER_DEVICE_LOGIN_TEXTS]
+        is_about_another_device = any(known in words for known in known_texts)
+        return is_about_another_device and not any(known.replace(" ", "") in words for known in LOGGED_OUT_TEXTS)
 
     def _focus(self, window: int, field: int) -> None:
         self._desktop.focus_control(window, field)
@@ -154,7 +180,39 @@ class WindowsLoginScreen:
                 "login_not_entered", "KakaoTalk did not accept the typed login; nothing was submitted", ["Log in by hand"]
             )
 
-    def submit_login(self, email: str, password: str) -> str:
+    def can_take_over(self) -> bool:
+        # The dialog is drawn by the app and read by OCR: its buttons cannot be told for certain
+        return False
+
+    def cancel_other_device_question(self) -> None:
+        """Never reached: nothing is pressed on Windows."""
+
+    def clear_password_field(self) -> bool:
+        form = self._login_form()
+        if form is None:
+            return False
+        self._desktop.set_control_text(form[2], "")
+        return True
+
+    def _is_question_shown(self) -> bool:
+        if OTHER_DEVICE_QUESTION in self._dialog_kinds():
+            return True
+        return any(
+            self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            and not self._desktop.window_title(handle)
+            and self._is_other_device_question_drawn(handle)
+            for handle in self._desktop.list_kakaotalk_windows()
+        )
+
+    def _is_any_dialog_open(self) -> bool:
+        """Told by the windows, not by reading them: a misread must not look like a cancelled question"""
+        return OTHER_DEVICE_QUESTION in self._dialog_kinds() or any(
+            self._desktop.window_class(handle) == screen_elements.WINDOW_CLASS_NAME
+            and not self._desktop.window_title(handle)
+            for handle in self._desktop.list_kakaotalk_windows()
+        )
+
+    def submit_login(self, email: str, password: str, is_take_over: bool = False) -> str:
         form = self._login_form()
         if form is None:
             raise ProKaTalkError(
@@ -165,8 +223,11 @@ class WindowsLoginScreen:
         answers: list[str] = []
 
         def is_answered() -> bool:
-            is_chat_list_shown = self.is_chat_list_shown()
-            answer = watch.read(is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown())
+            # The main window keeps its title and class while the form is still there
+            is_chat_list_shown = self.is_chat_list_shown() and not self.is_login_screen_shown()
+            is_question_shown = not is_chat_list_shown and not watch.has_seen_question and self._is_question_shown()
+            answer = watch.read(
+                is_chat_list_shown, not is_chat_list_shown and self.is_wrong_password_shown(), is_question_shown)
             answers.extend([answer] if answer else [])
             return bool(answer)
 
@@ -179,8 +240,16 @@ class WindowsLoginScreen:
             watch.read(False, self.is_wrong_password_shown())
             self._desktop.press_enter()
             self._is_login_submitted = True
-            _is_true_within(is_answered, LOGIN_RESULT_WAIT_SECONDS)
-            return answers[0] if answers else LOGIN_UNANSWERED
+            _is_true_within(lambda: is_answered() or watch.has_seen_question, LOGIN_RESULT_WAIT_SECONDS)
+            if not watch.has_seen_question:
+                return answers[0] if answers else LOGIN_UNANSWERED
+            # The person answers the question; the typed password stays only this long, shorter after a cancel
+            closed_question = ClosedQuestionWatch()
+            _is_true_within(
+                lambda: is_answered()
+                or closed_question.is_cancelled(self.is_login_screen_shown() and not self._is_any_dialog_open()),
+                QUESTION_ANSWER_WAIT_SECONDS)
+            return answers[0] if answers else LOGIN_QUESTION_OPEN
         finally:
             # A typed password must not stay in the form, whatever happened
             still_there = self._login_form()

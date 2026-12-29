@@ -2,15 +2,17 @@
 
 from pro_katalk.core.chat_models import SYSTEM_EVENT_TYPE
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
-from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, exclusion_condition
+from pro_katalk.services.chat_reading import MESSAGE_SQL, _to_chat_message, exclusion_condition, resolve_chat_id
 
 DEFAULT_UNREAD_ROOM_LIMIT = 20
 DEFAULT_UNREAD_PER_ROOM = 30
 
 
-def list_unread(room_limit: int, per_room: int) -> tuple[list[dict], int]:
-    """Newest rooms first, each with its newest unread messages oldest first; and how many rooms have unread"""
+def list_unread(room_limit: int, per_room: int, chat_selector: str | None = None) -> tuple[list[dict], int]:
+    """Newest rooms first, each with its newest unread messages oldest first; and how many rooms have unread.
+    With a room only that one is read"""
     database = open_database()
+    only_chat_id = None if chat_selector is None else resolve_chat_id(chat_selector, database)
     directory = ChatDirectory(database)
     condition, excluded_parameters = exclusion_condition("chatId")
     rooms = database.connection.execute(
@@ -18,6 +20,8 @@ def list_unread(room_limit: int, per_room: int) -> tuple[list[dict], int]:
         f"WHERE countOfNewMessage > 0 AND {condition} ORDER BY lastUpdatedAt DESC",
         excluded_parameters,
     ).fetchall()
+    if only_chat_id is not None:
+        rooms = [room for room in rooms if room[0] == only_chat_id]
     shown = rooms[:room_limit] if room_limit > 0 else rooms
     result = []
     for chat_id, unread_count, last_seen_log_id in shown:
@@ -33,6 +37,7 @@ def list_unread(room_limit: int, per_room: int) -> tuple[list[dict], int]:
             "chat_id": chat_id,
             "chat": directory.room_name(chat_id),
             "unread_count": unread_count,
+            "shown_count": len(messages),
             "messages": messages,
         })
     return result, len(rooms)

@@ -1,5 +1,7 @@
 """Dialogs a login meets: which one it is, told by its text and its number of buttons."""
 
+import time
+
 from pro_katalk.core.errors import ProKaTalkError
 
 # "Logged in on another device: log it out and log in here?" (cancel and confirm)
@@ -13,11 +15,25 @@ WRONG_PASSWORD = "wrong_password"
 LOGIN_SUCCEEDED = "succeeded"
 LOGIN_REJECTED = "rejected"
 LOGIN_UNANSWERED = "unanswered"
+# The other-device question came up and the chat list was not reached afterwards
+LOGIN_QUESTION_OPEN = "question_open"
+# The wrong-password text came up after the question: what was rejected is not certain
+LOGIN_REJECTED_AFTER_QUESTION = "rejected_after_question"
+# How long the person has to answer the other-device question before the typed password is removed
+QUESTION_ANSWER_WAIT_SECONDS = 60.0
+# Question gone and only the login form left this long: it was cancelled. A confirmed login had its chat list
+# within about 4 seconds, with the question still up for most of them
+QUESTION_CLOSED_GRACE_SECONDS = 8.0
 # The only titles the notice button is pressed under
 NOTICE_BUTTON_TITLES = ("확인", "OK")
 
 # Texts of Login_Modal_Kickout_Title in the app's own ko/en/ja string resources; the notice carries the Korean one too
 OTHER_DEVICE_LOGIN_TEXTS = ("다른 기기에서 로그인", "logged in on another device", "他のPCでログイン中")
+# The confirm button is pressed (--take-over) only when the question also says this; seen in Korean only
+TAKE_OVER_QUESTION_TEXTS = ("강제 로그아웃하고",)
+# Its two buttons
+QUESTION_CONFIRM_TITLES = ("확인", "OK")
+QUESTION_CANCEL_TITLES = ("취소", "Cancel")
 # What only the notice says; both texts below were seen in Korean only
 LOGGED_OUT_TEXTS = ("로그아웃 되었", "로그아웃되었")
 WRONG_PASSWORD_TEXTS = ("카카오계정 또는 비밀번호를 다시 확인",)
@@ -38,20 +54,68 @@ def classify_login_dialog(texts: list[str], button_count: int | None) -> str | N
     return OTHER_DEVICE_QUESTION
 
 
+def is_take_over_question(texts: list[str], button_titles: list[str]) -> bool:
+    """True only for the exact question with one confirm and one cancel button: the only dialog ever confirmed"""
+    joined = " ".join(texts)
+    if not any(known in joined for known in TAKE_OVER_QUESTION_TEXTS) or len(button_titles) != 2:
+        return False
+    return (sum(title in QUESTION_CONFIRM_TITLES for title in button_titles) == 1
+            and sum(title in QUESTION_CANCEL_TITLES for title in button_titles) == 1)
+
+
+class ClosedQuestionWatch:
+    """Readings after the question > True once the bare login form has stayed for the whole grace time"""
+
+    def __init__(self):
+        self._closed_since: float | None = None
+
+    def is_cancelled(self, is_bare_login_form: bool) -> bool:
+        if not is_bare_login_form:
+            self._closed_since = None
+            return False
+        if self._closed_since is None:
+            self._closed_since = time.monotonic()
+        return time.monotonic() - self._closed_since >= QUESTION_CLOSED_GRACE_SECONDS
+
+
 class LoginAnswerWatch:
     """Screen readings around one submit > its outcome.
     A wrong-password text left from an earlier try counts only after it has been seen gone."""
 
     def __init__(self, has_earlier_wrong_password: bool):
         self._is_message_stale = has_earlier_wrong_password
+        self.has_seen_question = False
 
-    def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool) -> str | None:
+    def read(self, is_chat_list_shown: bool, is_wrong_password_shown: bool, is_question_shown: bool = False) -> str | None:
         if is_chat_list_shown:
             return LOGIN_SUCCEEDED
+        self.has_seen_question = self.has_seen_question or is_question_shown
         if not is_wrong_password_shown:
             self._is_message_stale = False
             return None
-        return None if self._is_message_stale else LOGIN_REJECTED
+        if self._is_message_stale or is_question_shown:
+            return None
+        return LOGIN_REJECTED_AFTER_QUESTION if self.has_seen_question else LOGIN_REJECTED
+
+
+def unfinished_question_error() -> ProKaTalkError:
+    """Only when no rejection was seen: the answer about the other device is missing"""
+    return ProKaTalkError(
+        "other_device_login_dialog",
+        "KakaoTalk asked whether to log out the other device and the login was not finished; "
+        "the typed password was removed from the form; no rejection of it was seen",
+        ["Do not say the password is wrong. If the question is still open, the user cancels it",
+         "Only when the user says to log the other device out: pro-katalk login --take-over"],
+    )
+
+
+def rejected_after_question_error() -> ProKaTalkError:
+    """No further try is offered: the hourly limit applies and the account is not marked"""
+    return ProKaTalkError(
+        "login_rejected_after_question",
+        "KakaoTalk rejected the login after the question about the other device; no further attempt is made",
+        ["Do not retry. Tell the user to check the KakaoTalk window; whether the password is wrong is not certain"],
+    )
 
 
 def wrong_password_error() -> ProKaTalkError:

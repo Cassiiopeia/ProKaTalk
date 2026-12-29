@@ -7,6 +7,7 @@ from pro_katalk.core.command_result import CommandResult
 from pro_katalk.core.errors import ProKaTalkError
 from pro_katalk.core.room_name_matching import is_same_room_name
 from pro_katalk.platform.chat_screen import ROOM_KIND_SELF
+from pro_katalk.services.chat_preferences import load_chat_preferences
 from pro_katalk.services.config_file import read_config, write_config
 from pro_katalk.services.confirmation_policy import (
     ACTION_SEND_TEXT,
@@ -20,7 +21,7 @@ from pro_katalk.services.confirmation_policy import (
     ConfirmationPolicy,
     load_confirmation_policy,
 )
-from pro_katalk.services.room_identity import RoomDirectory, load_room_directory
+from pro_katalk.services.room_identity import RoomDirectory, find_nickname_room, load_room_directory
 from pro_katalk.services.safety_loosening import check_loosening
 
 # Removes a setting, so the order below it applies again
@@ -81,7 +82,7 @@ class RoomChoice:
 
 
 def _find_room(policy: ConfirmationPolicy, room: str, mode: str) -> RoomChoice:
-    """me, an alias, a chat id or an exact title; the own name is the own chat. "auto" needs a room that exists"""
+    """me, an alias, a nickname, a chat id or an exact title; the own name is the own chat. Saving needs the room"""
     alias = policy.preferences.find_room_alias(room)
     if room == SELF_ROOM_WORD or (alias and alias.is_self_chat):
         own = load_room_directory()
@@ -90,8 +91,14 @@ def _find_room(policy: ConfirmationPolicy, room: str, mode: str) -> RoomChoice:
     directory = load_room_directory()
     title = alias.title if alias else room
     if directory is None:
+        # A nickname stands for a chat id: without the database the setting would be saved under a word no room has
+        if not alias and room in load_chat_preferences().chat_id_by_alias:
+            raise ProKaTalkError(
+                "chat_not_found", "The room of this nickname cannot be looked up; nothing was changed",
+                ["Give the room's exact title"])
         return RoomChoice(title, None, False)
     by_id = directory.find_by_id(int(room)) if room.isdecimal() and not alias else None
+    by_id = by_id or (None if alias else find_nickname_room(room, directory))
     matches = [by_id] if by_id else [found for found in directory.find_named(title) if found.name == title]
     if len(matches) > 1:
         raise ProKaTalkError(
@@ -100,8 +107,9 @@ def _find_room(policy: ConfirmationPolicy, room: str, mode: str) -> RoomChoice:
             data={"candidates": [{"chat_id": found.chat_id, **found.to_shown_dict()} for found in matches]},
         )
     if not matches:
-        # Saved under a title nobody has yet, "auto" would be taken by whoever names a room like it
-        if mode == MODE_AUTO:
+        # A setting no room has would be answered as saved and never apply; "auto" would even wait for whoever
+        # names a room like it. Removing (default) stays possible for a room that is gone
+        if mode != MODE_DEFAULT:
             raise ProKaTalkError(
                 "chat_not_found", "No chat has exactly this title; nothing was changed",
                 ["Take the title or the chat id from: pro-katalk chats"],

@@ -67,7 +67,7 @@ STYLE_FIELDS: tuple[StyleField, ...] = (
                choices=("on", "off"), is_hidden_in_me_mode=True,
                title="Reaction before a reply per room or person", title_korean="방·사람별 답장 전 공감",
                say="No reaction before replies to Mina", say_korean="민아한테는 공감 먼저 달지 마",
-               platforms=(PLATFORM_MACOS,), unverified_platforms=(PLATFORM_MACOS,)),
+               platforms=(PLATFORM_MACOS,)),
 )
 FIELD_BY_NAME = {field.name: field for field in STYLE_FIELDS}
 

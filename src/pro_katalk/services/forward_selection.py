@@ -2,7 +2,7 @@
 
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pro_katalk.core.chat_models import PENDING_LOG_ID, TEXT_MESSAGE_TYPES, not_deleted_here_condition
 from pro_katalk.core.errors import ProKaTalkError
@@ -16,6 +16,7 @@ from pro_katalk.platform.chat_screen import (
 )
 from pro_katalk.services.attachment_listing import _parse_attachment, _to_attachment_entry
 from pro_katalk.services.chat_reading import MESSAGE_SQL, _chat_conditions
+from pro_katalk.services.shared_title_proof import count_deleted_below
 
 # NTChatMessage.type > kind the share function is used on (voice messages have no verified share)
 KIND_BY_TYPE = {
@@ -39,6 +40,7 @@ FINGERPRINT_FIELDS = ("s", "cs", "name", "sl", "kl")
 
 @dataclass(frozen=True)
 class SourceMessage:
+    chat_id: int
     log_id: int
     author_id: int
     type_code: int
@@ -60,11 +62,27 @@ def load_source_messages(database: ChatDatabase, chat_selector: str, since: str 
         + f" WHERE {condition} AND {is_still_here} AND m.logId < ? ORDER BY m.sentAt DESC, m.logId DESC LIMIT ?"
     )
     rows = database.connection.execute(sql, (*parameters, PENDING_LOG_ID, limit)).fetchall()[::-1]
-    return [_to_source_message(row, database.own_user_id) for row in rows]
+    return _with_deleted_counts(database, [_to_source_message(row, database.own_user_id) for row in rows])
+
+
+def _with_deleted_counts(database: ChatDatabase, messages: list[SourceMessage]) -> list[SourceMessage]:
+    """Each line told how many notice rows follow it on screen"""
+    shareable = [message for message in messages if message.line is not None]
+    if not shareable:
+        return messages
+    log_ids = [message.log_id for message in shareable]
+    order = sorted(range(len(log_ids)), key=log_ids.__getitem__)
+    counts = count_deleted_below(database, shareable[0].chat_id, [log_ids[index] for index in order])
+    by_log_id = {log_ids[index]: count for index, count in zip(order, counts, strict=True)}
+    return [
+        message if message.line is None
+        else replace(message, line=replace(message.line, deleted_below=by_log_id[message.log_id]))
+        for message in messages
+    ]
 
 
 def _to_source_message(row: tuple, own_user_id: int) -> SourceMessage:
-    _chat_id, log_id, author_id, type_code, message, sent_at, sender_name, attachment_text = row
+    chat_id, log_id, author_id, type_code, message, sent_at, sender_name, attachment_text = row
     entry = _to_attachment_entry(row, _now_milliseconds())
     kind = KIND_BY_TYPE.get(type_code)
     line = None
@@ -77,7 +95,7 @@ def _to_source_message(row: tuple, own_user_id: int) -> SourceMessage:
             int(sent_at or 0),
         )
     sender = OWN_SENDER if author_id == own_user_id else (sender_name or "(unknown)")
-    return SourceMessage(log_id, author_id, type_code, line, sender,
+    return SourceMessage(chat_id, log_id, author_id, type_code, line, sender,
                          None if kind == SHARED_KIND_TEXT else entry["size_bytes"],
                          kind != SHARED_KIND_TEXT and entry["is_expired"],
                          "" if kind == SHARED_KIND_TEXT else _fingerprint(attachment_text))

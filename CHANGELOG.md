@@ -1,7 +1,207 @@
 # Changelog
 
-**Current version:** 0.33.0  
-**Last updated:** 2026-12-26T03:30:57Z  
+**Current version:** 0.41.0  
+**Last updated:** 2026-12-28T05:38:12Z  
+
+---
+
+## [0.41.0] - 2026-12-28
+
+**PR:** #417  
+
+**New features**
+- Windows (not yet verified on the real chat list): `watch --room` now warns when the watched title can be mistaken for a similar one, such as titles that differ only in a space or in `I` and `l`, `O` and `0`, or `머` and `미`
+
+**Bug fixes**
+- Windows: a room title in the chat list that was read as nothing, mostly a name of one to three letters, is read once more. On drawn titles 324 of 576 pictures are now read exactly, 289 before
+
+---
+
+## [0.40.1] - 2026-12-27
+
+**PR:** #414  
+
+**New features**
+- Windows (not yet verified): `watch --room "<exact title>"` says that something new came into one room, without opening it or marking it read. Receiving a real new message with this command has not been seen yet. Two limits: a room whose title cannot be read from the screen cannot be watched, and once a room's unread mark stops at 300+, further messages within the same minute are not told
+
+**Bug fixes**
+- Windows: a file KakaoTalk refuses (such as `.exe`) is no longer reported as sent. Nothing is sent and the zipped command is offered. When no refusal mark is seen for a type that could be refused, the answer asks to check the chat
+- After you cancel the "logged in on another device" question, the typed password is now removed after a few seconds instead of about a minute (the cancel case was not yet seen on the real app)
+
+---
+
+## [0.40.0] - 2026-12-27
+
+**PR:** #408  
+
+**New features**
+- A file KakaoTalk refuses, such as `.apk`, is now sent as a zip of the same name. The preview and the answer say so, and the receiver unzips it. `config zip-refused-files off` turns this off
+- `send --zip` sends any file as a zip. Another refused type now answers with the file names and that ready command, and the refusal window is closed so the next send works
+- `login --take-over` (macOS): when you say to log the other device out, KakaoTalk's question is confirmed and the login finishes in one step
+
+**Bug fixes**
+- After the "logged in on another device" question, the typed password is no longer removed while the question is still open. Your own confirm now finishes the login, on macOS and Windows
+
+---
+
+## [0.39.1] - 2026-12-27
+
+**PR:** #403  
+
+**Improvements**
+- README: the banner at the top now uses the page's look and hero line, and the Korean README shows a Korean banner
+
+---
+
+## [0.39.0] - 2026-12-27
+
+**PR:** #400  
+
+**Improvements**
+- Project page: a shared link now shows a picture in the page's look, with the hero line and a KakaoTalk room, and a Korean one for the Korean page
+- Windows: a room can have its own speaking style, kept under the room's exact title
+- README and documentation: rows that a release was seen doing on macOS are marked as working there
+
+---
+
+## [0.38.3] - 2026-12-27
+
+**PR:** #393  
+
+**Bug fixes**
+- When you pressed OK on the "other device" question and came back to the sign-in screen, you can now sign in to the same account once more without waiting an hour. The total of three sign-ins per hour stays as it was
+
+---
+
+## [0.38.2] - 2026-12-27
+
+**PR:** #389  
+
+**Improvements**
+- Windows: reading a room now waits longer (up to 40 seconds) for the "Save as" window. If it still fails, only the windows the tool opened are closed
+- Windows: the "log out of your other device" question is now reported as its own case. The tool does not press anything in it
+
+**Bug fixes**
+- Windows: after an export, a room you opened in the meantime is no longer closed
+- When the assistant's kept window cannot be used, the answer now says that it is still open and new messages are still marked as read (macOS)
+
+---
+
+## [0.38.1] - 2026-12-26
+
+**PR:** #384  
+
+**Bug fixes**
+- Since 0.37.0, `delete` (on this computer only) stopped without deleting in rooms that show a "deleted for everyone" notice (macOS)
+- In those rooms, `forward` could not forward older messages and in rare cases could pick the message next to the one asked for (reproduced on a fake screen) (macOS)
+- The kept room window is used only when it is KakaoTalk's own window and it can be found (macOS)
+
+---
+
+## [0.38.0] - 2026-12-26
+
+**PR:** #381  
+
+**New features**
+- Save several logins under names and choose one: `auth set <name>`, `auth list`, `login <name>`. Removing one asks for confirmation
+- The login you saved before stays as it is, under the name `default`
+- Automatic login uses only the account that logged in last
+
+**Known limit**
+- If you sign in to another account by hand in KakaoTalk, the tool does not know about it
+
+---
+
+## [0.37.0] - 2026-12-26
+
+**PR:** #378  
+
+**New features**
+- Faster reaction when you call the assistant, as a setting per room that is off by default: `assistant on <chat> --until <time> --keep-window` (macOS). It keeps the room window open. In 5 calls the median was 3.3 seconds (slowest 3.6), against about 9 seconds without it
+- While this is on, new messages in that room are marked as read right away
+- When the assistant has ended, the next assistant command closes the window the tool opened
+
+---
+
+## [0.36.1] - 2026-12-26
+
+**PR:** #376  
+
+**Bug fixes**
+- A message you deleted only on this computer no longer shows its text in `read`, `search` and other commands. It reads as `(deleted message)`
+- The installed skill and plugin now state the same version as the release
+
+---
+
+## [0.36.0] - 2026-12-26
+
+**PR:** #371  
+
+**New features**
+- Delete your own text message for everyone with `delete <chat> <log_id> --for-everyone` (macOS). It asks you every time, because KakaoTalk removes it at once
+
+**Improvements**
+- When you call the assistant, its reaction appears in about 9 seconds instead of about 24 (18 seconds the first time), and it is no longer left out on a fresh setup (macOS)
+
+**Bug fixes**
+- Forwarding to yourself works in dark mode (macOS)
+- Editing, deleting or quoting a message that has scrolled out of view works, and a menu that opens late no longer swallows your next message (macOS)
+- After a successful login you are no longer blocked from logging in again for an hour (up to three logins an hour)
+
+---
+
+## [0.35.2] - 2026-12-26
+
+**PR:** #360  
+
+**Bug fixes**
+- The assistant asks less often: a number already contained in answers it has sent no longer needs your approval again, and the Korean word "this" next to a number is no longer read as a digit
+- The assistant keeps track of the messages it sent after it is turned off and on again
+- No reaction is added when you call the assistant in the chat with yourself
+- New releases are now published to GitHub, npm and PyPI automatically
+
+---
+
+## [0.35.1] - 2026-12-26
+
+**PR:** #357  
+
+**Bug fixes**
+- A KakaoTalk that is open but not receiving is now told apart from a quiet day: it says when the app does not answer or has no network connection, and waiting for messages or for a call ends with the reason (macOS)
+- When every room is much quieter than usual for the time of day, waiting says so once and goes on
+- KakaoTalk is never quit or reopened without asking you
+
+---
+
+## [0.35.0] - 2026-12-26
+
+**PR:** #352  
+
+**New features**
+- Hand one chat room to the assistant until a time you choose, then call it by its name: it reacts to your call and answers without asking each time (macOS)
+- It turns off when the time is up, or when you tell it to stop in that room
+- Only you can call it unless you name other people or allow anyone
+- Anything that looks like a phone, account or ID number, a password or an address is shown to you before it goes out
+- Give the assistant its own name, per room if you like
+- React and reply in one command in team chats and unnamed groups
+
+**Bug fixes**
+- A reaction is tried again when a busy chat moves the message
+- A closing chat window is waited for before the next one opens
+
+---
+
+## [0.33.1] - 2026-12-26
+
+**PR:** #345  
+
+**Bug fixes**
+- The settings table now teaches the real commands for speaking style, so "write as me" no longer fails.
+- One room nickname works for reading and for sending. Sending by a nickname asks first as usual.
+- Rooms can be hidden and brought back by name.
+- "Ask me for this room" now holds when the room is named by its nickname, and a room that is not found is refused instead of saved.
+- Unread messages of a single room can be read, and the answer says how many of how many were read.
+- For a message sent by mistake, the first answer is to delete it for everyone on the phone.
 
 ---
 
@@ -40,10 +240,6 @@
 ## [0.31.0] - 2026-12-26
 
 **PR:** #326  
-
-## Summary by CodeRabbit
-
-## Release notes
 
 **New features**
 - Choose what asks before it goes out: separately for text, files, forwarding and reactions, and for one room (`config confirm show`, `config confirm set <action> <ask|auto|default> [--room <room>]`).
@@ -362,7 +558,7 @@
 
 **PR:** #191  
 
-**macOS: videos and voice messages listed by `attachments` can now be saved.**
+- macOS: videos and voice messages listed by `attachments` can now be saved.
 
 ---
 
@@ -370,11 +566,9 @@
 
 **PR:** #188  
 
-**`--brief` on every command: one line per message or room, a fraction of the size.**
-
-**`search` names the room of each match, and `--context N` shows the messages around it.**
-
-**`chats <name>` finds rooms by title or by a person who is in them, group rooms included.**
+- `--brief` on every command: one line per message or room, a fraction of the size.
+- `search` names the room of each match, and `--context N` shows the messages around it.
+- `chats <name>` finds rooms by title or by a person who is in them, group rooms included.
 
 ---
 
@@ -382,7 +576,7 @@
 
 **PR:** #186  
 
-**An expired photo or file says the link has expired and to save it in the KakaoTalk app.**
+- An expired photo or file says the link has expired and to save it in the KakaoTalk app.
 
 ---
 
@@ -390,7 +584,7 @@
 
 **PR:** #183  
 
-**macOS: `attachments --me` lists and saves from the chat with yourself.**
+- macOS: `attachments --me` lists and saves from the chat with yourself.
 
 ---
 
@@ -407,7 +601,7 @@
 
 **PR:** #175  
 
-**Windows: `config exclude "<room title>"` keeps a room out of open, read, view, media and export.**
+- Windows: `config exclude "<room title>"` keeps a room out of open, read, view, media and export.
 
 ---
 

@@ -10,7 +10,9 @@ from pro_katalk.core.chat_models import (
     DELETED_TYPE_FLAG,
     PENDING_LOG_ID,
     SYSTEM_EVENT_TYPE,
+    is_deleted_type,
     label_message_type,
+    sent_condition,
 )
 from pro_katalk.services.board_reading import POST_TYPE_CODES, list_notices
 from pro_katalk.services.chat_directory import ChatDirectory, open_database
@@ -40,7 +42,7 @@ NOTICE_AGE_DAYS = 3
 ROOM_MESSAGES_SQL = (
     "SELECT logId, authorId, type, message, attachment, sentAt FROM NTChatMessage "
     # Delivered messages only: an unsent or deleted one answers nobody and promises nothing
-    "WHERE chatId = ? AND type != ? AND type < ? AND logId != ? ORDER BY logId DESC LIMIT ?"
+    f"WHERE chatId = ? AND type != ? AND {sent_condition()} AND logId != ? ORDER BY logId DESC LIMIT ?"
 )
 
 
@@ -96,14 +98,16 @@ class RoomScan:
     def find_message_to_answer(self) -> tuple[str, tuple] | None:
         """(why, row): a mention or a reply to me, else the newest message of a direct chat that says something"""
         own = self.database.own_user_id
-        for row in self.unanswered:
+        # One the user deleted here is not brought up again
+        shown = [row for row in self.unanswered if not is_deleted_type(row[2])]
+        for row in shown:
             if mentions_user(row[4], own):
                 return "mention", row
             if self._is_reply_to_me(row):
                 return "reply", row
         if self.kind != CHAT_KIND_DIRECT:
             return None
-        for row in self.unanswered:
+        for row in shown:
             if not is_plain_reaction(row[2], row[3] or ""):
                 return "direct", row
         return None
